@@ -343,6 +343,10 @@ public class ALSoundDrv implements Sound {
 				source.format = 0;
 				source.rate = 0;
 				source.data = null;
+				if(source.callback != null) {
+					source.callback.run(source.callbacknum);
+					source.callback = null;
+				}
 				
 				add(source);
 			}

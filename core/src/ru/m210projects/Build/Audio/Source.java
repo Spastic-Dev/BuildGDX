@@ -19,6 +19,8 @@ package ru.m210projects.Build.Audio;
 
 import java.nio.ByteBuffer;
 
+import ru.m210projects.Build.Types.MessageCallback;
+
 public abstract class Source implements Comparable<Source> {
 	
 	public static final int Locked = 1;
@@ -34,6 +36,8 @@ public abstract class Source implements Comparable<Source> {
 	public ByteBuffer data;
 
 	public LoopInfo loopInfo;
+	public MessageCallback callback;
+	public int callbacknum;
 	
 	public Source(int bufferId, int sourceId, int priority)
 	{
@@ -66,4 +70,6 @@ public abstract class Source implements Comparable<Source> {
 	public abstract boolean isActive();	
 	public abstract boolean isLooping();
 	public abstract boolean isPlaying();
+	
+	public abstract void callback(MessageCallback callback, int num);
 }
