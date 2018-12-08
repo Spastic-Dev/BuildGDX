@@ -344,10 +344,10 @@ public class ALSoundDrv implements Sound {
 				source.rate = 0;
 				source.data = null;
 				if(source.callback != null) {
-					source.callback.run(source.callbacknum);
+					source.callback.run(source.channel);
 					source.callback = null;
 				}
-				
+
 				add(source);
 			}
 		}
@@ -373,6 +373,12 @@ public class ALSoundDrv implements Sound {
 				int sourceId = source.sourceId;
 				source.priority = priority;
 				source.free = false;
+				
+				if(source.callback != null) {
+					source.callback.run(source.channel);
+					source.callback = null;
+				}
+				
 				al.alSourceStop(sourceId);
 				al.alSourcei(sourceId, AL_BUFFER, 0);
 				al.alSourcef(sourceId, AL_GAIN, 0.0f);

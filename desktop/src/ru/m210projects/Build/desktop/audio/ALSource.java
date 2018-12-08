@@ -32,8 +32,8 @@ import static ru.m210projects.Build.OnSceenDisplay.Console.OSDTEXT_RED;
 
 import ru.m210projects.Build.Audio.ALAudio;
 import ru.m210projects.Build.Audio.Source;
+import ru.m210projects.Build.Audio.SourceCallback;
 import ru.m210projects.Build.OnSceenDisplay.Console;
-import ru.m210projects.Build.Types.MessageCallback;
 
 public class ALSource extends Source {
 
@@ -182,8 +182,8 @@ public class ALSource extends Source {
 	}
 
 	@Override
-	public void callback(MessageCallback callback, int num) {
+	public void setCallback(SourceCallback callback, int num) {
 		this.callback = callback;
-		this.callbacknum = num;
+		this.channel = num;
 	}
 }
