@@ -373,7 +373,6 @@ public class ALSoundDrv implements Sound {
 				int sourceId = source.sourceId;
 				source.priority = priority;
 				source.free = false;
-				
 				if(source.callback != null) {
 					source.callback.run(source.channel);
 					source.callback = null;
@@ -385,6 +384,8 @@ public class ALSoundDrv implements Sound {
 				al.alSourcef(sourceId, AL_PITCH, 1.0f);
 				al.alSource3f(sourceId, AL_POSITION, 0, 0, 0);
 				al.alSourcei (sourceId, AL_SOURCE_RELATIVE,  AL_FALSE);
+				al.alSourcei (sourceId, AL_LOOPING, AL_FALSE);
+				 
 				add(source);
 				
 				return source;
