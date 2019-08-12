@@ -21,6 +21,9 @@ import java.util.HashMap;
 import java.util.List;
 
 import ru.m210projects.Build.Engine;
+import ru.m210projects.Build.Architecture.BuildGdx;
+import ru.m210projects.Build.FileHandle.FileResource;
+import ru.m210projects.Build.FileHandle.FileResource.Mode;
 import ru.m210projects.Build.Input.InputCallback;
 import ru.m210projects.Build.Input.Keymap;
 
@@ -126,7 +129,7 @@ public class Console {
 	static int  osdexeccount=0;     // number of lines from the head of the history buffer to execute
 
 	static HashMap<String, OSDCOMMAND> osdvars;
-	public static int logfile = -1;
+	public static FileResource logfile = null;
 
 	public static int RegisterCvar(OSDCOMMAND cvar)
 	{
@@ -339,27 +342,27 @@ public class Console {
 	
 	public static void SetLogFile(String fn)
 	{
-		if (logfile != -1) Bclose(logfile);
-		logfile = -1;
+		if (logfile != null) logfile.close();
+		logfile = null;
 		
-		File f = Bcheck(fn, "R");
+		File f = BuildGdx.compat.checkFile(fn, Path.Absolute);
 		if(f != null)
 			f.delete();
 		
 		if (fn != null) 
-			logfile = Bopen(FileUserdir + fn, "RW");
+			logfile = BuildGdx.compat.open(fn, Path.User, Mode.Write);
 	}
 	
 	public static void CloseLogFile()
 	{
-		if (logfile != -1) Bclose(logfile);
-		logfile = -1;
+		if (logfile != null) logfile.close();
+		logfile = null;
 	}
 	
 	public static void LogData(byte[] data)
 	{
-		if (logfile != -1) {
-	    	Bwrite(logfile, data, data.length);
+		if (logfile != null) {
+			logfile.write(data, data.length);
 	    }
 	    StreamData(data);
 	}
@@ -375,9 +378,9 @@ public class Console {
 	
 	public static void LogPrint(String str)
 	{
-	    if (logfile != -1) {
-	    	Bwrite(logfile, str.getBytes(), str.getBytes().length);
-	    	Bwrite(logfile, "\r\n".getBytes(), 2);
+		if (logfile != null) {
+			logfile.write(str.getBytes(), str.getBytes().length);
+			logfile.write("\r\n".getBytes(), 2);
 	    }
 	    StreamPrint(str);
 	}
