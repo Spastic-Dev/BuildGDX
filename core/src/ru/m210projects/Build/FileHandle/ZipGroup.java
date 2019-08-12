@@ -1,0 +1,390 @@
+//This file is part of BuildGDX.
+//Copyright (C) 2019  Alexander Makarov-[M210] (m210-2007@mail.ru)
+//
+//BuildGDX is free software: you can redistribute it and/or modify
+//it under the terms of the GNU General Public License as published by
+//the Free Software Foundation, either version 3 of the License, or
+//(at your option) any later version.
+//
+//BuildGDX is distributed in the hope that it will be useful,
+//but WITHOUT ANY WARRANTY; without even the implied warranty of
+//MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//GNU General Public License for more details.
+//
+//You should have received a copy of the GNU General Public License
+//along with BuildGDX.  If not, see <http://www.gnu.org/licenses/>.
+
+package ru.m210projects.Build.FileHandle;
+
+import static ru.m210projects.Build.Strhandler.toLowerCase;
+
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+import ru.m210projects.Build.OnSceenDisplay.Console;
+
+public class ZipGroup extends Group {
+
+	private static byte[] readbuf = new byte[4];
+	
+	private ZipFile zfile;
+	
+	private class ZipResource extends GroupResource {
+		private class ZipInputStream extends BufferedInputStream { 
+			private static final int DEFAULT_BUFFER_SIZE = 8192;
+			
+			public ZipInputStream(InputStream in) {
+				super(in, DEFAULT_BUFFER_SIZE);
+			}
+			
+			private void reinit() throws IOException
+			{
+				this.in = zfile.getInputStream(entry);
+				this.buf = new byte[DEFAULT_BUFFER_SIZE];
+				this.pos = 0;
+				this.count = 0;
+			}
+			
+			public int seek(long offset, Whence whence) {
+				try {
+					int opos;
+					switch (whence)
+			        {
+			        	case End: 
+			        		offset += size;	
+			        	case Set: 
+			        		if(offset < 0) return -1;
+			        		
+			        		if(isClosed()) 
+								reinit();
+			        		
+			        		int pos = position();
+			        		if(pos < offset)
+			        			this.skip(offset - pos); 
+			        		else if(pos > offset) {
+			        			reinit();
+			        			this.skip(offset); 
+			        		}
+			        		break;
+			        	case Current: 
+			        		if(offset == 0) break;
+			        		opos = position();
+			        		if(opos < opos + offset) {
+			        			this.skip(offset);
+			        		}
+			        		else {
+			        			reinit();
+			        			this.skip(opos + offset); 
+			        		}
+			        		break;
+			        }
+					return size - this.available();
+				} catch (Exception e) { e.printStackTrace(); }
+				return -1;
+			}
+			
+			private boolean isClosed()
+			{
+				if(in == null)
+					return true;
+				
+				try {
+					return this.available() == 0;
+				} catch (Exception e) { e.printStackTrace(); }
+				
+				return true;
+			}
+			
+			public int position()
+			{	
+				try {
+					return size - this.available();
+				} catch (Exception e) { e.printStackTrace(); }
+				
+				return -1;
+			}
+			
+			@Override
+			public int read(byte b[]) {
+				return read(b, 0, b.length);
+		    }
+			
+			@Override
+			public int read(byte b[], int off, int len)
+			{
+				int var = -1;
+				try {
+					var = super.read(b, off, len);
+				} catch (Exception e) { e.printStackTrace(); }
+				return var;
+			}
+			
+			@Override
+			public long skip(long n) throws IOException {
+				long n1 = 0, sum = 0;
+				while(sum != n)
+				{
+					n1 = super.skip(n - n1);
+					sum += n1;
+				}
+				
+				return sum;
+			}
+		}
+		
+		private ZipInputStream bis;
+		private final ZipEntry entry;
+		
+		public ZipResource(ZipEntry entry) throws IOException {
+			super(ZipGroup.this);
+			this.handleName(entry.getName());
+			
+			String fileid = entry.getComment();
+			if(fileid != null && !fileid.isEmpty()) {
+				fileid = fileid.replaceAll("[^0-9]", ""); 
+				this.fileid = Integer.parseInt(fileid);
+			}
+			
+			this.entry = entry;
+			this.size = (int) entry.getSize();
+
+			if(debug && size > 0) System.out.println("\t" + filenamext + ", size: " +  size);
+		}
+		
+		@Override
+		protected void handleName(String fullname) //zips can handle folders, so we must add separators to replacer
+		{
+			this.filenamext = toLowerCase(fullname).replaceAll("[^a-zA-Z0-9_. /-]", "");
+			if(filenamext.contains("/")) filenamext = filenamext.replace("/", File.separator);
+			
+			int point = filenamext.lastIndexOf('.');
+			if(point != -1) {
+				this.fileformat = filenamext.substring(point + 1);
+				this.filename = filenamext.substring(0, point);
+			} else {
+				this.fileformat = "";
+				this.filename = this.filenamext;
+			}
+		}
+		
+		public ZipResource open()
+		{
+			try {
+				if(bis == null)
+					this.bis = new ZipInputStream(zfile.getInputStream(entry));
+				else if(buffer == null) bis.reinit();
+				
+				this.seek(0, Whence.Set);
+				return this;
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+			
+			return null;
+		}
+
+		@Override
+		public void close() {
+			this.seek(0, Whence.Set);
+			this.flush();
+			try {				
+				bis.close();
+			} catch (Exception e) { e.printStackTrace(); }
+		}
+
+		@Override
+		public int seek(long offset, Whence whence) {
+			if(buffer != null)
+			{
+				switch (whence)
+		        {
+		        	case Set: buffer.position((int) offset); break;
+		        	case Current: buffer.position(buffer.position() + (int)offset); break;
+		        	case End: buffer.position(size + (int) offset);  break;
+		        }
+		        return position();
+			}
+			
+			return bis.seek(offset, whence);
+		}
+
+		@Override
+		public int read(byte[] buf, int len) {
+			synchronized(parent) {
+				if(position() >= size) 
+					return -1;
+				
+				len = Math.min(len, size - position());
+				
+				if(buffer != null)
+				{
+					buffer.get(buf, 0, len);
+					return len;
+				}
+
+				len = bis.read(buf, 0, len);
+				if(len == -1)
+					return -1;
+
+				return len;
+			}
+		}
+		
+		@Override
+		public int read(byte[] buf) {
+			return read(buf, buf.length);
+		}
+
+		@Override
+		public Integer read(DataType type) {
+			synchronized(parent) {
+				if(buffer != null)
+				{
+					switch(type)
+					{
+					case Byte:
+						return buffer.get() & 0xFF;
+					case Short:
+						return buffer.getShort() & 0xFFFF;
+					case Integer:
+						return buffer.getInt();
+					}
+				}
+				
+				if(type.getLength() > size - position())
+					return null;
+
+				int len = type.getLength();
+				if(bis.read(readbuf, 0, len) != len)
+					return null;
+				
+				Integer out = null;
+				switch(type)
+				{
+				case Byte:
+					out = readbuf[0] & 0xFF;
+					break;
+				case Short:
+					out = ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
+					break;
+				case Integer:
+					out = ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
+					break;
+				}
+
+				return out;
+			}
+		}
+
+		@Override
+		public int position() {
+			if(buffer != null)
+				return buffer.position();
+			return bis.position();
+		}
+
+		@Override
+		public ResourceData getData() {
+			synchronized(parent) {
+				if(buffer == null) {
+					byte[] tmp = getBytes();
+					if(tmp == null) return null;
+					
+					buffer = new ResourceData(tmp);
+				}
+	
+				buffer.rewind();
+				return buffer;
+			}
+		}
+		
+		@Override
+		public byte[] getBytes() {
+			if(buffer != null)
+			{
+				byte[] data = new byte[buffer.capacity()];
+				buffer.rewind();
+				buffer.get(data);
+				return data;
+			}
+			
+			int size = this.size();
+			if(size > 0) {
+				int opos = position();
+				if(bis.seek(0, Whence.Set) == -1) {
+					Console.Println("Error seeking to resource!");
+					return null;
+				}
+
+				byte[] data = new byte[size];
+				if(bis.read(data) == -1) {
+					Console.Println("Error loading resource!");
+					return null;
+				}
+				bis.seek(opos, Whence.Set);
+				
+				return data;
+			}
+			return null;
+		}
+	}
+
+	public ZipGroup(String path) throws IOException
+	{
+		if(path != null && !path.isEmpty()) {
+			zfile = new ZipFile(path);
+			ArrayList<ZipEntry> zfilelist = new ArrayList<ZipEntry>(Collections.list(zfile.entries()));
+			numfiles = zfilelist.size();
+			if(numfiles != 0) {
+				for(int i = 0; i < numfiles; i++) {
+					ZipEntry entry = zfilelist.get(i);
+					ZipResource res = new ZipResource(entry);
+					if(res.size > 0) {
+						add(res);
+					}
+				}
+			}
+			numfiles = filelist.size();
+		}
+	}
+	
+	@Override
+	public GroupResource open(String filename) {
+		ZipResource res = (ZipResource) super.open(filename);
+		if(res != null) {
+			return res.open();
+		}
+
+		return null;
+	}
+
+	@Override
+	public GroupResource open(int fileid, String type) {
+		ZipResource res = (ZipResource) super.open(fileid, type);
+		if(res != null) {
+			return res.open();
+		}
+
+		return null;
+	}
+	
+	@Override
+	public int position() {
+		return 0;
+	}
+
+	@Override
+	protected void dispose() {
+		super.dispose();
+		try {
+			zfile.close();
+		} catch (IOException e) {}
+	}
+
+}

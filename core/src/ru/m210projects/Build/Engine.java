@@ -28,6 +28,9 @@ import java.util.Iterator;
 import ru.m210projects.Build.Architecture.BuildGdx;
 import ru.m210projects.Build.Architecture.BuildFrame.FrameType;
 import ru.m210projects.Build.FileHandle.DirectoryEntry;
+import ru.m210projects.Build.FileHandle.Resource;
+import ru.m210projects.Build.FileHandle.Resource.DataType;
+import ru.m210projects.Build.FileHandle.Resource.Whence;
 import ru.m210projects.Build.Input.KeyInput;
 import ru.m210projects.Build.OnSceenDisplay.Console;
 import ru.m210projects.Build.OnSceenDisplay.DEFOSDFUNC;
@@ -293,7 +296,7 @@ public abstract class Engine {
 	private final char[] artfilename = new char[12];
 //	private int artsize = 0;
 	public int numtilefiles;
-	public static int artfil = -1;
+	public static Resource artfil = null;
 	public int artfilnum;
 	public int artfilplc;
 	private int[] tilefilenum;
@@ -401,8 +404,6 @@ public abstract class Engine {
 	}
 
 	public void loadtables() throws Exception { //jfBuild + gdxBuild
-		int fil;
-
 		if (tablesloaded == 0) {
 			initksqrt();
 			
@@ -410,35 +411,37 @@ public abstract class Engine {
 			textfont = new byte[2048];
 			smalltextfont = new byte[2048];
 			radarang = new short[1280]; //1024
-
-			if ((fil = kOpen("tables.dat", 0)) != -1) {
+			
+			Resource res = BuildGdx.cache.open("tables.dat", 0);
+			if (res != null) {
 				byte[] buf = new byte[2048 * 2];
 				
-				kRead(fil, buf, buf.length);
+				res.read(buf);
 				ByteBuffer.wrap(buf)
 					.order(ByteOrder.LITTLE_ENDIAN)
 					.asShortBuffer().get(sintable);
 
 				if (releasedEngine) {
 					buf = new byte[640 * 2];
-					kRead(fil, buf, buf.length);
+					res.read(buf);
 					ByteBuffer.wrap(buf)
 						.order(ByteOrder.LITTLE_ENDIAN)
 						.asShortBuffer().get(radarang, 0, 640);
 					for (int i = 0; i < 640; i++) 
 						radarang[1279 - i] = (short) -radarang[i];
 				} else {
-					kRead(fil, new byte[4096], 4096); //tantable
+					res.seek(4096, Whence.Current); //tantable
+
 					buf = new byte[640];
-					kRead(fil, buf, buf.length);
+					res.read(buf);
 					ByteBuffer.wrap(buf)
 						.order(ByteOrder.LITTLE_ENDIAN)
 						.asShortBuffer().get(radarang, 0, 320);
 					radarang[320] = 0x4000;
 				}
 
-				kRead(fil, textfont, 1024);
-				kRead(fil, smalltextfont, 1024);
+				res.read(textfont, 1024);
+				res.read(smalltextfont, 1024);
 				
 				pTextfont = new TextFont();
 				pSmallTextfont = new SmallTextFont();
@@ -446,7 +449,7 @@ public abstract class Engine {
 				/* kread(fil, britable, 1024); */
 
 				calcbritable();
-				kClose(fil);
+				res.close();
 			} else 
 				throw new Exception("ERROR: Failed to load TABLES.DAT!");
 			
@@ -500,7 +503,7 @@ public abstract class Engine {
 
 	public void loadpalette() throws Exception //jfBuild + gdxBuild
 	{
-		int fil;
+		Resource fil;
 		if (paletteloaded != 0) return;
 		
 		palette = new byte[768];
@@ -508,17 +511,16 @@ public abstract class Engine {
 		palookup = new byte[MAXPALOOKUPS][];
 
 		Console.Println("Loading palettes");
-		if ((fil = kOpen("palette.dat", 0)) == -1) 
+		if ((fil = BuildGdx.cache.open("palette.dat", 0)) == null) 
 			throw new Exception("Failed to load \"palette.dat\"!");
 	
-		kRead(fil, palette, 768);
+		fil.read(palette, 768);
 
 		boolean hastransluc = false;
 		if(releasedEngine) {
-			byte[] buf = new byte[2];
-			kRead(fil, buf, 2); numshades = LittleEndian.getShort(buf);
+			numshades = fil.read(DataType.Short).shortValue();
 		} else {
-			int file_len = kFileLength(fil);
+			int file_len = fil.size();
 			numshades = (short) ((file_len - 768) >> 7);
 		    if ( (((file_len - 768) >> 7) & 1) <= 0 )
 		    	numshades >>= 1;
@@ -534,17 +536,17 @@ public abstract class Engine {
 
 		globalpal = 0;
 		Console.Println("Loading gamma correcion tables");
-		kRead(fil, palookup[globalpal], numshades<<8);
+		fil.read(palookup[globalpal], numshades<<8);
 		Console.Println("Loading translucency table");
 		if(releasedEngine)
-			kRead(fil, transluc, 65536);
+			fil.read(transluc, 65536);
 		else {
 			if (hastransluc)
 			{
 				byte[] tmp = new byte[256];
 				for(int i = 0; i < 255; i++)
 				{
-					kRead(fil, tmp, 255-i);
+					fil.read(tmp, 255-i);
 					System.arraycopy(tmp, 0, transluc, (i<<8)+i+1, 255-i);
 					for(int j = i + 1; j < 256; j++)
 						transluc[(j<<8)+i] = transluc[(i<<8)+j];
@@ -554,7 +556,7 @@ public abstract class Engine {
 			}
 		}
 
-		kClose(fil);
+		fil.close();
 		
 		initfastcolorlookup(30,59,11);
 
@@ -1001,8 +1003,8 @@ public abstract class Engine {
 		if(render != null && render.isInited())
 			render.uninit();
 
-		if (artfil != -1)
-			kClose(artfil);
+		if (artfil != null)
+			artfil.close();
 
 		for (int i = 0; i < MAXPALOOKUPS; i++)
 			if (palookup[i] != null) 
@@ -1102,7 +1104,7 @@ public abstract class Engine {
 
 		i = 0;
 		
-		if ((fil = kOpen(filename, i)) == -1)
+		if ((fil = BuildGdx.cache.open(filename, i)) == -1)
 			{ mapversion = 7; return(-1); }
 
 		byte[] buf = new byte[4];
@@ -1396,9 +1398,10 @@ public abstract class Engine {
 	
 	public void loadpic(String filename) //gdxBuild
 	{
-		int fil = -1; byte[] buf = new byte[4];
+		Resource fil = null; 
+		byte[] buf = new byte[4];
 		
-		if ((fil = kOpen(filename, 0)) != -1) {
+		if ((fil = BuildGdx.cache.open(filename, 0)) != null) {
 			kRead(fil, buf, 4);
 
 			artversion = LittleEndian.getInt(buf);
@@ -1463,7 +1466,7 @@ public abstract class Engine {
 			artfilename[5] = (char) (((k / 100) % 10) + 48);
 			String name = String.copyValueOf(artfilename);
 
-			if ((fil = kOpen(name, 0)) != -1) {
+			if ((fil = BuildGdx.cache.open(name, 0)) != -1) {
 				kRead(fil, buf, 4);
 				artversion = LittleEndian.getInt(buf);
 				if (artversion != 1)
@@ -1532,7 +1535,7 @@ public abstract class Engine {
 			artfilename[6] = (char) (((i / 10) % 10) + 48);
 			artfilename[5] = (char) (((i / 100) % 10) + 48);
 
-			artfil = kOpen(new String(artfilename), 0);
+			artfil = BuildGdx.cache.open(new String(artfilename), 0);
 
 			faketimerhandler();
 		}

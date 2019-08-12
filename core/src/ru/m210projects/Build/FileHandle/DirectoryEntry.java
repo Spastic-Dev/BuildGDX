@@ -20,7 +20,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Iterator;
 
-import static ru.m210projects.Build.FileHandle.Compat.*;
+import static ru.m210projects.Build.Strhandler.toLowerCase;
 
 public class DirectoryEntry {
 	private HashMap<String, DirectoryEntry> subDirectory;
@@ -126,7 +126,7 @@ public class DirectoryEntry {
 		return name;
 	}
 
-	public static DirectoryEntry init(String mainpath, String userpath) //XXX - protected
+	protected static DirectoryEntry init(String mainpath, String userpath)
 	{
 		if(cache == null)
 			cache = new HashMap<String, DirectoryEntry>();

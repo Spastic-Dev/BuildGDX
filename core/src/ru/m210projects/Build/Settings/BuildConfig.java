@@ -16,11 +16,7 @@
 
 package ru.m210projects.Build.Settings;
 
-import static ru.m210projects.Build.FileHandle.Compat.Bcheck;
-import static ru.m210projects.Build.FileHandle.Compat.Bclose;
-import static ru.m210projects.Build.FileHandle.Compat.Bopen;
-import static ru.m210projects.Build.FileHandle.Compat.Bwrite;
-import static ru.m210projects.Build.FileHandle.Compat.toLowerCase;
+import static ru.m210projects.Build.Strhandler.toLowerCase;
 import static ru.m210projects.Build.Net.Mmulti.NETPORT;
 import static ru.m210projects.Build.OnSceenDisplay.Console.OSDTEXT_YELLOW;
 
@@ -30,6 +26,10 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.Arrays;
 
+import ru.m210projects.Build.FileHandle.Compat;
+import ru.m210projects.Build.FileHandle.Compat.Path;
+import ru.m210projects.Build.FileHandle.FileResource;
+import ru.m210projects.Build.FileHandle.FileResource.Mode;
 import ru.m210projects.Build.Input.ButtonMap;
 import ru.m210projects.Build.Input.Keymap;
 import ru.m210projects.Build.OnSceenDisplay.Console;
@@ -447,21 +447,19 @@ public abstract class BuildConfig extends IniFile {
 		}
 	}
 	
-	public void saveConfig(String path)
+	public void saveConfig(Compat compat, String path)
 	{
 		if(!isInited) 
 			return;
-		File file = Bcheck(cfgPath+name, "R");
-		if(file != null) 
-			file.delete();
-		int fil = Bopen(cfgPath+name, "RW");
+		
+		FileResource fil = compat.open(cfgPath + name, Path.Absolute, Mode.Write);
 		SaveMain(fil, path);
 		SaveCommon(fil);
 		SaveConfig(fil);
-		Bclose(fil);
+		fil.close();
 	}
 	
-	public void SaveCommon(int fil)
+	public void SaveCommon(FileResource fil)
 	{
 		saveString(fil, "[KeyDefinitions]\r\n");
 		for(int i = 0; i < keymap.length; i++) {
@@ -507,7 +505,7 @@ public abstract class BuildConfig extends IniFile {
 		saveString(fil, ";\r\n;\r\n");
 	}
 	
-	public void SaveMain(int fil, String path)
+	public void SaveMain(FileResource fil, String path)
 	{
 		saveString(fil, "[Main]\r\n");
 		saveInteger(fil, "ConfigVersion", cfgVersion);
@@ -517,7 +515,7 @@ public abstract class BuildConfig extends IniFile {
 		saveBoolean(fil, "UseHomeFolder", userfolder);
 		saveString(fil, "Path = ");
 			byte[] buf = path.getBytes(); //without this path can be distorted
-			Bwrite(fil, buf, buf.length);
+			fil.write(buf, buf.length);
 			
 		if(soundBank != null)	
 			saveString(fil, "\r\nSoundBank = " + soundBank.getAbsolutePath() + "\r\n");
@@ -569,7 +567,7 @@ public abstract class BuildConfig extends IniFile {
 		saveString(fil, ";\r\n;\r\n");
 	}
 
-	public abstract void SaveConfig(int fil);
+	public abstract void SaveConfig(FileResource fil);
 	
 	public abstract boolean InitConfig(boolean isDefault);
 	
@@ -638,26 +636,26 @@ public abstract class BuildConfig extends IniFile {
 		return -1;
 	}
 	
-	public void saveBoolean(int fil, String name, boolean var)
+	public void saveBoolean(FileResource fil, String name, boolean var)
 	{
 		String line =  name + " = " + (var?1:0) +"\r\n";
-		Bwrite(fil, line.toCharArray(), line.length());
+		fil.write(line.toCharArray(), line.length());
 	}
 	
-	public void saveInteger(int fil, String name, int var)
+	public void saveInteger(FileResource fil, String name, int var)
 	{
 		String line =  name + " = " + var +"\r\n";
-		Bwrite(fil, line.toCharArray(), line.length());
+		fil.write(line.toCharArray(), line.length());
 	}
 	
-	public void saveString(int fil, String text)
+	public void saveString(FileResource fil, String text)
 	{
-		Bwrite(fil, text.toCharArray(), text.length());
+		fil.write(text.toCharArray(), text.length());
 	}
 	
-	public void saveString(int fil, String name, String var)
+	public void saveString(FileResource fil, String name, String var)
 	{
 		String line =  name + " = " + var +"\r\n";
-		Bwrite(fil, line.toCharArray(), line.length());
+		fil.write(line.toCharArray(), line.length());
 	}
 }

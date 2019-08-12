@@ -1,0 +1,135 @@
+//This file is part of BuildGDX.
+//Copyright (C) 2019  Alexander Makarov-[M210] (m210-2007@mail.ru)
+//
+//BuildGDX is free software: you can redistribute it and/or modify
+//it under the terms of the GNU General Public License as published by
+//the Free Software Foundation, either version 3 of the License, or
+//(at your option) any later version.
+//
+//BuildGDX is distributed in the hope that it will be useful,
+//but WITHOUT ANY WARRANTY; without even the implied warranty of
+//MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//GNU General Public License for more details.
+//
+//You should have received a copy of the GNU General Public License
+//along with BuildGDX.  If not, see <http://www.gnu.org/licenses/>.
+
+package ru.m210projects.Build.FileHandle;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import ru.m210projects.Build.FileHandle.Cache1D.PackageType;
+import ru.m210projects.Build.FileHandle.Resource.ResourceData;
+import ru.m210projects.Build.FileHandle.Resource.Whence;
+
+import static ru.m210projects.Build.Strhandler.toLowerCase;
+
+public class PackedZipGroup extends Group {
+	
+	private class ZipResource extends DataResource {
+		public ZipResource(ZipEntry entry) {
+			super(PackedZipGroup.this, entry.getName(), 0, null);
+
+			String fileid = entry.getComment();
+			if(fileid != null && !fileid.isEmpty()) {
+				fileid = fileid.replaceAll("[^0-9]", ""); 
+				this.fileid = Integer.parseInt(fileid);
+			}
+			this.size = (int) entry.getSize();
+
+			if(debug && size > 0) System.out.println("\t" + filenamext + ", size: " +  size);
+		}
+		
+		@Override
+		public void flush() { 
+			close();
+		}
+
+		@Override
+		public void close() { 
+			buffer.clear(); 
+			buffer = null;
+		}
+	}
+
+	private Resource file;
+
+	public PackedZipGroup(Resource file) throws IOException
+	{
+		this.file = file;
+		this.type = PackageType.PackedZip;
+		
+		file.seek(0, Whence.Set);
+		ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(file.getBytes()));
+
+		ZipEntry entry;
+		while ((entry = zis.getNextEntry()) != null) {
+			ZipResource res = new ZipResource(entry);
+			if(res.size > 0) {
+				add(res);
+				numfiles++;
+			}
+			zis.closeEntry();
+        }
+		
+		zis.close();
+	}
+	
+	private boolean findEntry(ZipResource res)
+	{
+		if(res != null) {
+			try {
+				file.seek(0, Whence.Set);
+				ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(file.getBytes()));
+				ZipEntry entry;
+				while ((entry = zis.getNextEntry()) != null) {
+					if(toLowerCase(entry.getName()).equals(res.filenamext)) {
+						byte[] data = new byte[512];
+						ByteBuffer bb = ByteBuffer.allocateDirect(res.size);
+						int len = 0;
+						while((len = zis.read(data)) != -1) 
+							bb.put(data, 0, len);
+
+						res.buffer = new ResourceData(bb);
+						res.buffer.rewind();
+						return true;
+					}
+					zis.closeEntry();
+		        }
+			} catch(Exception e) {
+				e.printStackTrace();
+			}
+		}
+		
+		return false;
+	}
+	
+	@Override
+	public GroupResource open(String filename) {
+		ZipResource available = (ZipResource) super.open(filename);
+		
+		if(findEntry(available)) 
+			return available;
+
+		return null;
+	}
+
+	@Override
+	public GroupResource open(int fileid, String type) {
+		ZipResource available = (ZipResource) super.open(fileid, type);
+		
+		if(findEntry(available)) 
+			return available;
+		
+		return null;
+	}
+
+	@Override
+	public int position() {
+		return 0;
+	}
+}

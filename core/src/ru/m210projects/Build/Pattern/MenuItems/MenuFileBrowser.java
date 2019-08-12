@@ -3,7 +3,6 @@ package ru.m210projects.Build.Pattern.MenuItems;
 import static ru.m210projects.Build.Gameutils.*;
 import static ru.m210projects.Build.Strhandler.*;
 import static ru.m210projects.Build.Engine.*;
-import static ru.m210projects.Build.FileHandle.Compat.*;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -82,7 +81,7 @@ public class MenuFileBrowser extends MenuItem {
 		this.l_nFocus = new int[2];
 		this.currColumn = FILE;
 
-		changeDir(cache);
+		changeDir(BuildGdx.compat.getGameDirectory());
 	}
 	
 	private BrowserFileType mapType;

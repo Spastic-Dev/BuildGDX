@@ -19,7 +19,6 @@ package ru.m210projects.Build.Pattern.ScreenAdapters;
 import static ru.m210projects.Build.Engine.fullscreen;
 import static ru.m210projects.Build.Engine.xdim;
 import static ru.m210projects.Build.Engine.ydim;
-import static ru.m210projects.Build.FileHandle.Cache1D.initgroupfile;
 import static ru.m210projects.Build.Net.Mmulti.uninitmultiplayer;
 
 import com.badlogic.gdx.ScreenAdapter;
@@ -111,7 +110,7 @@ public class InitScreen extends ScreenAdapter {
 
 		for(int i = 0; i < factory.resources.length; i++) {
 			try {
-				initgroupfile(factory.resources[i]);
+				BuildGdx.cache.add(factory.resources[i]);
 			} catch (Exception e) { 
 				BuildGdx.message.show("Init error!", "Resource initialization error!", MessageType.Info);
 				BuildGdx.app.exit();
