@@ -22,7 +22,6 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 import ru.m210projects.Build.FileHandle.Cache1D.PackageType;
-import ru.m210projects.Build.FileHandle.Resource.DataType;
 import ru.m210projects.Build.FileHandle.Resource.Whence;
 import ru.m210projects.Build.OnSceenDisplay.Console;
 import ru.m210projects.Build.Types.LittleEndian;
@@ -104,11 +103,12 @@ public class RffGroup extends Group {
 		public int read(byte[] buf) {
 			return read(buf, buf.length);
 		}
-
+		
 		@Override
-		public Integer read(DataType type) {
+		public Byte readByte() {
 			synchronized(parent) {
-				if(type.getLength() > size - pos)
+				int len = 1;
+				if(len > size - pos)
 					return null;
 				
 				int i = offset + pos;
@@ -116,31 +116,60 @@ public class RffGroup extends Group {
 				if (i != groupfilpos) 
 					file.seek(i, Whence.Set);
 
-				int len = type.getLength();
 				if(file.read(readbuf, len) != len)
 					return null;
 				
 				if(((flags & 0x10) != 0) && pos < 256) 
 					encrypt(readbuf, Math.min(256 - pos, len), pos);
 				
-				Integer out = null;
-				switch(type)
-				{
-				case Byte:
-					out = readbuf[0] & 0xFF;
-					break;
-				case Short:
-					out = ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
-					break;
-				case Integer:
-					out = ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
-					break;
-				}
+				pos += len;
+				return readbuf[0];
+			}
+		}
+		
+		@Override
+		public Short readShort() {
+			synchronized(parent) {
+				int len = 2;
+				if(len > size - pos)
+					return null;
 				
-				if(out != null)
-					pos += len;
+				int i = offset + pos;
+				int groupfilpos = file.position();
+				if (i != groupfilpos) 
+					file.seek(i, Whence.Set);
 
-				return out;
+				if(file.read(readbuf, len) != len)
+					return null;
+				
+				if(((flags & 0x10) != 0) && pos < 256) 
+					encrypt(readbuf, Math.min(256 - pos, len), pos);
+				
+				pos += len;
+				return (short) ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
+			}
+		}
+		
+		@Override
+		public Integer readInt() {
+			synchronized(parent) {
+				int len = 4;
+				if(len > size - pos)
+					return null;
+				
+				int i = offset + pos;
+				int groupfilpos = file.position();
+				if (i != groupfilpos) 
+					file.seek(i, Whence.Set);
+
+				if(file.read(readbuf, len) != len)
+					return null;
+				
+				if(((flags & 0x10) != 0) && pos < 256) 
+					encrypt(readbuf, Math.min(256 - pos, len), pos);
+				
+				pos += len;
+				return ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
 			}
 		}
 
@@ -284,7 +313,7 @@ public class RffGroup extends Group {
 				throw new Exception("RFF header corrupted");
 		} //else already checked
 		
-		int revision = file.read(DataType.Integer);
+		int revision = file.readInt();
 		
 		//100 - 768
 		//101 - 769
@@ -302,8 +331,8 @@ public class RffGroup extends Group {
 	    else 
 	    	throw new Exception("Unknown RFF version: " + Integer.toHexString(revision));
 
-		int offFat = file.read(DataType.Integer);
-		this.numfiles = file.read(DataType.Integer);
+		int offFat = file.readInt();
+		this.numfiles = file.readInt();
 		
 		if(numfiles != 0) {
 			byte[] buffer = new byte[numfiles * 48];

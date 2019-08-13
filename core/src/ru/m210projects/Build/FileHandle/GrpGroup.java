@@ -18,7 +18,6 @@ package ru.m210projects.Build.FileHandle;
 
 import ru.m210projects.Build.OnSceenDisplay.Console;
 import ru.m210projects.Build.FileHandle.Cache1D.PackageType;
-import ru.m210projects.Build.FileHandle.Resource.DataType;
 import ru.m210projects.Build.FileHandle.Resource.Whence;
 
 public class GrpGroup extends Group {
@@ -42,7 +41,7 @@ public class GrpGroup extends Group {
 
 			this.handleName(fullname);
 
-			this.size = file.read(DataType.Integer);
+			this.size = (Integer) file.readInt();
 			this.offset = offset;
 			
 			if(debug) System.out.println("\t" + filenamext + ", offset: " + offset + ", size: " +  size);
@@ -95,25 +94,67 @@ public class GrpGroup extends Group {
 		public int read(byte[] buf) {
 			return read(buf, buf.length);
 		}
-
+		
 		@Override
-		public Integer read(DataType type) {
+		public Byte readByte() {
 			synchronized(parent) {
-				if(type.getLength() > size - pos)
+				int len = 1;
+				if(len > size - pos)
 					return null;
 				
 				int i = offset + pos;
 				int groupfilpos = file.position();
 				if (i != groupfilpos) 
 					file.seek(i, Whence.Set);
+
+				Byte out;
+				if((out = file.readByte()) == null)
+					return null;
+
+				pos += len;
+				return out;
+			}
+		}
+		
+		@Override
+		public Short readShort() {
+			synchronized(parent) {
+				int len = 2;
+				if(len > size - pos)
+					return null;
 				
-				Integer out = file.read(type);
-				if(out != null) {
-					pos += type.getLength();
-					return out;
-				}
+				int i = offset + pos;
+				int groupfilpos = file.position();
+				if (i != groupfilpos) 
+					file.seek(i, Whence.Set);
+
+				Short out;
+				if((out = file.readShort()) == null)
+					return null;
+
+				pos += len;
+				return out;
+			}
+		}
+		
+		@Override
+		public Integer readInt() {
+			synchronized(parent) {
+				int len = 4;
+				if(len > size - pos)
+					return null;
 				
-				return null;
+				int i = offset + pos;
+				int groupfilpos = file.position();
+				if (i != groupfilpos) 
+					file.seek(i, Whence.Set);
+
+				Integer out;
+				if((out = file.readInt()) == null)
+					return null;
+
+				pos += len;
+				return out;
 			}
 		}
 
@@ -182,7 +223,7 @@ public class GrpGroup extends Group {
 				throw new Exception("GRP header corrupted");
 		} //else already checked
 		
-		this.numfiles = file.read(DataType.Integer);
+		this.numfiles = file.readInt();
 		int HeaderSize = (numfiles + 1) << 4;
 
 		if(numfiles != 0) {

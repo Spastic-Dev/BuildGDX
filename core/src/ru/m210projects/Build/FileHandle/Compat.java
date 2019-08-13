@@ -108,9 +108,14 @@ public class Compat {
 		return getCacheList().checkDirectory(dirpath);
 	}
 	
-	public DirectoryEntry getGameDirectory()
+	public DirectoryEntry getDirectory(Path folder)
 	{
-		return getCacheList().getDirectory();
+		if(folder == Path.Game)
+			return getCacheList().getDirectory();
+		else if(folder == Path.User)
+			return checkDirectory("<userdir>");
+		
+		return null;
 	}
 	
 	public File checkFile(String name, Path folder)

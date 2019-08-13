@@ -240,45 +240,55 @@ public class ZipGroup extends Group {
 		public int read(byte[] buf) {
 			return read(buf, buf.length);
 		}
-
+		
 		@Override
-		public Integer read(DataType type) {
+		public Byte readByte() {
 			synchronized(parent) {
-				if(buffer != null)
-				{
-					switch(type)
-					{
-					case Byte:
-						return buffer.get() & 0xFF;
-					case Short:
-						return buffer.getShort() & 0xFFFF;
-					case Integer:
-						return buffer.getInt();
-					}
-				}
-				
-				if(type.getLength() > size - position())
+				int len = 1;
+				if(len > size - position())
 					return null;
-
-				int len = type.getLength();
+				
+				if(buffer != null)
+					return buffer.get();
+				
 				if(bis.read(readbuf, 0, len) != len)
 					return null;
 				
-				Integer out = null;
-				switch(type)
-				{
-				case Byte:
-					out = readbuf[0] & 0xFF;
-					break;
-				case Short:
-					out = ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
-					break;
-				case Integer:
-					out = ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
-					break;
-				}
-
-				return out;
+				return readbuf[0];
+			}
+		}
+		
+		@Override
+		public Short readShort() {
+			synchronized(parent) {
+				int len = 2;
+				if(len > size - position())
+					return null;
+				
+				if(buffer != null)
+					return buffer.getShort();
+				
+				if(bis.read(readbuf, 0, len) != len)
+					return null;
+				
+				return (short) ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
+			}
+		}
+		
+		@Override
+		public Integer readInt() {
+			synchronized(parent) {
+				int len = 4;
+				if(len > size - position())
+					return null;
+				
+				if(buffer != null)
+					return buffer.getInt();
+				
+				if(bis.read(readbuf, 0, len) != len)
+					return null;
+				
+				return ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
 			}
 		}
 

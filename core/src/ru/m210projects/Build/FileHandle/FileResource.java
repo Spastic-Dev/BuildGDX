@@ -124,24 +124,17 @@ public class FileResource implements Resource {
 	public int read(byte[] buf) {
 		return read(buf, buf.length);
 	}
-
+	
 	@Override
-	public Integer read(DataType type) {
+	public Integer readInt()
+	{
 		Integer var = null;
 		if(isClosed()) return var;
-
+		
 		try {
-			switch(type)
-			{
-			case Byte:
-				return raf.readUnsignedByte();
-			case Short:
-				if(raf.read(readbuf, 0, type.getLength()) == type.getLength())
-					return ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
-			case Integer:
-				if(raf.read(readbuf, 0, type.getLength()) == type.getLength())
-					return ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
-			}
+			if(raf.read(readbuf, 0, 4) == 4)
+				return ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
+			
 		} catch (EOFException e) {
 	    	return null;
 	    } catch (Exception e) {
@@ -150,6 +143,37 @@ public class FileResource implements Resource {
 		return var;
 	}
 	
+	@Override
+	public Short readShort()
+	{
+		Short var = null;
+		if(isClosed()) return var;
+		
+		try {
+			if(raf.read(readbuf, 0, 2) == 2)
+				return (short) ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
+		} catch (EOFException e) {
+	    	return null;
+	    } catch (Exception e) {
+			throw new RuntimeException("Couldn't read file \r\n" + e.getMessage());
+	    }
+		return var;
+	}
+	
+	@Override
+	public Byte readByte()
+	{
+		if(isClosed()) return null;
+		
+		try {
+			return raf.readByte();
+		} catch (EOFException e) {
+	    	return null;
+	    } catch (Exception e) {
+			throw new RuntimeException("Couldn't read file \r\n" + e.getMessage());
+	    }
+	}
+
 	public ResourceData read(int len) {
 		ResourceData out = null;
 		if(isClosed()) return null;
@@ -188,14 +212,14 @@ public class FileResource implements Resource {
 				short[] shortArr = (short[])array;
 				len = Math.min(len, shortArr.length);
 				for(int i = 0; i < len; i++) 
-					var += write(shortArr[i], DataType.Short);
+					var += writeShort(shortArr[i]);
 			}
 			if(array instanceof int[]) {
 				var = 0;
 				int[] intArr = (int[])array;
 				len = Math.min(len, intArr.length);
 				for(int i = 0; i < len; i++) 
-					var += write(intArr[i], DataType.Integer);
+					var += writeInt(intArr[i]);
 			}
 			if(array instanceof String) {
 				data = ((String)array).getBytes();
@@ -212,30 +236,54 @@ public class FileResource implements Resource {
 		return var;
 	}
 
-	public int write(int value, DataType type) {
+	public int writeByte(int value)
+	{
 		int var = -1;
 		if(isClosed() || getMode() != Mode.Write) return var;
-
+		
+		readbuf[0] = (byte) value;
+		
 		try {  
-			switch(type)
-			{
-			case Byte:
-				readbuf[0] = (byte) value;
-				break;
-			case Short:
-				readbuf[0] = (byte) ( ( value >>> 0 ) & 0xFF );
-				readbuf[1] = (byte) ( ( value >>> 8 ) & 0xFF );
-				break;
-			case Integer:
-				readbuf[0] = (byte) ( ( value >>> 0 ) & 0xFF );
-				readbuf[1] = (byte) ( ( value >>> 8 ) & 0xFF );
-				readbuf[2] = (byte) ( ( value >>> 16 ) & 0xFF );
-				readbuf[3] = (byte) ( ( value >>> 24 ) & 0xFF );
-				break;
-			}
-
-			raf.write(readbuf, 0, type.getLength());
-			var = type.getLength();
+			raf.write(readbuf, 0, 1);
+			var = 1;
+		} catch (Exception e) {
+			throw new RuntimeException("Couldn't write to file \r\n" + e.getMessage());
+	    } 
+		
+		return var;
+	}
+	
+	public int writeShort(int value)
+	{
+		int var = -1;
+		if(isClosed() || getMode() != Mode.Write) return var;
+		
+		readbuf[0] = (byte) ( ( value >>> 0 ) & 0xFF );
+		readbuf[1] = (byte) ( ( value >>> 8 ) & 0xFF );
+		
+		try {  
+			raf.write(readbuf, 0, 2);
+			var = 2;
+		} catch (Exception e) {
+			throw new RuntimeException("Couldn't write to file \r\n" + e.getMessage());
+	    } 
+		
+		return var;
+	}
+	
+	public int writeInt(int value)
+	{
+		int var = -1;
+		if(isClosed() || getMode() != Mode.Write) return var;
+		
+		readbuf[0] = (byte) ( ( value >>> 0 ) & 0xFF );
+		readbuf[1] = (byte) ( ( value >>> 8 ) & 0xFF );
+		readbuf[2] = (byte) ( ( value >>> 16 ) & 0xFF );
+		readbuf[3] = (byte) ( ( value >>> 24 ) & 0xFF );
+		
+		try {  
+			raf.write(readbuf, 0, 4);
+			var = 4;
 		} catch (Exception e) {
 			throw new RuntimeException("Couldn't write to file \r\n" + e.getMessage());
 	    } 

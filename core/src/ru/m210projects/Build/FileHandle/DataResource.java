@@ -61,19 +61,20 @@ public class DataResource extends GroupResource {
 	public int read(byte[] buf) {
 		return read(buf, buf.length);
 	}
+	
+	@Override
+	public Byte readByte() {
+		return buffer.get();
+	}
+	
+	@Override
+	public Short readShort() {
+		return buffer.getShort();
+	}
 
 	@Override
-	public Integer read(DataType type) {
-		switch(type)
-		{
-		case Byte:
-			return buffer.get() & 0xFF;
-		case Short:
-			return buffer.getShort() & 0xFFFF;
-		case Integer:
-			return buffer.getInt();
-		}
-		return null;
+	public Integer readInt() {
+		return buffer.getInt();
 	}
 
 	@Override

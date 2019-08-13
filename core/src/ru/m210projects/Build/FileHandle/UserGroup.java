@@ -73,9 +73,25 @@ public class UserGroup extends Group {
 		}
 
 		@Override
-		public Integer read(DataType type) {
+		public Byte readByte() {
 			if(fil != null)
-				return fil.read(type);
+				return fil.readByte();
+			
+			return null;
+		}
+		
+		@Override
+		public Short readShort() {
+			if(fil != null)
+				return fil.readShort();
+			
+			return null;
+		}
+		
+		@Override
+		public Integer readInt() {
+			if(fil != null)
+				return fil.readInt();
 			
 			return null;
 		}

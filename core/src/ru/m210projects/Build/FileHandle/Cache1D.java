@@ -22,32 +22,12 @@ import java.util.List;
 
 import ru.m210projects.Build.FileHandle.Compat.Path;
 import ru.m210projects.Build.OnSceenDisplay.Console;
-import ru.m210projects.Build.FileHandle.Resource.DataType;
 import ru.m210projects.Build.FileHandle.Resource.Whence;
 
 import static ru.m210projects.Build.FileHandle.Group.*;
 
 public class Cache1D {
-	
-	/*
-	 * public static long getChecksum(Resource res) {
-		int crc = 0xffffffff;
-		int len = 0;
-		byte[] bytes = new byte[2048];
 
-		res.seek(0, Whence.Set);
-		while((len = res.read(bytes)) != -1) {
-			for(int i = 0; i < len; i++) {
-	            crc = (crc >>> 8) ^ CRC32.table[(crc ^ bytes[i]) & 0xff];
-	        }
-		}
-	
-        // flip bits
-        crc = crc ^ 0xffffffff;
-		return crc & 0xFFFFFFFFL;
-	}
-	*/
-	
 	public enum PackageType { Grp, Rff, Zip, User, PackedGrp, PackedRff, PackedZip }
 	
 	private Compat compat;
@@ -100,7 +80,7 @@ public class Cache1D {
 	{
 		Group out = null;
 		res.seek(0, Whence.Set);
-		switch(res.read(DataType.Integer))
+		switch(res.readInt())
     	{
     	case grpsign: //KenS
     		byte[] tmp = new byte[8];
@@ -144,7 +124,7 @@ public class Cache1D {
 		FileResource handle = compat.open(filename);
 
 		if(handle != null) {
-			switch(handle.read(DataType.Integer))
+			switch(handle.readInt())
 	    	{
 	    	case grpsign: //KenS
 	    		byte[] tmp = new byte[8];
@@ -255,6 +235,17 @@ public class Cache1D {
 			break;
 		}
 
+		return false;
+	}
+	
+	public boolean contains(int fileid, String type)
+	{
+		for(int k = groupfil.size() - 1; k >= 0; k--)
+		{
+			if(groupfil.get(k).open(fileid, type) != null)
+				return true;
+		}
+		
 		return false;
 	}
 	

@@ -22,6 +22,7 @@ import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Pattern.MenuItems.MenuHandler.MenuOpt;
 import ru.m210projects.Build.FileHandle.DirectoryEntry;
 import ru.m210projects.Build.FileHandle.FileEntry;
+import ru.m210projects.Build.FileHandle.Compat.Path;
 
 public class MenuFileBrowser extends MenuItem {
 	
@@ -81,7 +82,7 @@ public class MenuFileBrowser extends MenuItem {
 		this.l_nFocus = new int[2];
 		this.currColumn = FILE;
 
-		changeDir(BuildGdx.compat.getGameDirectory());
+		changeDir(BuildGdx.compat.getDirectory(Path.Game));
 	}
 	
 	private BrowserFileType mapType;

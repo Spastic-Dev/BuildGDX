@@ -12,7 +12,6 @@ import java.nio.ByteOrder;
 import java.util.Arrays;
 
 import ru.m210projects.Build.FileHandle.FileResource.Mode;
-import ru.m210projects.Build.FileHandle.Resource.DataType;
 
 public class LZWDecoder implements Closeable {
 
@@ -42,7 +41,7 @@ public class LZWDecoder implements Closeable {
 			dasizeof = 1;
 		}
 
-		Integer leng = fil.read(DataType.Short);
+		Short leng = fil.readShort();
 		if(leng == null)
 			return -1;
 
@@ -56,7 +55,7 @@ public class LZWDecoder implements Closeable {
 		int ptr = 0;
 		for (int i = 1, j; i < len; i++) {
 			if (k >= kgoal) {
-				leng = fil.read(DataType.Short);
+				leng = fil.readShort();
 				if(leng == null) //EOF reached
 					return ptr + dasizeof;
 				
@@ -96,7 +95,7 @@ public class LZWDecoder implements Closeable {
 			leng = lzwcompress(lzwbuf4, k, lzwbuf5);
 			k = 0;
 
-			fil.write(leng, DataType.Short);
+			fil.writeShort(leng);
 			fil.write(lzwbuf5, leng);
 		}
 
@@ -107,7 +106,7 @@ public class LZWDecoder implements Closeable {
 			if (k > LZWSIZE - dasizeof) {
 				leng = lzwcompress(lzwbuf4, k, lzwbuf5);
 				k = 0;
-				fil.write(leng, DataType.Short);
+				fil.writeShort(leng);
 				fil.write(lzwbuf5, leng);
 			}
 			ptr += dasizeof;
@@ -116,7 +115,7 @@ public class LZWDecoder implements Closeable {
 		if (k > 0) {
 			leng = lzwcompress(lzwbuf4, k, lzwbuf5);
 
-			fil.write(leng, DataType.Short);
+			fil.writeShort(leng);
 			fil.write(lzwbuf5, leng);
 		}
 		

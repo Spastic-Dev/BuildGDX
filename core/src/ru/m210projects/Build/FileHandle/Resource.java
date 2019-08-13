@@ -80,13 +80,13 @@ public interface Resource extends Closeable {
 
 	public static enum Whence { Set, Current, End };
 	
-	public static enum DataType { 
-		Byte(1), Short(2), Integer(4); 
-		
-		private final byte len;
-		DataType(int len) { this.len = (byte) len; }
-		public byte getLength() { return len; }
-	};
+//	public static enum DataType { 
+//		Byte(1), Short(2), Integer(4); 
+//		
+//		private final byte len;
+//		DataType(int len) { this.len = (byte) len; }
+//		public byte getLength() { return len; }
+//	};
 	
 	public String getExtension();
 	
@@ -100,7 +100,11 @@ public interface Resource extends Closeable {
 	
 	public int read(byte[] buf);
 	
-	public Integer read(DataType type);
+	public Integer readInt();
+	
+	public Short readShort();
+	
+	public Byte readByte();
 	
 	public int size();
 	
