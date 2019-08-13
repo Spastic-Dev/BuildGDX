@@ -172,6 +172,16 @@ public class RffGroup extends Group {
 				return ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
 			}
 		}
+		
+		@Override
+		public String readString(int len)
+		{
+			byte[] data = new byte[len];
+			if(read(data) != len)
+				return null;
+			
+			return new String(data);
+		}
 
 		@Override
 		public int position() {
@@ -296,6 +306,13 @@ public class RffGroup extends Group {
 				return null;
 			}
 		}
+
+		@Override
+		public boolean isClosed() {
+			if(file != null)
+				return file.isClosed();
+			return true;
+		}
 	}
 	
 	public RffGroup(Resource groupFile, PackageType type) throws Exception
@@ -403,9 +420,9 @@ public class RffGroup extends Group {
 	}
 
 	@Override
-	protected void dispose() {
+	public void dispose() {
 		super.dispose();
-		if(file != null)
+		if(file != null && !file.isClosed())
 			file.close();
 		file = null;
 	}

@@ -157,6 +157,16 @@ public class GrpGroup extends Group {
 				return out;
 			}
 		}
+		
+		@Override
+		public String readString(int len)
+		{
+			byte[] data = new byte[len];
+			if(read(data) != len)
+				return null;
+			
+			return new String(data);
+		}
 
 		@Override
 		public int position() {
@@ -206,6 +216,13 @@ public class GrpGroup extends Group {
 				return data;
 			}
 			return null;
+		}
+
+		@Override
+		public boolean isClosed() {
+			if(file != null)
+				return file.isClosed();
+			return true;
 		}
 	}
 
@@ -273,7 +290,7 @@ public class GrpGroup extends Group {
 	@Override
 	public void dispose() {
 		super.dispose();
-		if(file != null)
+		if(file != null && !file.isClosed())
 			file.close();
 		file = null;
 	}

@@ -17,6 +17,7 @@
 package ru.m210projects.Build.FileHandle;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.zip.ZipEntry;
@@ -42,6 +43,22 @@ public class PackedZipGroup extends Group {
 			this.size = (int) entry.getSize();
 
 			if(debug && size > 0) System.out.println("\t" + filenamext + ", size: " +  size);
+		}
+		
+		@Override
+		protected void handleName(String fullname) //zips can handle folders, so we must add separators to replacer
+		{
+			this.filenamext = toLowerCase(fullname).replaceAll("[^a-zA-Z0-9_. /-]", "");
+			if(filenamext.contains("/")) filenamext = filenamext.replace("/", File.separator);
+			
+			int point = filenamext.lastIndexOf('.');
+			if(point != -1) {
+				this.fileformat = filenamext.substring(point + 1);
+				this.filename = filenamext.substring(0, point);
+			} else {
+				this.fileformat = "";
+				this.filename = this.filenamext;
+			}
 		}
 		
 		@Override
@@ -106,6 +123,22 @@ public class PackedZipGroup extends Group {
 		}
 		
 		return false;
+	}
+	
+	public void removeFolders()
+	{
+		for(int i = 0; i < numfiles; i++) {
+			GroupResource res = filelist.get(i);
+			
+			int index = res.filenamext.lastIndexOf(File.separator);
+			if(index != -1)
+				res.filenamext = res.filenamext.substring(index + 1);
+			
+			int point = res.filenamext.lastIndexOf('.');
+			if(point != -1) {
+				res.filename = res.filenamext.substring(0, point);
+			} else res.filename = res.filenamext;
+		}
 	}
 	
 	@Override

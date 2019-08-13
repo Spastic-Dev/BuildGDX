@@ -83,7 +83,7 @@ public abstract class ResourceHandler {
 	    usecustomarts = false;
 	}
 
-	protected void initGroupResources(List<Resource> list)
+	protected void initGroupResources(List<GroupResource> list)
 	{
 		for(Resource res : list) {
 			GroupResource gres = (GroupResource) res;

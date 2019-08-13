@@ -131,8 +131,8 @@ public abstract class Group {
 		return null;
 	}
 	
-	public List<Resource> getList() {
-		List<Resource> list = new ArrayList<Resource>();
+	public List<GroupResource> getList() {
+		List<GroupResource> list = new ArrayList<GroupResource>();
 		list.addAll(filelist);
 		return list;
 	}
@@ -145,7 +145,7 @@ public abstract class Group {
 	
 	public abstract int position();
 
-	protected void dispose() {
+	public void dispose() {
 		filelist.clear();
 		fmtlist.clear();
 	}

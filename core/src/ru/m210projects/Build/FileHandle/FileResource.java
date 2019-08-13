@@ -21,6 +21,8 @@ import java.io.File;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 
+import static ru.m210projects.Build.Strhandler.toLowerCase;
+
 public class FileResource implements Resource {
 	
 	private static byte[] readbuf = new byte[4];
@@ -56,7 +58,7 @@ public class FileResource implements Resource {
 	
 	private void handle(File file)
 	{
-		String filename = file.getName();
+		String filename = toLowerCase(file.getName());
 		ext = filename.substring(filename.lastIndexOf('.') + 1);
 	}
 	
@@ -65,6 +67,7 @@ public class FileResource implements Resource {
 		return mode;
 	}
 	
+	@Override
 	public boolean isClosed()
 	{
 		return raf == null;
@@ -123,6 +126,16 @@ public class FileResource implements Resource {
 	@Override
 	public int read(byte[] buf) {
 		return read(buf, buf.length);
+	}
+	
+	@Override
+	public String readString(int len)
+	{
+		byte[] data = new byte[len];
+		if(read(data) != len)
+			return null;
+		
+		return new String(data);
 	}
 	
 	@Override
@@ -201,27 +214,27 @@ public class FileResource implements Resource {
 			byte[] data = null;
 			if(array instanceof byte[])
 				data = (byte[])array;
-			if(array instanceof char[]) {
+			else if(array instanceof char[]) {
 				data = new byte[len];
 				char[] src = (char[]) array;
-				for(int i = 0; i < len && i < data.length; i++) 
+				for(int i = 0; i < Math.min(len, src.length); i++) 
 					data[i] = (byte) src[i];
 			}
-			if(array instanceof short[]) {
+			else if(array instanceof short[]) {
 				var = 0;
 				short[] shortArr = (short[])array;
 				len = Math.min(len, shortArr.length);
 				for(int i = 0; i < len; i++) 
 					var += writeShort(shortArr[i]);
 			}
-			if(array instanceof int[]) {
+			else if(array instanceof int[]) {
 				var = 0;
 				int[] intArr = (int[])array;
 				len = Math.min(len, intArr.length);
 				for(int i = 0; i < len; i++) 
 					var += writeInt(intArr[i]);
 			}
-			if(array instanceof String) {
+			else if(array instanceof String) {
 				data = ((String)array).getBytes();
 			}
 
@@ -231,6 +244,7 @@ public class FileResource implements Resource {
 				var = len;
 			}
 		} catch (Exception e) {
+			e.printStackTrace();
 			throw new RuntimeException("Couldn't write to file \r\n" + e.getMessage());
 	    } 
 		return var;

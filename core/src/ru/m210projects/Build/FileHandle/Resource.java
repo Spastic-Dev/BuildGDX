@@ -68,6 +68,11 @@ public interface Resource extends Closeable {
 			position = 0;
 			return this;
 		}
+		
+		public void limit(int newLimit)
+		{
+			bb.limit(newLimit);
+		}
 
 		public int remaining() {
 			return bb.limit() - position;
@@ -79,26 +84,22 @@ public interface Resource extends Closeable {
 	}
 
 	public static enum Whence { Set, Current, End };
-	
-//	public static enum DataType { 
-//		Byte(1), Short(2), Integer(4); 
-//		
-//		private final byte len;
-//		DataType(int len) { this.len = (byte) len; }
-//		public byte getLength() { return len; }
-//	};
-	
+
 	public String getExtension();
 	
 	public Group getParent();
 	
 	public void close();
 	
+	public boolean isClosed();
+	
 	public int seek(long offset, Whence whence);
 	
 	public int read(byte[] buf, int len);
 	
 	public int read(byte[] buf);
+	
+	public String readString(int len);
 	
 	public Integer readInt();
 	

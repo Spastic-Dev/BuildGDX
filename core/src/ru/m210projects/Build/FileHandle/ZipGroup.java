@@ -175,6 +175,12 @@ public class ZipGroup extends Group {
 		
 		public ZipResource open()
 		{
+			if(zfile == null)
+			{
+				Console.Println("Group is closed!", Console.OSDTEXT_RED);
+				return null;
+			}
+			
 			try {
 				if(bis == null)
 					this.bis = new ZipInputStream(zfile.getInputStream(entry));
@@ -211,6 +217,9 @@ public class ZipGroup extends Group {
 		        return position();
 			}
 			
+			if(zfile == null)
+				return -1;
+			
 			return bis.seek(offset, whence);
 		}
 
@@ -228,6 +237,9 @@ public class ZipGroup extends Group {
 					return len;
 				}
 
+				if(zfile == null)
+					return -1;
+				
 				len = bis.read(buf, 0, len);
 				if(len == -1)
 					return -1;
@@ -251,7 +263,7 @@ public class ZipGroup extends Group {
 				if(buffer != null)
 					return buffer.get();
 				
-				if(bis.read(readbuf, 0, len) != len)
+				if(zfile == null || bis.read(readbuf, 0, len) != len)
 					return null;
 				
 				return readbuf[0];
@@ -268,7 +280,7 @@ public class ZipGroup extends Group {
 				if(buffer != null)
 					return buffer.getShort();
 				
-				if(bis.read(readbuf, 0, len) != len)
+				if(zfile == null || bis.read(readbuf, 0, len) != len)
 					return null;
 				
 				return (short) ( ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF ) );
@@ -285,11 +297,21 @@ public class ZipGroup extends Group {
 				if(buffer != null)
 					return buffer.getInt();
 				
-				if(bis.read(readbuf, 0, len) != len)
+				if(zfile == null || bis.read(readbuf, 0, len) != len)
 					return null;
 				
 				return ( (readbuf[3] & 0xFF) << 24 ) + ( (readbuf[2] & 0xFF) << 16 ) + ( (readbuf[1] & 0xFF) << 8 ) + ( readbuf[0] & 0xFF );
 			}
+		}
+		
+		@Override
+		public String readString(int len)
+		{
+			byte[] data = new byte[len];
+			if(read(data) != len)
+				return null;
+			
+			return new String(data);
 		}
 
 		@Override
@@ -325,7 +347,7 @@ public class ZipGroup extends Group {
 			}
 			
 			int size = this.size();
-			if(size > 0) {
+			if(size > 0 && zfile != null) {
 				int opos = position();
 				if(bis.seek(0, Whence.Set) == -1) {
 					Console.Println("Error seeking to resource!");
@@ -342,6 +364,11 @@ public class ZipGroup extends Group {
 				return data;
 			}
 			return null;
+		}
+
+		@Override
+		public boolean isClosed() {
+			return bis == null && buffer == null;
 		}
 	}
 
@@ -361,6 +388,22 @@ public class ZipGroup extends Group {
 				}
 			}
 			numfiles = filelist.size();
+		}
+	}
+	
+	public void removeFolders()
+	{
+		for(int i = 0; i < numfiles; i++) {
+			GroupResource res = filelist.get(i);
+
+			int index = res.filenamext.lastIndexOf(File.separator);
+			if(index != -1)
+				res.filenamext = res.filenamext.substring(index + 1);
+			
+			int point = res.filenamext.lastIndexOf('.');
+			if(point != -1) {
+				res.filename = res.filenamext.substring(0, point);
+			} else res.filename = res.filenamext;
 		}
 	}
 	
@@ -390,10 +433,11 @@ public class ZipGroup extends Group {
 	}
 
 	@Override
-	protected void dispose() {
+	public void dispose() {
 		super.dispose();
 		try {
 			zfile.close();
+			zfile = null;
 		} catch (IOException e) {}
 	}
 

@@ -88,6 +88,11 @@ public abstract class GroupResource implements Resource {
 	{
 		return fileid;
 	}
+	
+	public void setIdentification(int fileid)
+	{
+		this.fileid = fileid;
+	}
 
 	@Override
 	public int size() {

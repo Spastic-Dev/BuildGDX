@@ -64,29 +64,27 @@ public class Compat {
 
 	private FileResource[] list = new FileResource[MAXOPENFILES];
 	private int pos = 0;
-	
-	private static String FilePath;
-	private static String FileUserdir;
-	
+
 	private CacheList cache;
 	
 	public enum Path {
 		Game, User, Absolute;
 		
+		String path;
 		public String getPath() {
-			if(this.equals(Game))
-				return FilePath;
-			if(this.equals(User))
-				return FileUserdir;
-			
-			return null;
+			return path;
+		}
+		
+		protected void setPath(String path)
+		{
+			this.path = path;
 		}
 	}
 	
 	public Compat(String mainPath, String userPath)
 	{
-		FilePath = mainPath;
-		FileUserdir = userPath;
+		Path.Game.setPath(mainPath);
+		Path.User.setPath(userPath);
 		for(int i = 0; i < MAXOPENFILES; i++)
 			list[i] = new FileResource();
 	}
@@ -94,7 +92,7 @@ public class Compat {
 	protected CacheList getCacheList()
 	{
 		if(cache == null)
-			cache = new CacheList(FilePath, FileUserdir);
+			cache = new CacheList(Path.Game.getPath(), Path.User.getPath());
 		return cache;
 	}
 	

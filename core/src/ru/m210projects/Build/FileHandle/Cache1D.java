@@ -22,6 +22,7 @@ import java.util.List;
 
 import ru.m210projects.Build.FileHandle.Compat.Path;
 import ru.m210projects.Build.OnSceenDisplay.Console;
+import ru.m210projects.Build.FileHandle.Resource.ResourceData;
 import ru.m210projects.Build.FileHandle.Resource.Whence;
 
 import static ru.m210projects.Build.FileHandle.Group.*;
@@ -51,12 +52,13 @@ public class Cache1D {
 			
 	public Group add(String filename)
 	{
-		Group res = check(filename);
+		Group res = isGroup(filename);
 		if(res != null)
 		{
-			if(res.numfiles != 0) 
+			if(res.numfiles != 0) {
 				Console.Println("Found " + res.numfiles + " files in " + filename + " archive");
-			groupfil.add(res);
+				groupfil.add(res);
+			}
 			return res;
 		}
 
@@ -110,15 +112,16 @@ public class Cache1D {
 		
 		if(out != null)
 		{
-			if(out.numfiles != 0) 
+			if(out.numfiles != 0) {
 				Console.Println("Found " + out.numfiles + " files in " + out.name + " archive");
-			groupfil.add(out);
+				groupfil.add(out);
+			}
 		}
 		
 		return out;
 	}
 		
-	protected Group check(String filename)
+	public Group isGroup(String filename)
 	{
 		Group out = null;
 		FileResource handle = compat.open(filename);
@@ -195,9 +198,9 @@ public class Cache1D {
 		}
 	}
 	
-	public List<Resource> getDinamicResources()
+	public List<GroupResource> getDinamicResources()
 	{
-		List<Resource> list = new ArrayList<Resource>();
+		List<GroupResource> list = new ArrayList<GroupResource>();
 		for (Iterator<Group> iterator = groupfil.iterator(); iterator.hasNext();) {
 			Group group = iterator.next();
 			if ((group.flags & DYNAMIC) != 0) {
@@ -296,6 +299,54 @@ public class Cache1D {
 		}
 		
 		return null;
+	}
+	
+	public byte[] getBytes(String filename, int searchfirst)
+	{
+		byte[] out = null;
+		Resource res = open(filename, searchfirst);
+		if(res != null) {
+			out = res.getBytes();
+			res.close();
+		}
+		
+		return out;
+	}
+	
+	public byte[] getBytes(int fileid, String type)
+	{
+		byte[] out = null;
+		Resource res = open(fileid, type);
+		if(res != null) {
+			out = res.getBytes();
+			res.close();
+		}
+		
+		return out;
+	}
+	
+	public ResourceData getData(String filename, int searchfirst)
+	{
+		ResourceData out = null;
+		Resource res = open(filename, searchfirst);
+		if(res != null) {
+			out = res.getData();
+			res.close();
+		}
+		
+		return out;
+	}
+	
+	public ResourceData getData(int fileid, String type)
+	{
+		ResourceData out = null;
+		Resource res = open(fileid, type);
+		if(res != null) {
+			out = res.getData();
+			res.close();
+		}
+		
+		return out;
 	}
 	
 }

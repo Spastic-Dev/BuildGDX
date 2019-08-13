@@ -78,6 +78,16 @@ public class DataResource extends GroupResource {
 	}
 
 	@Override
+	public String readString(int len)
+	{
+		byte[] data = new byte[len];
+		if(read(data) != len)
+			return null;
+		
+		return new String(data);
+	}
+	
+	@Override
 	public int position() {
 		return buffer.position();
 	}
@@ -94,6 +104,11 @@ public class DataResource extends GroupResource {
 		buffer.rewind();
 		buffer.get(data);
 		return data;
+	}
+
+	@Override
+	public boolean isClosed() {
+		return buffer == null;
 	}
 
 }

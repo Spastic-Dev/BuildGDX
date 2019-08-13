@@ -95,6 +95,15 @@ public class UserGroup extends Group {
 			
 			return null;
 		}
+		
+		@Override
+		public String readString(int len)
+		{
+			if(fil != null)
+				return fil.readString(len);
+			
+			return null;
+		}
 
 		@Override
 		public int position() {
@@ -118,6 +127,13 @@ public class UserGroup extends Group {
 				return fil.getBytes();
 			
 			return null;
+		}
+
+		@Override
+		public boolean isClosed() {
+			if(fil != null)
+				return fil.isClosed();
+			return true;
 		}	
 	}
 
