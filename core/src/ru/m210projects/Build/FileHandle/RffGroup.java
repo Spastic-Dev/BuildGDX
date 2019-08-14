@@ -62,7 +62,7 @@ public class RffGroup extends Group {
 		}
 		
 		@Override
-		public void close() { pos = 0; }
+		public void close() { synchronized(parent) { pos = 0; } }
 		
 		@Override
 		public int seek(long offset, Whence whence) {
@@ -101,7 +101,9 @@ public class RffGroup extends Group {
 		
 		@Override
 		public int read(byte[] buf) {
-			return read(buf, buf.length);
+			synchronized(parent) {
+				return read(buf, buf.length);
+			}
 		}
 		
 		@Override
@@ -176,16 +178,18 @@ public class RffGroup extends Group {
 		@Override
 		public String readString(int len)
 		{
-			byte[] data = new byte[len];
-			if(read(data) != len)
-				return null;
-			
-			return new String(data);
+			synchronized(parent) {
+				byte[] data = new byte[len];
+				if(read(data) != len)
+					return null;
+				
+				return new String(data);
+			}
 		}
 
 		@Override
 		public int position() {
-			return pos;
+			synchronized(parent) { return pos; }
 		}
 
 		@Override
@@ -309,9 +313,11 @@ public class RffGroup extends Group {
 
 		@Override
 		public boolean isClosed() {
-			if(file != null)
-				return file.isClosed();
-			return true;
+			synchronized(parent) {
+				if(file != null)
+					return file.isClosed();
+				return true;
+			}
 		}
 	}
 	
@@ -400,17 +406,18 @@ public class RffGroup extends Group {
 	}
 	
 	@Override
-	public GroupResource open(String filename) {
-		if(file == null) return null;
-		return super.open(filename);
+	protected boolean open(GroupResource res) {
+		if(file == null) return false;
+		
+		RffResource rres = (RffResource) res;
+		if(rres != null) {
+			rres.pos = 0;
+			return true;
+		}
+		
+		return false;
 	}
 
-	@Override
-	public GroupResource open(int fileid, String type) {
-		if(file == null) return null;
-		return super.open(fileid, type);
-	}
-	
 	@Override
 	public int position() {
 		if(file != null)

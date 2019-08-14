@@ -43,11 +43,22 @@ public class Cache1D {
 		this.compat = compat;
 	}
 	
-	public List<Group> getGroups()
+	public List<Group> getGroupList()
 	{
 		List<Group> out = new ArrayList<Group>();
 		out.addAll(groupfil);
 		return out;
+	}
+	
+	public Group getGroup(String groupname)
+	{
+		for(Group gr : groupfil)
+		{
+			if(gr.name.equalsIgnoreCase(groupname))
+				return gr;
+		}
+		
+		return null;
 	}
 			
 	public Group add(String filename)
@@ -81,6 +92,9 @@ public class Cache1D {
 	public Group add(GroupResource res, boolean removable)
 	{
 		Group out = null;
+		if(res.isClosed())
+			res.getParent().open(res);
+		
 		res.seek(0, Whence.Set);
 		switch(res.readInt())
     	{
@@ -245,7 +259,7 @@ public class Cache1D {
 	{
 		for(int k = groupfil.size() - 1; k >= 0; k--)
 		{
-			if(groupfil.get(k).open(fileid, type) != null)
+			if(groupfil.get(k).contains(fileid, type))
 				return true;
 		}
 		

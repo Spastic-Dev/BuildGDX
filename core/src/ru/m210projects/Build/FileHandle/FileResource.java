@@ -60,6 +60,8 @@ public class FileResource implements Resource {
 	{
 		String filename = toLowerCase(file.getName());
 		ext = filename.substring(filename.lastIndexOf('.') + 1);
+		
+//		System.err.println("File opening " + filename);
 	}
 	
 	public Mode getMode()

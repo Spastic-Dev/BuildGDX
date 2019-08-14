@@ -34,81 +34,103 @@ public class DataResource extends GroupResource {
 	public void flush() { /* nothing */ }
 
 	@Override
-	public void close() { buffer.rewind(); }
+	public void close() { synchronized(parent) { buffer.rewind(); } }
 
 	@Override
 	public int seek(long offset, Whence whence) {
-		switch (whence)
-        {
-        	case Set: buffer.position((int) offset); break;
-        	case Current: buffer.position(buffer.position() + (int)offset); break;
-        	case End: buffer.position(size + (int) offset);  break;
-        }
-        return position();
+		synchronized(parent) {
+			switch (whence)
+	        {
+	        	case Set: buffer.position((int) offset); break;
+	        	case Current: buffer.position(buffer.position() + (int)offset); break;
+	        	case End: buffer.position(size + (int) offset);  break;
+	        }
+	        return position();
+		}
 	}
 
 	@Override
 	public int read(byte[] buf, int len) {
-		if(position() >= size) 
-			return -1;
-		
-		len = Math.min(len, size - position());
-		buffer.get(buf, 0, len);
-		return len;
+		synchronized(parent) {
+			if(position() >= size) 
+				return -1;
+			
+			len = Math.min(len, size - position());
+			buffer.get(buf, 0, len);
+			return len;
+		}
 	}
 	
 	@Override
 	public int read(byte[] buf) {
-		return read(buf, buf.length);
+		synchronized(parent) {
+			return read(buf, buf.length);
+		}
 	}
 	
 	@Override
 	public Byte readByte() {
-		return buffer.get();
+		synchronized(parent) {
+			return buffer.get();
+		}
 	}
 	
 	@Override
 	public Short readShort() {
-		return buffer.getShort();
+		synchronized(parent) {
+			return buffer.getShort();
+		}
 	}
 
 	@Override
 	public Integer readInt() {
-		return buffer.getInt();
+		synchronized(parent) {
+			return buffer.getInt();
+		}
 	}
 
 	@Override
 	public String readString(int len)
 	{
-		byte[] data = new byte[len];
-		if(read(data) != len)
-			return null;
-		
-		return new String(data);
+		synchronized(parent) {
+			byte[] data = new byte[len];
+			if(read(data) != len)
+				return null;
+			
+			return new String(data);
+		}
 	}
 	
 	@Override
 	public int position() {
-		return buffer.position();
+		synchronized(parent) {
+			return buffer.position();
+		}
 	}
 
 	@Override
 	public ResourceData getData() {
-		buffer.rewind();
-		return buffer;
+		synchronized(parent) {
+			buffer.rewind();
+			return buffer;
+		}
 	}
 
 	@Override
 	public byte[] getBytes() {
-		byte[] data = new byte[buffer.capacity()];
-		buffer.rewind();
-		buffer.get(data);
-		return data;
+		synchronized(parent) {
+			byte[] data = new byte[buffer.capacity()];
+			buffer.rewind();
+			buffer.get(data);
+			return data;
+		}
 	}
 
 	@Override
 	public boolean isClosed() {
-		return buffer == null;
+		synchronized(parent) {
+			return buffer == null;
+		}
 	}
 
 }

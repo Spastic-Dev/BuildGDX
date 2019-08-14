@@ -20,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -68,8 +69,10 @@ public class PackedZipGroup extends Group {
 
 		@Override
 		public void close() { 
-			buffer.clear(); 
-			buffer = null;
+			synchronized(parent) {
+				buffer.clear(); 
+				buffer = null;
+			}
 		}
 	}
 
@@ -127,9 +130,11 @@ public class PackedZipGroup extends Group {
 	
 	public void removeFolders()
 	{
-		for(int i = 0; i < numfiles; i++) {
-			GroupResource res = filelist.get(i);
-			
+		List<GroupResource> list = getList();
+		filelist.clear();
+		lookup.clear();
+		
+		for(GroupResource res : list) {
 			int index = res.filenamext.lastIndexOf(File.separator);
 			if(index != -1)
 				res.filenamext = res.filenamext.substring(index + 1);
@@ -138,29 +143,21 @@ public class PackedZipGroup extends Group {
 			if(point != -1) {
 				res.filename = res.filenamext.substring(0, point);
 			} else res.filename = res.filenamext;
+			
+			this.add(res);
 		}
 	}
 	
 	@Override
-	public GroupResource open(String filename) {
-		ZipResource available = (ZipResource) super.open(filename);
-		
+	protected boolean open(GroupResource res) {
+		ZipResource available = (ZipResource) res;
+
 		if(findEntry(available)) 
-			return available;
+			return true;
 
-		return null;
+		return false;
 	}
-
-	@Override
-	public GroupResource open(int fileid, String type) {
-		ZipResource available = (ZipResource) super.open(fileid, type);
-		
-		if(findEntry(available)) 
-			return available;
-		
-		return null;
-	}
-
+	
 	@Override
 	public int position() {
 		return 0;

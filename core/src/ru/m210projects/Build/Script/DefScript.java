@@ -1061,7 +1061,7 @@ public class DefScript implements Disposable {
 
                         if (!BuildGdx.cache.contains(tfn, 0))
                             break;
-//                      Console.Println("Loading hires texture \"" + tfn + "\"", false);
+//                      Console.Println("Loading hires texture \"" + tfn + "\"");
                         
                         texInfo.addTexture(ttile.intValue(),tpal.intValue(),tfn,(float)alphacut,(float)xscale,(float)yscale, (float)specpower, (float)specfactor,flags);
                     	break;

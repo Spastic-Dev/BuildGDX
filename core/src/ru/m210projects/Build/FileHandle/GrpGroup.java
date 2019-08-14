@@ -49,13 +49,17 @@ public class GrpGroup extends Group {
 		
 		@Override
 		public void flush() {
-			super.flush();
-			this.close();
+			synchronized(parent) {
+				super.flush();
+				this.close();
+			}
 		}
 
 		@Override
 		public void close() {
-			pos = 0; 
+			synchronized(parent) {
+				pos = 0; 
+			}
 		}
 
 		@Override
@@ -92,7 +96,9 @@ public class GrpGroup extends Group {
 		
 		@Override
 		public int read(byte[] buf) {
-			return read(buf, buf.length);
+			synchronized(parent) {
+				return read(buf, buf.length);
+			}
 		}
 		
 		@Override
@@ -161,16 +167,20 @@ public class GrpGroup extends Group {
 		@Override
 		public String readString(int len)
 		{
-			byte[] data = new byte[len];
-			if(read(data) != len)
-				return null;
-			
-			return new String(data);
+			synchronized(parent) {
+				byte[] data = new byte[len];
+				if(read(data) != len)
+					return null;
+				
+				return new String(data);
+			}
 		}
 
 		@Override
 		public int position() {
-			return pos;
+			synchronized(parent) {
+				return pos;
+			}
 		}
 
 		@Override
@@ -201,28 +211,32 @@ public class GrpGroup extends Group {
 		
 		@Override
 		public byte[] getBytes() {
-			int size = this.size();
-			if(size > 0) {
-				if(file.seek(offset, Whence.Set) == -1) {
-					Console.Println("Error seeking to resource!");
-					return null;
+			synchronized(parent) {
+				int size = this.size();
+				if(size > 0) {
+					if(file.seek(offset, Whence.Set) == -1) {
+						Console.Println("Error seeking to resource!");
+						return null;
+					}
+					
+					byte[] data = new byte[size];
+					if(file.read(data, size) == -1) {
+						Console.Println("Error loading resource!");
+						return null;
+					}
+					return data;
 				}
-				
-				byte[] data = new byte[size];
-				if(file.read(data, size) == -1) {
-					Console.Println("Error loading resource!");
-					return null;
-				}
-				return data;
+				return null;
 			}
-			return null;
 		}
 
 		@Override
 		public boolean isClosed() {
-			if(file != null)
-				return file.isClosed();
-			return true;
+			synchronized(parent) {
+				if(file != null)
+					return file.isClosed();
+				return true;
+			}
 		}
 	}
 
@@ -254,29 +268,16 @@ public class GrpGroup extends Group {
 	}
 	
 	@Override
-	public GroupResource open(String filename) {
-		if(file == null) return null;
+	protected boolean open(GroupResource res) {
+		if(file == null) return false;
 		
-		GrpResource res = (GrpResource) super.open(filename);
-		if(res != null) {
-			res.pos = 0;
-			return res;
+		GrpResource gres = (GrpResource) res;
+		if(gres != null) {
+			gres.pos = 0;
+			return true;
 		}
-
-		return null;
-	}
-
-	@Override
-	public GroupResource open(int fileid, String type) {
-		if(file == null) return null;
 		
-		GrpResource res = (GrpResource) super.open(fileid, type);
-		if(res != null) {
-			res.pos = 0;
-			return res;
-		}
-
-		return null;
+		return false;
 	}
 
 	@Override

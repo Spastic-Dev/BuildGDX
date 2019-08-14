@@ -47,86 +47,114 @@ public class UserGroup extends Group {
 
 		@Override
 		public void close() {
-			if(fil != null)
-				fil.close();
+			synchronized(parent) {
+				if(fil != null)
+					fil.close();
+			}
 		}
 
 		@Override
 		public int seek(long offset, Whence whence) {
-			if(fil != null)
-				return fil.seek(offset, whence);
-			
-			return -1;
+			synchronized(parent) {
+				if(fil != null)
+					return fil.seek(offset, whence);
+				
+				return -1;
+			}
 		}
 
 		@Override
 		public int read(byte[] buf, int len) {
-			if(fil != null)
-				return fil.read(buf, len);
-			
-			return -1;
+			synchronized(parent) {
+				if(fil != null)
+					return fil.read(buf, len);
+				
+				return -1;
+			}
 		}
 		
 		@Override
 		public int read(byte[] buf) {
-			return read(buf, buf.length);
+			synchronized(parent) {
+				return read(buf, buf.length);
+			}
 		}
 
 		@Override
 		public Byte readByte() {
-			if(fil != null)
-				return fil.readByte();
-			
-			return null;
+			synchronized(parent) {
+				if(fil != null)
+					return fil.readByte();
+				
+				return null;
+			}
 		}
 		
 		@Override
 		public Short readShort() {
-			if(fil != null)
-				return fil.readShort();
-			
-			return null;
+			synchronized(parent) {
+				if(fil != null)
+					return fil.readShort();
+				
+				return null;
+			}
 		}
 		
 		@Override
 		public Integer readInt() {
-			if(fil != null)
-				return fil.readInt();
-			
-			return null;
+			synchronized(parent) {
+				if(fil != null)
+					return fil.readInt();
+				
+				return null;
+			}
 		}
 		
 		@Override
 		public String readString(int len)
 		{
-			if(fil != null)
-				return fil.readString(len);
-			
-			return null;
+			synchronized(parent) {
+				if(fil != null)
+					return fil.readString(len);
+				
+				return null;
+			}
 		}
 
 		@Override
 		public int position() {
-			if(fil != null)
-				return fil.position();
-			
-			return -1;
+			synchronized(parent) {
+				if(fil != null)
+					return fil.position();
+				
+				return -1;
+			}
 		}
 
 		@Override
 		public ResourceData getData() {
-			if(fil != null)
-				return fil.getData();
-			
-			return null;
+			synchronized(parent) {
+				if(isClosed())
+					parent.open(this);
+				
+				if(fil != null)
+					return fil.getData();
+				
+				return null;
+			}
 		}
 
 		@Override
 		public byte[] getBytes() {
-			if(fil != null)
-				return fil.getBytes();
-			
-			return null;
+			synchronized(parent) {
+				if(isClosed())
+					parent.open(this);
+				
+				if(fil != null)
+					return fil.getBytes();
+				
+				return null;
+			}
 		}
 
 		@Override
@@ -144,35 +172,17 @@ public class UserGroup extends Group {
 	}
 	
 	@Override
-	public GroupResource open(String filename) {
-		GroupResource res = super.open(filename);
+	protected boolean open(GroupResource res) {
 		if(res != null) {
 			if(res instanceof UserResource)
 			{
 				UserResource userres = (UserResource) res;
-				if(res instanceof UserResource && userres.fil == null)
+				if(userres.fil == null)
 					userres.fil = compat.open(userres.entry.getPath(), Path.Game, Mode.Read);
 			}
-			return res;
+			return true;
 		}
-
-		return null;
-	}
-
-	@Override
-	public GroupResource open(int fileid, String type) {
-		GroupResource res = super.open(fileid, type);
-		if(res != null) {
-			if(res instanceof UserResource)
-			{
-				UserResource userres = (UserResource) res;
-				if(res instanceof UserResource && userres.fil == null)
-					userres.fil = compat.open(userres.entry.getPath(), Path.Game, Mode.Read);
-			}
-			return res;
-		}
-
-		return null;
+		return false;
 	}
 	
 	@Override

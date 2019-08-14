@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -52,41 +53,43 @@ public class ZipGroup extends Group {
 			}
 			
 			public int seek(long offset, Whence whence) {
-				try {
-					int opos;
-					switch (whence)
-			        {
-			        	case End: 
-			        		offset += size;	
-			        	case Set: 
-			        		if(offset < 0) return -1;
-			        		
-			        		if(isClosed()) 
-								reinit();
-			        		
-			        		int pos = position();
-			        		if(pos < offset)
-			        			this.skip(offset - pos); 
-			        		else if(pos > offset) {
-			        			reinit();
-			        			this.skip(offset); 
-			        		}
-			        		break;
-			        	case Current: 
-			        		if(offset == 0) break;
-			        		opos = position();
-			        		if(opos < opos + offset) {
-			        			this.skip(offset);
-			        		}
-			        		else {
-			        			reinit();
-			        			this.skip(opos + offset); 
-			        		}
-			        		break;
-			        }
-					return size - this.available();
-				} catch (Exception e) { e.printStackTrace(); }
-				return -1;
+				synchronized(parent) {
+					try {
+						int opos;
+						switch (whence)
+				        {
+				        	case End: 
+				        		offset += size;	
+				        	case Set: 
+				        		if(offset < 0) return -1;
+				        		
+				        		if(isClosed()) 
+									reinit();
+				        		
+				        		int pos = position();
+				        		if(pos < offset)
+				        			this.skip(offset - pos); 
+				        		else if(pos > offset) {
+				        			reinit();
+				        			this.skip(offset); 
+				        		}
+				        		break;
+				        	case Current: 
+				        		if(offset == 0) break;
+				        		opos = position();
+				        		if(opos < opos + offset) {
+				        			this.skip(offset);
+				        		}
+				        		else {
+				        			reinit();
+				        			this.skip(opos + offset); 
+				        		}
+				        		break;
+				        }
+						return size - this.available();
+					} catch (Exception e) { e.printStackTrace(); }
+					return -1;
+				}
 			}
 			
 			private boolean isClosed()
@@ -103,38 +106,46 @@ public class ZipGroup extends Group {
 			
 			public int position()
 			{	
-				try {
-					return size - this.available();
-				} catch (Exception e) { e.printStackTrace(); }
-				
-				return -1;
+				synchronized(parent) {
+					try {
+						return size - this.available();
+					} catch (Exception e) { e.printStackTrace(); }
+					
+					return -1;
+				}
 			}
-			
+					
 			@Override
 			public int read(byte b[]) {
-				return read(b, 0, b.length);
+				synchronized(parent) {
+					return read(b, 0, b.length);
+				}
 		    }
 			
 			@Override
 			public int read(byte b[], int off, int len)
 			{
-				int var = -1;
-				try {
-					var = super.read(b, off, len);
-				} catch (Exception e) { e.printStackTrace(); }
-				return var;
+				synchronized(parent) {
+					int var = -1;
+					try {
+						var = super.read(b, off, len);
+					} catch (Exception e) { e.printStackTrace(); }
+					return var;
+				}
 			}
 			
 			@Override
 			public long skip(long n) throws IOException {
-				long n1 = 0, sum = 0;
-				while(sum != n)
-				{
-					n1 = super.skip(n - n1);
-					sum += n1;
+				synchronized(parent) {
+					long n1 = 0, sum = 0;
+					while(sum != n)
+					{
+						n1 = super.skip(n - n1);
+						sum += n1;
+					}
+					
+					return sum;
 				}
-				
-				return sum;
 			}
 		}
 		
@@ -206,21 +217,23 @@ public class ZipGroup extends Group {
 
 		@Override
 		public int seek(long offset, Whence whence) {
-			if(buffer != null)
-			{
-				switch (whence)
-		        {
-		        	case Set: buffer.position((int) offset); break;
-		        	case Current: buffer.position(buffer.position() + (int)offset); break;
-		        	case End: buffer.position(size + (int) offset);  break;
-		        }
-		        return position();
+			synchronized(parent) {
+				if(buffer != null)
+				{
+					switch (whence)
+			        {
+			        	case Set: buffer.position((int) offset); break;
+			        	case Current: buffer.position(buffer.position() + (int)offset); break;
+			        	case End: buffer.position(size + (int) offset);  break;
+			        }
+			        return position();
+				}
+				
+				if(zfile == null)
+					return -1;
+				
+				return bis.seek(offset, whence);
 			}
-			
-			if(zfile == null)
-				return -1;
-			
-			return bis.seek(offset, whence);
 		}
 
 		@Override
@@ -250,9 +263,11 @@ public class ZipGroup extends Group {
 		
 		@Override
 		public int read(byte[] buf) {
-			return read(buf, buf.length);
+			synchronized(parent) {
+				return read(buf, buf.length);
+			}
 		}
-		
+
 		@Override
 		public Byte readByte() {
 			synchronized(parent) {
@@ -307,23 +322,30 @@ public class ZipGroup extends Group {
 		@Override
 		public String readString(int len)
 		{
-			byte[] data = new byte[len];
-			if(read(data) != len)
-				return null;
-			
-			return new String(data);
+			synchronized(parent) {
+				byte[] data = new byte[len];
+				if(read(data) != len)
+					return null;
+				
+				return new String(data);
+			}
 		}
 
 		@Override
 		public int position() {
-			if(buffer != null)
-				return buffer.position();
-			return bis.position();
+			synchronized(parent) {
+				if(buffer != null)
+					return buffer.position();
+				return bis.position();
+			}
 		}
 
 		@Override
 		public ResourceData getData() {
 			synchronized(parent) {
+				if(isClosed())
+					parent.open(this);
+				
 				if(buffer == null) {
 					byte[] tmp = getBytes();
 					if(tmp == null) return null;
@@ -338,32 +360,37 @@ public class ZipGroup extends Group {
 		
 		@Override
 		public byte[] getBytes() {
-			if(buffer != null)
-			{
-				byte[] data = new byte[buffer.capacity()];
-				buffer.rewind();
-				buffer.get(data);
-				return data;
-			}
-			
-			int size = this.size();
-			if(size > 0 && zfile != null) {
-				int opos = position();
-				if(bis.seek(0, Whence.Set) == -1) {
-					Console.Println("Error seeking to resource!");
-					return null;
-				}
-
-				byte[] data = new byte[size];
-				if(bis.read(data) == -1) {
-					Console.Println("Error loading resource!");
-					return null;
-				}
-				bis.seek(opos, Whence.Set);
+			synchronized(parent) {
+				if(isClosed())
+					parent.open(this);
 				
-				return data;
+				if(buffer != null)
+				{
+					byte[] data = new byte[buffer.capacity()];
+					buffer.rewind();
+					buffer.get(data);
+					return data;
+				}
+				
+				int size = this.size();
+				if(size > 0 && zfile != null) {
+					int opos = position();
+					if(bis.seek(0, Whence.Set) == -1) {
+						Console.Println("Error seeking to resource!");
+						return null;
+					}
+	
+					byte[] data = new byte[size];
+					if(bis.read(data) == -1) {
+						Console.Println("Error loading resource!");
+						return null;
+					}
+					bis.seek(opos, Whence.Set);
+	
+					return data;
+				}
+				return null;
 			}
-			return null;
 		}
 
 		@Override
@@ -393,9 +420,11 @@ public class ZipGroup extends Group {
 	
 	public void removeFolders()
 	{
-		for(int i = 0; i < numfiles; i++) {
-			GroupResource res = filelist.get(i);
-
+		List<GroupResource> list = getList();
+		filelist.clear();
+		lookup.clear();
+		
+		for(GroupResource res : list) {
 			int index = res.filenamext.lastIndexOf(File.separator);
 			if(index != -1)
 				res.filenamext = res.filenamext.substring(index + 1);
@@ -404,28 +433,20 @@ public class ZipGroup extends Group {
 			if(point != -1) {
 				res.filename = res.filenamext.substring(0, point);
 			} else res.filename = res.filenamext;
+			
+			this.add(res);
 		}
+	}
+
+	@Override
+	protected boolean open(GroupResource res) {
+		ZipResource zres = (ZipResource) res;
+		if(zres != null && zres.open() != null)
+			return true;
+		
+		return false;
 	}
 	
-	@Override
-	public GroupResource open(String filename) {
-		ZipResource res = (ZipResource) super.open(filename);
-		if(res != null) {
-			return res.open();
-		}
-
-		return null;
-	}
-
-	@Override
-	public GroupResource open(int fileid, String type) {
-		ZipResource res = (ZipResource) super.open(fileid, type);
-		if(res != null) {
-			return res.open();
-		}
-
-		return null;
-	}
 	
 	@Override
 	public int position() {

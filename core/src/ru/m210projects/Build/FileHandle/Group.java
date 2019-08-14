@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import ru.m210projects.Build.FileHandle.Cache1D.PackageType;
+import ru.m210projects.Build.OnSceenDisplay.Console;
 
 public abstract class Group {
 
@@ -99,8 +100,11 @@ public abstract class Group {
 	public GroupResource open(String filename) {
 		if (filename != null && !filename.isEmpty()) {
 			Integer out = lookup.get(toLowerCase(filename));
-			if(out != null) 
-				return filelist.get(out);
+			if(out != null) {
+				GroupResource res = filelist.get(out);
+				if(open(res))
+					return res;
+			}
 
 //			GroupResource res = filelist.get(toLowerCase(filename));
 //			if(res != null) 
@@ -111,7 +115,7 @@ public abstract class Group {
 
 	public GroupResource open(int fileid, String type) {
 		if(type == null) {
-			System.err.println("type == null");
+			Console.Println("type == null");
 			return null;
 		}
 
@@ -121,15 +125,16 @@ public abstract class Group {
 		
 		for(GroupResource res : filelist)
 		{
-			if(type.equals(res.fileformat)) {
-				if(fileid == res.fileid)  {
+			if(type.equals(res.fileformat) && fileid == res.fileid) {
+				if(open(res))  
 					return res;
-				}
 			} 
 		}
 
 		return null;
 	}
+	
+	protected abstract boolean open(GroupResource res);
 	
 	public List<GroupResource> getList() {
 		List<GroupResource> list = new ArrayList<GroupResource>();
@@ -146,6 +151,11 @@ public abstract class Group {
 	public abstract int position();
 
 	public void dispose() {
+		for(GroupResource res : filelist) {
+			if(!res.isClosed())
+				res.close();
+		}
+		
 		filelist.clear();
 		fmtlist.clear();
 	}

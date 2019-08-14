@@ -44,7 +44,7 @@ public abstract class GroupResource implements Resource {
 			this.filename = this.filenamext;
 		}
 	}
-	
+
 	public GroupResource(Group parent)
 	{
 		this.parent = parent;
