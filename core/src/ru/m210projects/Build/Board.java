@@ -20,6 +20,7 @@ import java.util.Arrays;
 
 import ru.m210projects.Build.Architecture.BuildGdx;
 import ru.m210projects.Build.FileHandle.Resource;
+import ru.m210projects.Build.FileHandle.Resource.ResourceData;
 import ru.m210projects.Build.Types.SECTOR;
 import ru.m210projects.Build.Types.SPRITE;
 import ru.m210projects.Build.Types.WALL;
@@ -134,10 +135,8 @@ public class Board {
 		nextspritesect = new short[MAXSPRITES]; 
 		nextspritestat = new short[MAXSPRITES];
 		
-		ByteBuffer bb = ByteBuffer.wrap(buf, 144, buf.length);
-		bb.order( ByteOrder.LITTLE_ENDIAN);
-		
-		this.name = new String(buf, 0, 144).trim();
+		ResourceData bb = new ResourceData(buf);
+		this.name = bb.getString(144);
 		
 		mapversion = bb.getInt();
 		daposx = bb.getInt();

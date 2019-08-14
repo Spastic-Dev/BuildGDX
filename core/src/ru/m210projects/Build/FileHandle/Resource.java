@@ -25,7 +25,7 @@ import ru.m210projects.Build.Types.UnsafeBuffer;
 public interface Resource extends Closeable {
 
 	public class ResourceData extends UnsafeBuffer {
-		
+
 		private ByteBuffer bb;
 		public ResourceData(ByteBuffer bb)
 		{
@@ -36,14 +36,23 @@ public interface Resource extends Closeable {
 		public ResourceData(byte[] data)
 		{
 			this.bb = ByteBuffer.allocateDirect(data.length);
-			this.bb.put(data);
 			this.bb.order(ByteOrder.LITTLE_ENDIAN);
+			this.bb.put(data).rewind();
 			this.setAddress(bb);
 		}
 
 		public ByteBuffer getBuffer() { 
 			rewind();
 			return bb;
+		}
+		
+		public String getString(int len)
+		{
+			if(remaining() < len) return null;
+			
+			byte[] buf = new byte[len];
+			get(buf);
+			return new String(buf);
 		}
 
 	    public int capacity() {

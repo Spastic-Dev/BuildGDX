@@ -77,6 +77,14 @@ public abstract class UnsafeBuffer {
 		return getFloat(nextIndex((1 << 2)));
 	}
 	
+	public long getLong(int i) {
+		return unsafe.getLong(getAddress(i));
+	}
+	
+	public long getLong() {
+		return getLong(nextIndex((1 << 3)));
+	}
+	
 	public UnsafeBuffer get(byte[] dst) {
 		return get(dst, 0, dst.length);
 	}
@@ -88,7 +96,8 @@ public abstract class UnsafeBuffer {
 
     protected void setAddress(ByteBuffer bb)
     {
-    	this.address = ((DirectBuffer) bb).address();
+    	if(bb.isDirect())
+    		this.address = ((DirectBuffer) bb).address();
     }
 	
 	protected long getAddress(int offset) {
