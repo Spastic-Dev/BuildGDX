@@ -28,6 +28,7 @@ import ru.m210projects.Build.Architecture.BuildGdx;
 import ru.m210projects.Build.Architecture.BuildFrame.FrameType;
 import ru.m210projects.Build.FileHandle.DirectoryEntry;
 import ru.m210projects.Build.FileHandle.Resource;
+import ru.m210projects.Build.FileHandle.Resource.ResourceData;
 import ru.m210projects.Build.FileHandle.Resource.Whence;
 import ru.m210projects.Build.Input.KeyInput;
 import ru.m210projects.Build.OnSceenDisplay.Console;
@@ -1392,34 +1393,31 @@ public abstract class Engine {
 	
 	public void loadpic(String filename) //gdxBuild
 	{
-		Resource fil = null; 
-	
-		if ((fil = BuildGdx.cache.open(filename, 0)) != null) {
-			artversion = fil.readInt();
+		ResourceData fil = null; 
+		if ((fil = BuildGdx.cache.getData(filename, 0)) != null) {
+			artversion = fil.getInt();
 			if (artversion != 1)
 				return;
-			numtiles = fil.readInt();
-			int localtilestart = fil.readInt();
-			int localtileend = fil.readInt();
+			numtiles = fil.getInt();
+			int localtilestart = fil.getInt();
+			int localtileend = fil.getInt();
 			
 			for (int i = localtilestart; i <= localtileend; i++) {
-				tilesizx[i] = fil.readShort();
+				tilesizx[i] = fil.getShort();
 			}
 			for (int i = localtilestart; i <= localtileend; i++) {
-				tilesizy[i] = fil.readShort();
+				tilesizy[i] = fil.getShort();
 			}
 			for (int i = localtilestart; i <= localtileend; i++) {
-				picanm[i] = fil.readInt();
+				picanm[i] = fil.getInt();
 			}
 
 			for (int i = localtilestart; i <= localtileend; i++) {
 				int dasiz = tilesizx[i] * tilesizy[i];
 				waloff[i] = new byte[dasiz];
-				fil.read(waloff[i], dasiz);
+				fil.get(waloff[i], 0, dasiz);
 				setpicsiz(i);
 			}
-
-			fil.close();
 		}
 	}
 	
@@ -1435,14 +1433,14 @@ public abstract class Engine {
 		picsiz[tilenum] += (j << 4);
 	}
 
-	public synchronized int loadpics(String filename) { //jfBuild
+	public int loadpics(String filename) { //jfBuild
 		int offscount, localtilestart, localtileend, dasiz;
 		int i, k;
 
 		buildString(artfilename, 0, filename);
 
 		numtilefiles = 0;
-		Resource fil = null; 
+		ResourceData fil = null;
 		do {
 			k = numtilefiles;
 
@@ -1451,23 +1449,23 @@ public abstract class Engine {
 			artfilename[5] = (char) (((k / 100) % 10) + 48);
 			String name = String.copyValueOf(artfilename);
 
-			if ((fil = BuildGdx.cache.open(name, 0)) != null) {
-				artversion = fil.readInt();
+			if ((fil = BuildGdx.cache.getData(name, 0)) != null) {
+				artversion = fil.getInt();
 				if (artversion != 1)
 					return (-1);
 
-				numtiles = fil.readInt();
-				localtilestart = fil.readInt();
-				localtileend = fil.readInt();
+				numtiles = fil.getInt();
+				localtilestart = fil.getInt();
+				localtileend = fil.getInt();
 
 				for (i = localtilestart; i <= localtileend; i++) {
-					tilesizx[i] = fil.readShort();
+					tilesizx[i] = fil.getShort();
 				}
 				for (i = localtilestart; i <= localtileend; i++) {
-					tilesizy[i] = fil.readShort();
+					tilesizy[i] = fil.getShort();
 				}
 				for (i = localtilestart; i <= localtileend; i++) {
-					picanm[i] = fil.readInt();
+					picanm[i] = fil.getInt();
 				}
 				offscount = 4 + 4 + 4 + 4 + ((localtileend - localtilestart + 1) << 3);
 				for (i = localtilestart; i <= localtileend; i++) {
@@ -1476,7 +1474,6 @@ public abstract class Engine {
 					dasiz = tilesizx[i] * tilesizy[i];
 					offscount += dasiz;
 				}
-				fil.close();
 
 				numtilefiles++;
 			}
@@ -1494,7 +1491,7 @@ public abstract class Engine {
 		return (numtilefiles);
 	}
 
-	public synchronized byte[] loadtile(int tilenume) { //jfBuild
+	public byte[] loadtile(int tilenume) { //jfBuild
 		if (tilenume >= MAXTILES)
 			return null;
 		int dasiz = tilesizx[tilenume] * tilesizy[tilenume];
@@ -3793,6 +3790,7 @@ public abstract class Engine {
 	
 	public String screencapture(String fn) { //jfBuild + gdxBuild (screenshot)
 		int a, b, c, d;
+		fn = fn.replaceAll("[^a-zA-Z0-9_. \\[\\]-]", "");
 		
 		fn = fn.substring(0, Bstrrchr(fn, '.') - 4);
 		

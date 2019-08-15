@@ -19,6 +19,7 @@ package ru.m210projects.Build.FileHandle;
 import java.io.EOFException;
 import java.io.File;
 import java.io.RandomAccessFile;
+import java.lang.reflect.Field;
 import java.nio.channels.FileChannel;
 
 import static ru.m210projects.Build.Strhandler.toLowerCase;
@@ -60,8 +61,21 @@ public class FileResource implements Resource {
 	{
 		String filename = toLowerCase(file.getName());
 		ext = filename.substring(filename.lastIndexOf('.') + 1);
+	}
+	
+	public String getPath()
+	{
+		if(isClosed()) return null;
 		
-//		System.err.println("File opening " + filename);
+		try {
+			Field path = raf.getClass().getDeclaredField("path");
+			path.setAccessible(true);
+			return (String) path.get(raf);
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		
+		return null;
 	}
 	
 	public Mode getMode()
@@ -74,7 +88,7 @@ public class FileResource implements Resource {
 	{
 		return raf == null;
 	}
-	
+
 	@Override
 	public void close() {
 		if(isClosed()) return;

@@ -351,6 +351,8 @@ public abstract class MDModel extends Model {
 	    	defs.mdInfo.removeModelInfo(this);
 	        skinfile = null;
 	    	return null;
+	    } finally {
+	    	res.close();
 	    }
 
 		setupBoundTexture(GLSettings.textureFilter.get(), GLSettings.textureAnisotropy.get());

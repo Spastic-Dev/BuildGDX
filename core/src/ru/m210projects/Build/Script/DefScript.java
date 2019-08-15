@@ -20,7 +20,6 @@ import static ru.m210projects.Build.OnSceenDisplay.Console.OSDTEXT_YELLOW;
 
 import java.io.File;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.CRC32;
@@ -42,7 +41,6 @@ import ru.m210projects.Build.Loader.MD3.MD3Loader;
 import ru.m210projects.Build.Loader.Voxels.KVXLoader;
 import ru.m210projects.Build.Loader.Voxels.Voxel;
 import ru.m210projects.Build.OnSceenDisplay.Console;
-import ru.m210projects.Build.Render.TextureHandle.Hicreplctyp;
 
 public class DefScript implements Disposable {
 
@@ -458,12 +456,9 @@ public class DefScript implements Disposable {
 	
 	private DefTile ImportTileFromTexture(String fn, int tile, long crc32, int alphacut, boolean istexture)
 	{
-		Resource res = BuildGdx.cache.open(fn, 0);
-		if (res == null)
+		byte[] data = BuildGdx.cache.getBytes(fn, 0);
+		if (data == null)
 			return null;
-		
-		byte[] data = res.getBytes();
-		res.close();
 
 		Pixmap pix = new Pixmap(data, 0, data.length);
 		pix.setFilter(Filter.NearestNeighbour);
@@ -657,7 +652,7 @@ public class DefScript implements Disposable {
                     break;
         		}
         		
-        		buffer = res.getData(); //XXX
+        		buffer = res.getData();
         		
         		Model m = null;
         	    switch (buffer.getInt(0))
@@ -1086,22 +1081,20 @@ public class DefScript implements Disposable {
 
                 if ((vmodelend = script.getbraces()) == -1) break;
                 
-                Resource vres = BuildGdx.cache.open(fn, 0);
-        		if(vres == null) {
+                buffer = BuildGdx.cache.getData(fn, 0);
+        		if(buffer == null) {
         			Console.Println("Warning: File not found" + fn, OSDTEXT_YELLOW);
                     script.textptr = vmodelend+1;
                     break;
         		}
-        	
-        		buffer = vres.getData();
-        		Voxel vox = KVXLoader.load(buffer);  
+        		Voxel vox = KVXLoader.load(buffer); 
                 if (vox == null)
                 {
                 	Console.Println("Warning: Failed loading MD2/MD3 model " + fn, OSDTEXT_YELLOW);
                     script.textptr = vmodelend+1;
                     break;
                 }
-                vres.close();
+               
 
                 while (script.textptr < vmodelend)
                 {
@@ -1245,8 +1238,8 @@ public class DefScript implements Disposable {
 	
 	private void include(String fn, Scriptfile script, int cmdtokptr)
 	{
-		Resource res = BuildGdx.cache.open(fn, 0);
-		if(res == null)
+		byte[] data = BuildGdx.cache.getBytes(fn, 0);
+		if(data == null)
 		{
 			if (cmdtokptr == 0)
 	        	Console.Println("Warning: Failed including " + fn + " as module", OSDTEXT_YELLOW);
@@ -1254,9 +1247,7 @@ public class DefScript implements Disposable {
 	        	Console.Println("Warning: Failed including " + fn + " on line " + script.filename + ":" + script.getlinum(cmdtokptr), OSDTEXT_YELLOW);
 			return;
 		}
-		
-		byte[] data = res.getBytes();
-		res.close();
+
 		Scriptfile included = new Scriptfile(fn, data);
 	    defsparser(included);
 	}

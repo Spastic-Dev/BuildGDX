@@ -78,6 +78,11 @@ public interface Resource extends Closeable {
 			return this;
 		}
 		
+		public void dispose()
+		{
+			dispose(bb);
+		}
+		
 		public void limit(int newLimit)
 		{
 			bb.limit(newLimit);

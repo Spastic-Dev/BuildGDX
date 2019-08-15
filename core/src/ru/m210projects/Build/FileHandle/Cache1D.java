@@ -139,8 +139,7 @@ public class Cache1D {
 	{
 		Group out = null;
 		FileResource handle = compat.open(filename);
-
-		if(handle != null) {
+		if(handle != null && handle.size() > 4) {
 			switch(handle.readInt())
 	    	{
 	    	case grpsign: //KenS

@@ -125,7 +125,7 @@ public class Compat {
 			entry = checkFile(name);
 			break;
 		case User:
-			entry = checkDirectory("<userdir>").checkFile(new File(name).getName());
+			entry = getDirectory(Path.User).checkFile(new File(name).getName());
 			break;
 		case Absolute: 
 			File file = new File(name.toLowerCase());
@@ -209,7 +209,7 @@ public class Compat {
 				if(res != null) {
 					fil = new File(Path.User.getPath() + name);
 					if((res = res.open(fil, mode)) != null) 
-						checkDirectory("<userdir>").addFile(fil);
+						getDirectory(Path.User).addFile(fil);
 				}
 			} else {
 				res = obtain();

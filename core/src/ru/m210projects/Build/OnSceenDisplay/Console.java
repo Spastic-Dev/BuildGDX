@@ -12,7 +12,6 @@ import static ru.m210projects.Build.Engine.*;
 import static ru.m210projects.Build.FileHandle.Compat.*;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -344,11 +343,7 @@ public class Console {
 	{
 		if (logfile != null) logfile.close();
 		logfile = null;
-		
-		File f = BuildGdx.compat.checkFile(fn, Path.Absolute);
-		if(f != null)
-			f.delete();
-		
+
 		if (fn != null) 
 			logfile = BuildGdx.compat.open(fn, Path.User, Mode.Write);
 	}

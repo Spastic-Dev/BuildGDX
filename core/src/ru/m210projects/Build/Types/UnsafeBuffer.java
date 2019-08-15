@@ -96,8 +96,12 @@ public abstract class UnsafeBuffer {
 
     protected void setAddress(ByteBuffer bb)
     {
-    	if(bb.isDirect())
-    		this.address = ((DirectBuffer) bb).address();
+    	this.address = ((DirectBuffer) bb).address();
+    }
+    
+    protected void dispose(ByteBuffer bb)
+    {
+    	((DirectBuffer) bb).cleaner().clean();
     }
 	
 	protected long getAddress(int offset) {

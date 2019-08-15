@@ -31,7 +31,6 @@ import static ru.m210projects.Build.OnSceenDisplay.Console.OSDTEXT_RED;
 
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Architecture.BuildGdx;
-import ru.m210projects.Build.FileHandle.Resource;
 import ru.m210projects.Build.OnSceenDisplay.Console;
 import ru.m210projects.Build.Render.GLInfo;
 import ru.m210projects.Build.Render.Renderer.PixelFormat;
@@ -179,10 +178,8 @@ public class TextureCache {
 	        if (hicr.filename == null) return null;
 	        fn = hicr.filename;
 	    }
-		
-		Resource res = BuildGdx.cache.open(fn, 0);
-		
-		if (res == null) 
+
+		if (!BuildGdx.cache.contains(fn, 0)) 
 	    {
 			Console.Print("hightile: " + fn + "(pic " + dapic + ") not found");
 	        if (facen > 0)
@@ -196,9 +193,8 @@ public class TextureCache {
 	    //if (cachefil >= 0) { ... }
 
 		if (doalloc) {
-			byte[] data = res.getBytes();
-			res.close();
-			
+			byte[] data = BuildGdx.cache.getBytes(fn, 0);
+
 			if(data == null) return null;
 			try {
 				Pixmap pix = new Pixmap(data, 0, data.length);
