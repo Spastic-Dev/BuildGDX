@@ -11,6 +11,7 @@ import ru.m210projects.Build.FileHandle.Cache1D;
 import ru.m210projects.Build.FileHandle.Compat;
 import ru.m210projects.Build.Input.BuildControllers;
 import ru.m210projects.Build.Render.Types.GL10;
+import ru.m210projects.Build.Types.ThreadProcessor;
 
 public class BuildGdx {
 	public static BuildApplication app;
@@ -19,6 +20,7 @@ public class BuildGdx {
 	public static BuildInput input;
 	public static Compat compat;
 	public static Cache1D cache;
+	public static ThreadProcessor threads;
 	public static BuildMessage message;
 	public static BuildControllers controllers;
 	public static Files files;
