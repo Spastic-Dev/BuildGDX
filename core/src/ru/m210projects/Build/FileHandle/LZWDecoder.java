@@ -96,7 +96,7 @@ public class LZWDecoder implements Closeable {
 			k = 0;
 
 			fil.writeShort(leng);
-			fil.write(lzwbuf5, leng);
+			fil.writeBytes(lzwbuf5, leng);
 		}
 
 		for (int i = 1, j; i < len; i++) {
@@ -107,7 +107,7 @@ public class LZWDecoder implements Closeable {
 				leng = lzwcompress(lzwbuf4, k, lzwbuf5);
 				k = 0;
 				fil.writeShort(leng);
-				fil.write(lzwbuf5, leng);
+				fil.writeBytes(lzwbuf5, leng);
 			}
 			ptr += dasizeof;
 		}
@@ -116,7 +116,7 @@ public class LZWDecoder implements Closeable {
 			leng = lzwcompress(lzwbuf4, k, lzwbuf5);
 
 			fil.writeShort(leng);
-			fil.write(lzwbuf5, leng);
+			fil.writeBytes(lzwbuf5, leng);
 		}
 		
 		return len;

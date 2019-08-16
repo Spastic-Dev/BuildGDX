@@ -222,7 +222,7 @@ public class FileResource implements Resource {
 		return out;
 	}
 	
-	public int write(Object array, int len) {
+	public int writeBytes(Object array, int len) {
 		int var = -1;
 		if(isClosed() || getMode() != Mode.Write) return var;
 		

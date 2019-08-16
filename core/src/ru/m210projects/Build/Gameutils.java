@@ -141,17 +141,4 @@ public class Gameutils {
 
 		return wy;
 	}
-	
-	public static boolean isExtension(String filename, String ext)
-	{
-		return filename.endsWith("." + ext);
-	}
-	
-	public static String getExtension(String filename)
-	{
-		if(filename == null || filename.isEmpty())
-			return null;
-		return filename.substring(filename.lastIndexOf('.') + 1);
-	}
-
 }

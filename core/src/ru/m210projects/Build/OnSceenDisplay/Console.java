@@ -357,7 +357,7 @@ public class Console {
 	public static void LogData(byte[] data)
 	{
 		if (logfile != null) {
-			logfile.write(data, data.length);
+			logfile.writeBytes(data, data.length);
 	    }
 	    StreamData(data);
 	}
@@ -374,8 +374,8 @@ public class Console {
 	public static void LogPrint(String str)
 	{
 		if (logfile != null) {
-			logfile.write(str.getBytes(), str.getBytes().length);
-			logfile.write("\r\n".getBytes(), 2);
+			logfile.writeBytes(str.getBytes(), str.getBytes().length);
+			logfile.writeBytes("\r\n".getBytes(), 2);
 	    }
 	    StreamPrint(str);
 	}

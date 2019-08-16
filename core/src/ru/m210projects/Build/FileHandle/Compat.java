@@ -78,7 +78,7 @@ public class Compat {
 		
 		protected void setPath(String path)
 		{
-			this.path = path;
+			this.path = FileUtils.getCorrectPath(path);
 		}
 	}
 	

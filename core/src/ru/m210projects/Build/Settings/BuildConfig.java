@@ -515,7 +515,7 @@ public abstract class BuildConfig extends IniFile {
 		saveBoolean(fil, "UseHomeFolder", userfolder);
 		saveString(fil, "Path = ");
 			byte[] buf = path.getBytes(); //without this path can be distorted
-			fil.write(buf, buf.length);
+			fil.writeBytes(buf, buf.length);
 			
 		if(soundBank != null)	
 			saveString(fil, "\r\nSoundBank = " + soundBank.getAbsolutePath() + "\r\n");
@@ -639,23 +639,23 @@ public abstract class BuildConfig extends IniFile {
 	public void saveBoolean(FileResource fil, String name, boolean var)
 	{
 		String line =  name + " = " + (var?1:0) +"\r\n";
-		fil.write(line.toCharArray(), line.length());
+		fil.writeBytes(line.toCharArray(), line.length());
 	}
 	
 	public void saveInteger(FileResource fil, String name, int var)
 	{
 		String line =  name + " = " + var +"\r\n";
-		fil.write(line.toCharArray(), line.length());
+		fil.writeBytes(line.toCharArray(), line.length());
 	}
 	
 	public void saveString(FileResource fil, String text)
 	{
-		fil.write(text.toCharArray(), text.length());
+		fil.writeBytes(text.toCharArray(), text.length());
 	}
 	
 	public void saveString(FileResource fil, String name, String var)
 	{
 		String line =  name + " = " + var +"\r\n";
-		fil.write(line.toCharArray(), line.length());
+		fil.writeBytes(line.toCharArray(), line.length());
 	}
 }

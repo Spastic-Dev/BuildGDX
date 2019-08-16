@@ -227,9 +227,15 @@ public class DirectoryEntry {
 		String mainpath = Path.Game.getPath();
 		if(name == "<userdir>")
 			mainpath = Path.User.getPath();
-
-		if(path.length() > mainpath.length())
-			path = path.substring(mainpath.length());
+		
+		if(path.length() > mainpath.length()) {
+			int i;
+	        for (i = 0; i < mainpath.length(); i++)
+               if(mainpath.charAt(i) != path.charAt(i))
+            	   break;
+			if(i == 0) return null; //not match
+			path = path.substring(i);
+		}
 		else if (mainpath.startsWith(path))
 			return null;
 
