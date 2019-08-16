@@ -449,8 +449,12 @@ public abstract class BuildConfig extends IniFile {
 	
 	public void saveConfig(Compat compat, String path)
 	{
-		if(!isInited) 
+		if(!isInited) { //has saving from launcher
+			FileResource fil = compat.open(cfgPath + name, Path.Absolute, Mode.Write);
+			SaveUninited(fil);
+			fil.close();
 			return;
+		}
 		
 		FileResource fil = compat.open(cfgPath + name, Path.Absolute, Mode.Write);
 		SaveMain(fil, path);
@@ -657,5 +661,83 @@ public abstract class BuildConfig extends IniFile {
 	{
 		String line =  name + " = " + var +"\r\n";
 		fil.writeBytes(line.toCharArray(), line.length());
+	}
+	
+	public void SaveUninited(FileResource fil)
+	{
+		if(data == null) return;
+		
+		set("Main");
+		saveString(fil, "[Main]\r\n");
+		saveInteger(fil, "ConfigVersion", cfgVersion);
+		saveBoolean(fil, "Startup", startup);
+		saveBoolean(fil, "CheckNewVersion", checkVersion);
+		saveBoolean(fil, "AutoloadFolder", autoloadFolder);
+		saveBoolean(fil, "UseHomeFolder", userfolder);
+		saveString(fil, "Path = ");
+			byte[] buf = path.getBytes(); //without this path can be distorted
+			fil.writeBytes(buf, buf.length);
+			
+		if(soundBank != null)	
+			saveString(fil, "\r\nSoundBank = " + soundBank.getAbsolutePath() + "\r\n");
+		else saveString(fil, "\r\nSoundBank = \r\n");
+
+		saveInteger(fil, "OSDTextScale", GetKeyInt("OSDTextScale"));
+		saveBoolean(fil, "UseVoxels", GetKeyInt("UseVoxels") == 1);
+		saveBoolean(fil, "UseModels", GetKeyInt("UseModels") == 1);
+		saveBoolean(fil, "UseHightiles", GetKeyInt("UseHightiles") == 1);
+		
+		saveString(fil,  "Player_name", GetKeyString("Player_name"));	
+		saveString(fil,  "IP_Address", GetKeyString("IP_Address"));
+		saveInteger(fil, "Port", GetKeyInt("Port"));
+		saveString(fil, ";\r\n;\r\n");
+		
+		set("ScreenSetup");
+		saveString(fil, "[ScreenSetup]\r\n");
+		//Screen Setup	
+		saveString(fil,  "Render", renderType.getName());	
+		saveInteger(fil, "Fullscreen", fullscreen);
+		saveInteger(fil, "ScreenWidth", ScreenWidth);
+		saveInteger(fil, "ScreenHeight", ScreenHeight);
+		saveBoolean(fil, "BorderlessMode", borderless);
+		saveBoolean(fil, "VSync", GetKeyInt("VSync") == 1);
+		saveInteger(fil, "FPSLimit", GetKeyInt("FPSLimit"));
+		saveInteger(fil, "GLFilterMode", GetKeyInt("GLFilterMode"));
+		saveInteger(fil, "GLAnisotropy", GetKeyInt("GLAnisotropy"));
+		saveInteger(fil, "WideScreen", GetKeyInt("WideScreen"));
+		saveInteger(fil, "FieldOfView", GetKeyInt("FieldOfView"));
+		saveInteger(fil, "FpsScale", GetKeyInt("FpsScale"));
+
+		saveInteger(fil, "GLGamma", GetKeyInt("GLGamma"));
+		saveInteger(fil, "GLBrightness", GetKeyInt("GLBrightness"));
+		saveInteger(fil, "GLContrast", GetKeyInt("GLContrast"));
+		saveInteger(fil, "PaletteGamma", GetKeyInt("PaletteGamma"));
+		saveBoolean(fil, "ShowFPS", GetKeyInt("ShowFPS") == 1);
+		saveString(fil, ";\r\n;\r\n");
+
+		set("SoundSetup");
+		saveString(fil, "[SoundSetup]\r\n");
+		//Sound Setup
+
+		saveBoolean(fil, "NoSound", GetKeyInt("NoSound") == 1);
+		saveBoolean(fil, "NoMusic", GetKeyInt("NoMusic") == 1);
+		saveInteger(fil, "SoundDriver", snddrv);
+		
+		saveInteger(fil, "MidiDriver", middrv);
+		saveInteger(fil, "MidiSynth", midiSynth);
+		saveInteger(fil, "MusicType", GetKeyInt("MusicType"));
+		saveInteger(fil, "SoundVolume", GetKeyInt("SoundVolume"));
+		saveInteger(fil, "MaxVoices", GetKeyInt("MaxVoices"));
+		saveInteger(fil, "Resampler", GetKeyInt("Resampler"));
+		saveInteger(fil, "MusicVolume", GetKeyInt("MusicVolume"));
+		saveString(fil, ";\r\n;\r\n");
+		
+		String gamePart = new String(data);
+		int index = gamePart.indexOf("[KeyDefinitions]");
+		if(index != -1)
+		{
+			gamePart = gamePart.substring(index);
+			fil.writeBytes(gamePart.toCharArray(), gamePart.length());
+		}
 	}
 }

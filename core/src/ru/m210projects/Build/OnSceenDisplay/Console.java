@@ -516,6 +516,8 @@ public class Console {
 	{
 		boolean isFullscreen = osdrowscur == osdmaxrows;
 		osdtextscale = scale;
+		if(!Console.IsInited() || func == null) return;
+		
 		Console.ResizeDisplay(xdim, ydim);
 		if(isFullscreen)
 			fullscreen(true);

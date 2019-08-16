@@ -1418,6 +1418,7 @@ public abstract class Engine {
 				fil.get(waloff[i], 0, dasiz);
 				setpicsiz(i);
 			}
+			fil.dispose();
 		}
 	}
 	
@@ -1476,6 +1477,7 @@ public abstract class Engine {
 				}
 
 				numtilefiles++;
+				fil.dispose();
 			}
 		} while (k != numtilefiles);
 
