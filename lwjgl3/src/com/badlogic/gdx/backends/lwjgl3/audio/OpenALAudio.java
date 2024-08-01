@@ -377,7 +377,8 @@ public class OpenALAudio implements BuildAudio, Lwjgl3Audio {
     public boolean canPlay(int priority) {
         int index = soundManager.element();
         if (index != -1) {
-            return soundManager.getSource(index).getPriority() < priority;
+            ALSource source = soundManager.getSource(index);
+            return !source.isPlaying() || source.getPriority() < priority;
         }
         return false;
     }
