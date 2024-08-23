@@ -39,8 +39,6 @@ public class Engine {
      * Переделать меню на ООП
      *
      * RRGDX: (+)
-     *      TODO: не двигаются ящики e1m2
-     *
      *      mve video support
      *      as I said once, you cannot pickup a weapon if you already have it (in MP?)
      * DukeGDX (OK++):
@@ -68,6 +66,7 @@ public class Engine {
      *      PolyGDX rearmirror doesn't work
      *      software background
      *  WHGDX: (OK+)
+     *      Проверить урон врагов в досе и порте
      *      в PolyGDX глючит зеркальный пол
      *      не работает changemap - сбрасывает уровень игрока
      *      ?после загрузки отображается неверное положение камеры на мгновенье
@@ -91,7 +90,7 @@ public class Engine {
      * floor-alignment voxels for maphack
      */
 
-    public static final String version = "24.071"; // XX. - year, XX - month, X - build
+    public static final String version = "24.081"; // XX. - year, XX - month, X - build
     public static final int CLIPMASK0 = (((1) << 16) + 1);
     public static final int CLIPMASK1 = (((256) << 16) + 64);
     public static final int MAXPSKYTILES = 256;

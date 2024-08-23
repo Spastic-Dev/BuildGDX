@@ -230,11 +230,22 @@ public class Directory implements Group {
         return path.toFile().list();
     }
 
-    public boolean revalidate() {
-        int files = entries.size();
-
+    private boolean isInvalid() {
+        int fileCount = entries.size();
         String[] list = getFileList();
-        if (list != null && list.length != files) {
+        if (list != null) {
+            if (fileCount != list.length) {
+                return true;
+            }
+
+            return Arrays.stream(list).anyMatch(e -> !entries.containsKey(e.toUpperCase(Locale.ROOT)));
+        }
+        return false;
+    }
+
+    public boolean revalidate() {
+        final int files = entries.size();
+        if (isInvalid()) {
             directories.clear();
             entries.clear();
             try (DirectoryStream<Path> stream = Files.newDirectoryStream(path)) {
@@ -242,6 +253,7 @@ public class Directory implements Group {
             } catch (IOException e) {
                 Console.out.println(String.format("Directory %s invalidate failed!", path), OsdColor.RED);
             }
+            return true;
         }
         return files != entries.size();
     }

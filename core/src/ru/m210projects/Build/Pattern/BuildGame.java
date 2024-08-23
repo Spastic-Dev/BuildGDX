@@ -57,6 +57,10 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static ru.m210projects.Build.net.Mmulti.*;
 import static ru.m210projects.Build.Pattern.ScreenAdapters.DummyScreen.DUMMY_SCREEN;
@@ -92,8 +96,13 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
     Screen gCurrScreen;
     Screen gPrevScreen;
     private Directory userDirectory;
+    protected Map<String, String> args = new HashMap<>();
 
     public BuildGame(GameConfig cfg, String appName, String appVersion, boolean release) throws IOException {
+        this(new ArrayList<>(), cfg, appName, appVersion, release);
+    }
+
+    public BuildGame(List<String> args, GameConfig cfg, String appName, String appVersion, boolean release) throws IOException {
         this.appName = appName; // the port name without version part (to save logs, configs, etc.)
         this.appVersion = appVersion;
         this.release = release;
@@ -108,6 +117,10 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
             Console.out.setLogger(new ConsoleLogger(path));
         } catch (IOException e) {
             e.printStackTrace();
+        }
+
+        for (int i = 0; i < args.size() - 1; i += 2) {
+            this.args.put(args.get(i), args.get(i + 1));
         }
     }
 
@@ -507,6 +520,36 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
                 }
             } catch (Exception e) {
                 Console.out.println("Can't handle the file " + spath, OsdColor.RED);
+            }
+        }
+    }
+
+    protected void parseArgumentsCommon() {
+        if (!args.isEmpty()) {
+            // Handle arguments at the first launch. args should be clear after handle
+            Console.out.println("Parsing arguments", OsdColor.YELLOW);
+
+            String ip = args.getOrDefault("-ip", "");
+            String port = args.getOrDefault("-port", "");
+            String name = args.getOrDefault("-name", "");
+
+            if (!name.isEmpty()) {
+                Console.out.println("Setting name to " + name, OsdColor.YELLOW);
+                pCfg.setpName(name);
+            }
+
+            if (!ip.isEmpty()) {
+                Console.out.println("Setting ip to " + ip, OsdColor.YELLOW);
+                pCfg.setmAddress(ip);
+            }
+
+            if (!port.isEmpty()) {
+                Console.out.println("Setting port to " + port, OsdColor.YELLOW);
+                try {
+                    pCfg.setPort(Integer.parseInt(port));
+                } catch (Exception i) {
+                    Console.out.println("Setting port failed", OsdColor.RED);
+                }
             }
         }
     }

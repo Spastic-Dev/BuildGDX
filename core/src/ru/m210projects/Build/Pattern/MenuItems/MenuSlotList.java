@@ -92,6 +92,10 @@ public abstract class MenuSlotList extends MenuList implements InputListener {
         this.desriptionFont = font;
     }
 
+    public boolean isTyping() {
+        return prompt.isCaptured();
+    }
+
     public FileEntry getFileEntry() {
         int ptr = l_nFocus;
         if (saveList) {

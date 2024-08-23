@@ -145,7 +145,7 @@ public abstract class MenuFileBrowser extends MenuItem implements ScrollableMenu
             dir = ((BackDirectory) dir).getDirectory();
         }
 
-        if (dir.equals(Directory.DUMMY_DIRECTORY) || currDir == dir && (!dir.revalidate() || oldEntryCount == dir.getSize())) {
+        if (dir.equals(Directory.DUMMY_DIRECTORY) || currDir == dir && !dir.revalidate()) {
             return;
         }
 
@@ -251,9 +251,6 @@ public abstract class MenuFileBrowser extends MenuItem implements ScrollableMenu
                 pal = handler.getPal(font, m_pMenu.m_pItems[m_pMenu.m_nFocus]);
             }
 
-//			if(list[DIRECTORY].get(i).equals(back))
-//				pal = backPal;
-
             font.drawTextScaled(handler.getRenderer(), px, py, calcTextBounds(dirList.get(i).getName(), (this.width / 2) - slider.getScrollerWidth() - 4), 1.0f, shade, pal, TextAlign.Left, Transparent.None, ConvertType.Normal, fontShadow);
             py += mFontOffset();
         }
@@ -300,7 +297,7 @@ public abstract class MenuFileBrowser extends MenuItem implements ScrollableMenu
         slider.drawScroller(scrollX[DIRECTORY], posy, handler.getShade(currColumn == DIRECTORY ? m_pMenu.m_pItems[m_pMenu.m_nFocus] : null), 0);
 
         if (System.currentTimeMillis() - checkDirectory >= 2000) {
-            if (currDir.revalidate() || oldEntryCount != currDir.getSize()) {
+            if (currDir.revalidate() /*|| oldEntryCount != currDir.getSize()*/) {
                 refreshList();
             }
             checkDirectory = System.currentTimeMillis();
@@ -318,30 +315,6 @@ public abstract class MenuFileBrowser extends MenuItem implements ScrollableMenu
         return "";
     }
 
-    protected char[] toChars(String text) {
-        int symbols = 0;
-        int pos = text.length() - 1;
-        int len = Math.min(text.length(), buffer.length - 1);
-        Arrays.fill(buffer, (char) 0);
-        while (pos >= 1 && symbols < len - 1 && text.charAt(pos - 1) != File.separatorChar) {
-            symbols++;
-            pos--;
-        }
-        text.getChars(pos, pos + symbols + 1, buffer, 0);
-
-//		int symbols = 0;
-//		int pos = text.length();
-//		int len = Math.min(text.length(), buffer.length - 1);
-//		Arrays.fill(buffer, (char) 0);
-//		while(pos-- >= 0 && ++symbols < len && text.charAt(pos) != File.separatorChar);
-//		if(text.charAt(pos) == File.separatorChar) { pos++; symbols--; }
-//		System.err.println(pos + " " + symbols);
-//		text.getChars(pos, pos + symbols, buffer, 0);
-//		System.err.println(new String(buffer));
-
-        return buffer;
-    }
-
     public int getFocus() {
         int focus = l_nFocus[currColumn];
         if (focus < l_nMin[currColumn] || focus >= l_nMin[currColumn] + getListSize(currColumn)) {
@@ -353,6 +326,10 @@ public abstract class MenuFileBrowser extends MenuItem implements ScrollableMenu
 
     public int getMin() {
         return l_nMin[currColumn];
+    }
+
+    public int getRowCount() {
+        return nListItems;
     }
 
     public int getColumn() {
@@ -525,10 +502,10 @@ public abstract class MenuFileBrowser extends MenuItem implements ScrollableMenu
     @Override
     public void open() {
         if (currDir == null) {
-            // first init
-            currDir = app.getCache().getGameDirectory();
+            changeDir(app.getCache().getGameDirectory());
+        } else {
+            changeDir(currDir);
         }
-        changeDir(currDir);
     }
 
     @Override

@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 import static org.lwjgl.openal.AL10.*;
 import static org.lwjgl.openal.ALC10.*;
 import static ru.m210projects.Build.Architecture.common.audio.SoundData.DUMMY_DECODER;
+import static ru.m210projects.Build.Architecture.common.audio.SoundManager.FREE_SOURCE_PRIORITY;
 
 public class OpenALAudio implements BuildAudio, Lwjgl3Audio {
 
@@ -378,7 +379,7 @@ public class OpenALAudio implements BuildAudio, Lwjgl3Audio {
         int index = soundManager.element();
         if (index != -1) {
             ALSource source = soundManager.getSource(index);
-            return !source.isPlaying() || source.getPriority() < priority;
+            return source.getPriority() == FREE_SOURCE_PRIORITY || source.getPriority() < priority;
         }
         return false;
     }
