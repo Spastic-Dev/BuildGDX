@@ -118,6 +118,7 @@ public class Cache {
                     entry = fileEntry;
                 }
             } catch (IOException ignored) {
+                entry = new FileEntry(path, "dummy", 0); // #GDX 22.12.2024 save path
             }
         }
 
