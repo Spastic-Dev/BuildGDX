@@ -620,7 +620,10 @@ public class ShaderManager {
 
     public IndexedShader allocIndexedShader(final TextureManager textureCache) {
         try {
-            IndexedShader shader = new IndexedShader(WorldShader.vertex, WorldShader.fragment, palette_numshades) {
+            IndexedShader shader = new IndexedShader(
+                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_vertex.glsl").readString(),
+                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_fragment.glsl").readString(),
+                    palette_numshades) {
                 @Override
                 public void bindPalette(int unit) {
                     Gdx.gl.glActiveTexture(unit);

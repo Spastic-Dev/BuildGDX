@@ -112,6 +112,7 @@ public abstract class IndexedShader extends ShaderProgram {
 
 	public IndexedShader(String vertexShader, String fragmentShader, int numshades) throws Exception {
 		super(vertexShader, fragmentShader);
+		this.numshades = numshades;
 		init(numshades);
 	}
 
@@ -120,7 +121,6 @@ public abstract class IndexedShader extends ShaderProgram {
 			throw new Exception("Shader compile error: " + getLog());
 		}
 
-		this.numshades = numshades;
 		this.paletteloc = getUniformLocation("u_palette");
 		this.numshadesloc = getUniformLocation("u_numshades");
 		this.visibilityloc = getUniformLocation("u_visibility");
@@ -136,10 +136,6 @@ public abstract class IndexedShader extends ShaderProgram {
 //		this.cy1loc = getUniformLocation("u_cy1");
 //		this.cx2loc = getUniformLocation("u_cx2");
 //		this.cy2loc = getUniformLocation("u_cy2");
-
-//		begin();
-//		setClip(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-//		end();
 	}
 
 	public abstract void bindPalette(int unit);
