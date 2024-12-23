@@ -28,7 +28,16 @@ import static ru.m210projects.Build.net.Mmulti.*;
 public class Engine {
 
     /*
+     * Changes v1.18
+     * Crash fix when delete all save files and trying to save new one (Index -2 out of bounds for length 0 MenuSlotList.onEnter(MenuSlotList.java:493)
+     *
+     * DukeGDX:
+     *      Improved con addon finding (when definevolumename is not defined, but definelevelname is)
+     * TekwarGDX:
+     *      Fixed crash: ru.m210projects.Tekwar.Teksnd.playCDtrack(Teksnd.java:183)
+     *
      * TODO:
+     * rebinding ESC key
      * сделать менеджер сохранений - много общего кода, lsReadLoadData не static lsinfo
      * Сделать AudioEntry, который содержит SoundData и используется для кэширования newSound
      * OSX skyshader doesnt render correctly
@@ -42,6 +51,8 @@ public class Engine {
      *      mve video support
      *      as I said once, you cannot pickup a weapon if you already have it (in MP?)
      * DukeGDX (OK++):
+     *      autoaim won't disable in DukeME with 1.17.
+     *      Let´s add Duke!Zone II to the Official Addons List xD
      *      One test I've found is shooting a rocket at a wall to kill Duke. The red background will gradually fade from the beginning with the software renderer, while it'll stay for just a bit longer before fading with Polymost
      *      defscript command to play anmfiles before an episode starts
      *      Check WT music/sound. Why music loaded from WT music folder if there is music addon in autoload folder
