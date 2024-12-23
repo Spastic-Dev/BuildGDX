@@ -16,15 +16,49 @@
 
 package ru.m210projects.Build.filehandle.fs;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.file.Path;
 
-public class NFEntry extends FileEntry {
+import static ru.m210projects.Build.filehandle.fs.Directory.DUMMY_DIRECTORY;
 
-    public NFEntry(String name) {
+public class NotFoundEntry extends FileEntry {
+
+    public NotFoundEntry(String name) {
         super(DUMMY_PATH, name, 0);
     }
 
-    public NFEntry(Path path) {
+    public NotFoundEntry(Path path) {
         super(DUMMY_PATH, String.valueOf(path.getFileName()), 0);
+    }
+
+    @Override
+    public InputStream getInputStream() {
+        return new ByteArrayInputStream(new byte[0]);
+    }
+
+    @Override
+    public boolean exists() {
+        return false;
+    }
+
+    @Override
+    public boolean isDirectory() {
+        return false;
+    }
+
+    @Override
+    public Path getRelativePath() {
+        return getPath();
+    }
+
+    @Override
+    public Directory getParent() {
+        return DUMMY_DIRECTORY;
+    }
+
+    @Override
+    public Path getPath() {
+        return DUMMY_PATH;
     }
 }
