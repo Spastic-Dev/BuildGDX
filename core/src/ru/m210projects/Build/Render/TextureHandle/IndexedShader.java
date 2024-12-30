@@ -105,11 +105,6 @@ public abstract class IndexedShader extends ShaderProgram {
 	protected boolean drawLastIndex;
 	protected int numshades;
 
-	public IndexedShader(int numshades) throws Exception {
-		super(defaultVertex, defaultFragment);
-		init(numshades);
-	}
-
 	public IndexedShader(String vertexShader, String fragmentShader, int numshades) throws Exception {
 		super(vertexShader, fragmentShader);
 		this.numshades = numshades;

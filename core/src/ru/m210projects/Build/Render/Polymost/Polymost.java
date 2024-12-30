@@ -4095,7 +4095,10 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 return null;
             }
 
-            return new IndexedShader(engine.getPaletteManager().getShadeCount()) {
+            return new IndexedShader(
+                    Gdx.files.classpath("ru/m210projects/Build/Render/Polymost/shaders/vertex.glsl").readString(),
+                    Gdx.files.classpath("ru/m210projects/Build/Render/Polymost/shaders/fragment.glsl").readString(),
+                    engine.getPaletteManager().getShadeCount()) {
                 @Override
                 public void bindPalette(int unit) {
                     Gdx.gl.glActiveTexture(unit);

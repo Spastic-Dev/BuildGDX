@@ -30,6 +30,9 @@ public class Engine {
     /*
      * Changes v1.18
      * Crash fix when delete all save files and trying to save new one (Index -2 out of bounds for length 0 MenuSlotList.onEnter(MenuSlotList.java:493)
+     * OSX sky rendering is fixed
+     * OSX resolution changing is fixed
+     * Changed input method algorithm (attempt to fix OSX input)
      *
      * DukeGDX:
      *      Improved con addon finding (when definevolumename is not defined, but definelevelname is)
@@ -40,8 +43,6 @@ public class Engine {
      * rebinding ESC key
      * сделать менеджер сохранений - много общего кода, lsReadLoadData не static lsinfo
      * Сделать AudioEntry, который содержит SoundData и используется для кэширования newSound
-     * OSX skyshader doesnt render correctly
-     * OSX GL change resolution fails
      * настройки консоли в меню
      * бесконечные тайлы для рендера. убрать maxtiles
      * RenderingType delete indexes
@@ -101,7 +102,7 @@ public class Engine {
      * floor-alignment voxels for maphack
      */
 
-    public static final String version = "24.081"; // XX. - year, XX - month, X - build
+    public static final String version = "24.121"; // XX. - year, XX - month, X - build
     public static final int CLIPMASK0 = (((1) << 16) + 1);
     public static final int CLIPMASK1 = (((256) << 16) + 64);
     public static final int MAXPSKYTILES = 256;
