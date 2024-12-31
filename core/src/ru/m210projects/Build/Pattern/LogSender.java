@@ -23,9 +23,7 @@ import ru.m210projects.Build.osd.Console;
 import ru.m210projects.Build.osd.ConsoleLogger;
 
 import java.io.OutputStream;
-import java.net.URL;
-import java.net.URLConnection;
-import java.net.UnknownHostException;
+import java.net.*;
 
 public abstract class LogSender {
 
@@ -70,10 +68,10 @@ public abstract class LogSender {
         }
 
         try {
-            URL url = new URL(ftp + field1 + ":" + field2 + address + "/" + name + "/" + filename + ".log;type=i");
-            URLConnection urlc = url.openConnection();
+            URI uri = new URI(ftp + field1 + ":" + field2 + address + "/" + name + "/" + filename + ".log;type=i");
+            URLConnection urlConnection = uri.toURL().openConnection();
 
-            try(OutputStream os = urlc.getOutputStream()) {
+            try(OutputStream os = urlConnection.getOutputStream()) {
                 os.write(text.getBytes());
                 byte[] report = reportData();
                 if (report != null) {
