@@ -59,14 +59,18 @@ public class LwjglMidiMusicDevice implements MidiDevice {
 
     @Override
     public boolean isOpen() {
-        return device.isOpen();
+        // #GDX 31.12.2024 Added sequencer != null
+        return device.isOpen() && sequencer != null;
     }
 
     @Override
     public void close() {
-        sequencer.close();
+        // #GDX 31.12.2024 Added sequencer != null
+        if (sequencer != null) {
+            sequencer.close();
+            sequencer = null;
+        }
         device.close();
-        sequencer = null;
     }
 
     @Override
