@@ -31,6 +31,7 @@ public class Engine {
      * Changes v1.18
      * Crash fix when delete all save files and trying to save new one (Index -2 out of bounds for length 0 MenuSlotList.onEnter(MenuSlotList.java:493)
      * Crash fix when game has 1 demo with "randomly" playback mode (FatalError: IndexOutOfBoundsException[BuildGame]: Index -1 out of bounds for length 1)
+     * Crash fix in Polygdx renderer when load map with broken sectors (ru.m210projects.Build.Render.GdxRender.Tesselator.initZoids(Tesselator.java:191))
      * OSX sky rendering is fixed
      * OSX resolution changing is fixed
      * Changed input method algorithm (attempt to fix OSX input)
