@@ -33,14 +33,21 @@ public class Engine {
      * Crash fix when game has 1 demo with "randomly" playback mode (FatalError: IndexOutOfBoundsException[BuildGame]: Index -1 out of bounds for length 1)
      * Crash fix in Polygdx renderer when load map with broken sectors (ru.m210projects.Build.Render.GdxRender.Tesselator.initZoids(Tesselator.java:191))
      * Midi isOpen() now checks sequencer to fix exception: javax.sound.midi.MidiUnavailableException: MIDI IN receiver not available
+     * Software renderer set resolution check (resolutions bigger than 4096x3072 isn't supported)
+     *
      * OSX sky rendering is fixed
      * OSX resolution changing is fixed
      * Changed input method algorithm (attempt to fix OSX input)
      *
      * DukeGDX:
      *      Improved con addon finding (when definevolumename is not defined, but definelevelname is)
+     *      DK / RR setMapInfo index protect
+     * RedneckGDX:
+     *      sndPlayMusic with oggmusic crash fix
      * TekwarGDX:
      *      Fixed crash: ru.m210projects.Tekwar.Teksnd.playCDtrack(Teksnd.java:183)
+     * WangGDX:
+     *      Leave vehicle fix in map2
      *
      * TODO:
      * rebinding ESC key
