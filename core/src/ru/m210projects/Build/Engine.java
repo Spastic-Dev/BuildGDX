@@ -42,12 +42,14 @@ public class Engine {
      * DukeGDX:
      *      Improved con addon finding (when definevolumename is not defined, but definelevelname is)
      *      DK / RR setMapInfo index protect
-     * RedneckGDX:
-     *      sndPlayMusic with oggmusic crash fix
+     *      DK / RR genspriteremaps() corrupted lookup.dat doesn't close the port now
+     *      DK / RR sndPlayMusic with oggmusic crash fix
      * TekwarGDX:
      *      Fixed crash: ru.m210projects.Tekwar.Teksnd.playCDtrack(Teksnd.java:183)
      * WangGDX:
      *      Leave vehicle fix in map2
+     * LSPGDX:
+     *      Show exits on automap doesn't crash the game when not in a game mode
      *
      * TODO:
      * rebinding ESC key
