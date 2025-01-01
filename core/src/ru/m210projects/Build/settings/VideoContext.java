@@ -33,8 +33,8 @@ public class VideoContext implements ConfigContext {
     protected int paletteGamma = 0;
     protected float gFpsScale = 1.0f;
     protected boolean useVoxels = true;
-    protected boolean useHighTiles = false;
-    protected boolean useModels = false;
+    protected boolean useHighTiles = true;
+    protected boolean useModels = true;
     protected boolean widescreen = true;
     protected boolean gShowFPS = true;
     protected TexFilter glfilter = TexFilter.NONE;
