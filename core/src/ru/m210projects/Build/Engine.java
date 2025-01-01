@@ -29,6 +29,8 @@ public class Engine {
 
     /*
      * Changes v1.18
+     * Rebind "ESC" in keys configurations is fixed for menu_toggle func
+     * Mouse sensitive option is textfield now (instead of slider from 0 to 2)
      * Set "useHighTiles" and "useModels" parameters back to true by default when new config is created (affect on skyboxes)
      * Crash fix when delete all save files and trying to save new one (Index -2 out of bounds for length 0 MenuSlotList.onEnter(MenuSlotList.java:493)
      * Crash fix when game has 1 demo with "randomly" playback mode (FatalError: IndexOutOfBoundsException[BuildGame]: Index -1 out of bounds for length 1)
@@ -39,7 +41,8 @@ public class Engine {
      * OSX sky rendering is fixed
      * OSX resolution changing is fixed
      * Changed input method algorithm (attempt to fix OSX input)
-     *
+     * BloodGDX:
+     *      Fixed loading extra data in savegame files (after remove support of old dos saves)
      * DukeGDX:
      *      Improved con addon finding (when definevolumename is not defined, but definelevelname is)
      *      DK / RR setMapInfo index protect
@@ -53,7 +56,6 @@ public class Engine {
      *      Show exits on automap doesn't crash the game when not in a game mode
      *
      * TODO:
-     * rebinding ESC key
      * сделать менеджер сохранений - много общего кода, lsReadLoadData не static lsinfo
      * Сделать AudioEntry, который содержит SoundData и используется для кэширования newSound
      * настройки консоли в меню
