@@ -20,6 +20,7 @@ import com.badlogic.gdx.AbstractInput;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
+import com.badlogic.gdx.input.NativeInputConfiguration;
 import org.lwjgl.glfw.*;
 
 import java.util.Arrays;
@@ -686,6 +687,21 @@ public class RawMouseLwjgl3Input extends AbstractInput implements Lwjgl3Input {
 
     @Override
     public void setOnscreenKeyboardVisible (boolean visible, Input.OnscreenKeyboardType type) {
+    }
+
+    @Override
+    public void openTextInputField(NativeInputConfiguration configuration) {
+
+    }
+
+    @Override
+    public void closeTextInputField(boolean sendReturn) {
+
+    }
+
+    @Override
+    public void setKeyboardHeightObserver(KeyboardHeightObserver observer) {
+
     }
 
     @Override

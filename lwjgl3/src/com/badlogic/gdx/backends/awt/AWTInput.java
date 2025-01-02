@@ -20,6 +20,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.backends.lwjgl3.RawInputEventQueue;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
+import com.badlogic.gdx.input.NativeInputConfiguration;
 import com.badlogic.gdx.utils.IntSet;
 import org.lwjgl.system.Platform;
 import ru.m210projects.Build.exceptions.InitializationException;
@@ -388,26 +389,6 @@ public class AWTInput implements Input {
     }
 
     @Override
-    public boolean isCatchBackKey() {
-        return keysToCatch.contains(Keys.BACK);
-    }
-
-    @Override
-    public void setCatchBackKey(boolean catchBack) {
-        setCatchKey(Keys.BACK, catchBack);
-    }
-
-    @Override
-    public boolean isCatchMenuKey() {
-        return keysToCatch.contains(Keys.MENU);
-    }
-
-    @Override
-    public void setCatchMenuKey(boolean catchMenu) {
-        setCatchKey(Keys.MENU, catchMenu);
-    }
-
-    @Override
     public void setCatchKey(int keycode, boolean catchKey) {
         if (!catchKey) {
             keysToCatch.remove(keycode);
@@ -742,6 +723,21 @@ public class AWTInput implements Input {
 
     @Override
     public void setOnscreenKeyboardVisible(boolean visible, OnscreenKeyboardType type) {
+
+    }
+
+    @Override
+    public void openTextInputField(NativeInputConfiguration configuration) {
+
+    }
+
+    @Override
+    public void closeTextInputField(boolean sendReturn) {
+
+    }
+
+    @Override
+    public void setKeyboardHeightObserver(KeyboardHeightObserver observer) {
 
     }
 

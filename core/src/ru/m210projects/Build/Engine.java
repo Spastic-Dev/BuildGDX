@@ -29,6 +29,7 @@ public class Engine {
 
     /*
      * Changes v1.18
+     * Update libgdx to version 1.13.0, jinput to 2.0.10, lwjgl to 3.3.3
      * Rebind "ESC" in keys configurations is fixed for menu_toggle func
      * Mouse sensitive option is textfield now (instead of slider from 0 to 2)
      * Set "useHighTiles" and "useModels" parameters back to true by default when new config is created (affect on skyboxes)
