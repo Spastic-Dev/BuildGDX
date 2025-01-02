@@ -19,6 +19,8 @@ uniform mat4 u_invProjectionView;
 uniform vec4 u_plane[2];
 uniform vec4 u_viewport;
 uniform int u_planeClipping;
+uniform ivec2 u_texSize;
+uniform bool u_bilinear;
 
 float getpalookup(int dashade) {
     float davis = v_dist * u_visibility;
@@ -48,6 +50,49 @@ bool isvisible() {
     return true;
 }
 
+vec4 textureSample(vec2 uv) {
+    float fi = texture2D(u_texture, uv).r;
+    if(fi == 1.0) {
+        if(!u_draw255) {
+            if(u_alpha >= 0.5) {
+                return vec4(0.);
+            }
+
+            return vec4(0.01);
+        }
+        fi -= 0.5 / 256.0;
+    }
+
+    float index = texture2D(u_palookup, vec2(fi, getpalookup(u_shade))).r;
+    if (index == 1.0) {
+        index -= 0.5 / 256.0;
+    }
+
+    return vec4(texture2D(u_palette, vec2(index, 0.0)).rgb, 1.0);
+}
+
+vec4 textureBilinearSample(vec2 uv) {
+    vec2 texSize = vec2(u_texSize);
+    vec2 texCoord = uv * texSize - 0.5;
+
+    vec2 base = floor(texCoord);
+    vec2 frac = fract(texCoord);
+
+    vec2 p0 = (base + vec2(0.0, 0.0)) / texSize;
+    vec2 p1 = (base + vec2(1.0, 0.0)) / texSize;
+    vec2 p2 = (base + vec2(0.0, 1.0)) / texSize;
+    vec2 p3 = (base + vec2(1.0, 1.0)) / texSize;
+
+    vec4 c0 = textureSample(p0);
+    vec4 c1 = textureSample(p1);
+    vec4 c2 = textureSample(p2);
+    vec4 c3 = textureSample(p3);
+
+    vec4 x0 = mix(c0, c1, frac.x);
+    vec4 x1 = mix(c2, c3, frac.x);
+    return mix(x0, x1, frac.y);
+}
+
 void main() {
     if((u_planeClipping == 1 && !isvisible())) {
         discard;
@@ -59,23 +104,14 @@ void main() {
         discard;
     }
 
-    float fi = texture2D(u_texture, v_texCoords).r;
-    if(fi == 1.0) {
-        if(!u_draw255) {
-            if(u_alpha >= 0.5) {
-                discard;
-            }
+    vec4 colour;
+    if (u_bilinear)
+        colour = textureBilinearSample(v_texCoords);
+    else
+        colour = textureSample(v_texCoords);
 
-            gl_FragColor = vec4(0.01);
-            return;
-        }
-        fi -= 0.5 / 256.0;
-    }
+    if (colour.a < 0.5)
+        discard;
 
-    float index = texture2D(u_palookup, vec2(fi, getpalookup(u_shade))).r;
-    if (index == 1.0) {
-        index -= 0.5 / 256.0;
-    }
-
-    gl_FragColor = vec4(texture2D(u_palette, vec2(index, 0.0)).rgb, u_alpha);
+    gl_FragColor = vec4(colour.xyz / colour.a, u_alpha);
 }

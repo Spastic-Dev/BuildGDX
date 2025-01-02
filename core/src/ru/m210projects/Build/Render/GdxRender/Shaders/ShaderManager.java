@@ -49,6 +49,7 @@ public class ShaderManager {
     private int world_plane1;
     private int world_transform;
     private int world_texture_transform;
+    private int world_texSize;
     private int world32_texture_transform;
     private int world32_color;
     private int palette_numshades;
@@ -418,6 +419,32 @@ public class ShaderManager {
                 skyshader.setTextureParams(pal, shade);
                 skyshader.setDrawLastIndex(lastIndex);
                 skyshader.setTransparent(alpha);
+                break;
+        }
+    }
+
+    public void textureSize(int width, int height) {
+        Shader shader = this.getShader();
+
+        switch (shader) {
+            case IndexedWorldShader:
+                texshader.setTextureSize(width, height);
+                break;
+            case IndexedSkyShader:
+                skyshader.setTextureSize(width, height);
+                break;
+        }
+    }
+
+    public void bilinear(boolean enabled) {
+        Shader shader = this.getShader();
+
+        switch (shader) {
+            case IndexedWorldShader:
+                texshader.setBilinear(enabled);
+                break;
+            case IndexedSkyShader:
+                skyshader.setBilinear(enabled);
                 break;
         }
     }
