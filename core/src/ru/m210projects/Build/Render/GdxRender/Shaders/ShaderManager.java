@@ -436,15 +436,28 @@ public class ShaderManager {
         }
     }
 
-    public void bilinear(boolean enabled) {
+    public void paletteFiltered(boolean enabled) {
         Shader shader = this.getShader();
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setBilinear(enabled);
+                texshader.setPaletteFiltered(enabled);
                 break;
             case IndexedSkyShader:
-                skyshader.setBilinear(enabled);
+                skyshader.setPaletteFiltered(enabled);
+                break;
+        }
+    }
+
+    public void softShading(boolean enabled) {
+        Shader shader = this.getShader();
+
+        switch (shader) {
+            case IndexedWorldShader:
+                texshader.setSoftShading(enabled);
+                break;
+            case IndexedSkyShader:
+                //skyshader.setSoftShading(enabled);
                 break;
         }
     }

@@ -20,12 +20,16 @@ uniform vec4 u_plane[2];
 uniform vec4 u_viewport;
 uniform int u_planeClipping;
 uniform ivec2 u_texSize;
-uniform bool u_bilinear;
+uniform bool u_paletteFiltering;
+uniform bool u_softShading;
+
+const float LOOKUP_SIZE = 64.0;
+const float INDEX_MAX = 1.0 - 0.5 / 256.0;
 
 float getpalookup(int dashade) {
     float davis = v_dist * u_visibility;
     float shade = (min(max(float(dashade) + davis, 0.0), float(u_numshades - 1)));
-    return shade / 64.0;
+    return shade / LOOKUP_SIZE;
 }
 
 vec4 getPos() {
@@ -63,11 +67,25 @@ vec4 textureSample(vec2 uv) {
         fi -= 0.5 / 256.0;
     }
 
-    float index = texture2D(u_palookup, vec2(fi, getpalookup(u_shade))).r;
-    if (index == 1.0) {
-        index -= 0.5 / 256.0;
+    float lookup = getpalookup(u_shade);
+
+    if (u_softShading) {
+        // bilinear blending between closest shade colors
+        float blendWeight = fract(lookup * LOOKUP_SIZE);
+
+        float lookupA = floor(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
+        float lookupB = ceil(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
+
+        float indexA = min(texture2D(u_palookup, vec2(fi, lookupA)).r, INDEX_MAX);
+        float indexB = min(texture2D(u_palookup, vec2(fi, lookupB)).r, INDEX_MAX);
+
+        vec4 colourA = vec4(texture2D(u_palette, vec2(indexA, 0.0)).rgb, 1.0);
+        vec4 colourB = vec4(texture2D(u_palette, vec2(indexB, 0.0)).rgb, 1.0);
+
+        return mix(colourA, colourB, blendWeight);
     }
 
+    float index = min(texture2D(u_palookup, vec2(fi, lookup)).r, INDEX_MAX);
     return vec4(texture2D(u_palette, vec2(index, 0.0)).rgb, 1.0);
 }
 
@@ -105,7 +123,7 @@ void main() {
     }
 
     vec4 colour;
-    if (u_bilinear)
+    if (u_paletteFiltering)
         colour = textureBilinearSample(v_texCoords);
     else
         colour = textureSample(v_texCoords);

@@ -89,7 +89,8 @@ public abstract class IndexedShader extends ShaderProgram {
 	protected int alphaloc;
 	protected int draw255loc;
 	protected int texsizeloc;
-	protected int bilinearloc;
+	protected int palettefilteredloc;
+	protected int softshadingloc;
 //	private int fogenableloc;
 //	private int fogstartloc;
 //	private int fogendloc;
@@ -126,7 +127,8 @@ public abstract class IndexedShader extends ShaderProgram {
 		this.alphaloc = getUniformLocation("u_alpha");
 		this.draw255loc = getUniformLocation("u_draw255");
 		this.texsizeloc = getUniformLocation("u_texSize");
-		this.bilinearloc = getUniformLocation("u_bilinear");
+		this.palettefilteredloc = getUniformLocation("u_paletteFiltering");
+		this.softshadingloc = getUniformLocation("u_softShading");
 //		this.fogenableloc = getUniformLocation("u_fogenable");
 //		this.fogstartloc = getUniformLocation("u_fogstart");
 //		this.fogendloc = getUniformLocation("u_fogend");
@@ -182,8 +184,12 @@ public abstract class IndexedShader extends ShaderProgram {
 		setUniformi(texsizeloc, width, height);
 	}
 
-	public void setBilinear(boolean enabled) {
-		setUniformi(bilinearloc, enabled ? 1 : 0);
+	public void setPaletteFiltered(boolean enabled) {
+		setUniformi(palettefilteredloc, enabled ? 1 : 0);
+	}
+
+	public void setSoftShading(boolean enabled) {
+		setUniformi(softshadingloc, enabled ? 1 : 0);
 	}
 
 	public void setTransparent(float alpha) {

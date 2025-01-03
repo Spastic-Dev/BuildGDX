@@ -1296,7 +1296,8 @@ public class GDXOrtho extends OrphoRenderer {
         invTexHeight = 1.0f / texture.getHeight();
 
         manager.textureSize(texture.getWidth(), texture.getHeight());
-        manager.bilinear(parent.getConfig().getGlfilter() != TexFilter.NONE);
+        manager.paletteFiltered(parent.getConfig().getPaletteFiltered());
+        manager.softShading(parent.getConfig().getSoftShading());
     }
 
     protected void setColor(float r, float g, float b, float a) {
