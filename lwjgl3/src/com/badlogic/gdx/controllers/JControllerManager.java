@@ -6,6 +6,7 @@ import com.badlogic.gdx.utils.Architecture;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Os;
 import com.badlogic.gdx.utils.SharedLibraryLoader;
+import de.ralleytn.plugins.jinput.xinput.XInputEnvironmentPlugin;
 import net.java.games.input.Controller;
 import net.java.games.input.ControllerEnvironment;
 import net.java.games.input.ControllerEvent;
@@ -30,7 +31,11 @@ public class JControllerManager extends AbstractControllerManager implements Run
     @Override
     public Array<com.badlogic.gdx.controllers.Controller> getControllers() {
         if (!controllersLoaded) {
-            ControllerEnvironment controllerEnvironment = ControllerEnvironment.getDefaultEnvironment();
+            ControllerEnvironment controllerEnvironment = new XInputEnvironmentPlugin();
+            if(!controllerEnvironment.isSupported()) {
+                controllerEnvironment = ControllerEnvironment.getDefaultEnvironment();
+            }
+
             for (Controller input : controllerEnvironment.getControllers()) {
                 Controller.Type type = input.getType();
                 if (type == Controller.Type.STICK
@@ -104,8 +109,8 @@ public class JControllerManager extends AbstractControllerManager implements Run
         Object[] items = controllers.items;
         for (int i = 0; i < size; i++) {
             Object item = items[i];
-            if (item instanceof JController) {
-                ((JController) item).addListener(listener);
+            if (item instanceof AbstractController) {
+                ((AbstractController) item).addListener(listener);
             }
         }
     }
@@ -118,8 +123,8 @@ public class JControllerManager extends AbstractControllerManager implements Run
         Object[] items = controllers.items;
         for (int i = 0; i < size; i++) {
             Object item = items[i];
-            if (item instanceof JController) {
-                ((JController) item).removeListener(listener);
+            if (item instanceof AbstractController) {
+                ((AbstractController) item).removeListener(listener);
             }
         }
     }
@@ -180,8 +185,13 @@ public class JControllerManager extends AbstractControllerManager implements Run
     @Override
     public void controllerAdded(ControllerEvent controllerEvent) {
         final Controller c = controllerEvent.getController();
-        JController controller = new JController(c);
-        controller.addListener(compositeListener);
+        AbstractController controller;
+        if (c.getClass().getSimpleName().equals("XIController")) {
+            controller = new JXController(c);
+        } else {
+            controller = new JController(c);
+        }
+
         compositeListener.connected(controller);
         controllers.add(controller);
     }
