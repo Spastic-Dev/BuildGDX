@@ -14,7 +14,7 @@ uniform int u_shade;
 uniform float u_alpha;
 uniform vec3 u_camera;
 uniform ivec2 u_texSize;
-uniform bool u_bilinear;
+uniform bool u_paletteFiltering;
 
 varying vec4 v_pos;
 
@@ -78,7 +78,7 @@ void main()
     }
 
     vec4 colour;
-    if (u_bilinear)
+    if (u_paletteFiltering)
         colour = textureBilinearSample(uv);
     else
         colour = textureSample(uv);
