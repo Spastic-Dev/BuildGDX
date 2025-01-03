@@ -54,7 +54,9 @@ bool isvisible() {
     return true;
 }
 
-vec4 textureSample(vec2 uv) {
+vec4 textureSample(vec2 uv, out float isROR) {
+    isROR = 0.0;
+
     float fi = texture2D(u_texture, uv).r;
     if(fi == 1.0) {
         if(!u_draw255) {
@@ -62,7 +64,8 @@ vec4 textureSample(vec2 uv) {
                 return vec4(0.);
             }
 
-            return vec4(0.01);
+            isROR = 1.0;
+            return vec4(0.);
         }
         fi -= 0.5 / 256.0;
     }
@@ -89,7 +92,7 @@ vec4 textureSample(vec2 uv) {
     return vec4(texture2D(u_palette, vec2(index, 0.0)).rgb, 1.0);
 }
 
-vec4 textureBilinearSample(vec2 uv) {
+vec4 textureBilinearSample(vec2 uv, out float isROR) {
     vec2 texSize = vec2(u_texSize);
     vec2 texCoord = uv * texSize - 0.5;
 
@@ -101,10 +104,15 @@ vec4 textureBilinearSample(vec2 uv) {
     vec2 p2 = (base + vec2(0.0, 1.0)) / texSize;
     vec2 p3 = (base + vec2(1.0, 1.0)) / texSize;
 
-    vec4 c0 = textureSample(p0);
-    vec4 c1 = textureSample(p1);
-    vec4 c2 = textureSample(p2);
-    vec4 c3 = textureSample(p3);
+    vec4 isRORValues = vec4(0.);
+    vec4 c0 = textureSample(p0, isRORValues.r);
+    vec4 c1 = textureSample(p1, isRORValues.g);
+    vec4 c2 = textureSample(p2, isRORValues.b);
+    vec4 c3 = textureSample(p3, isRORValues.a);
+
+    float rorX0 = mix(isRORValues.r, isRORValues.g, frac.x);
+    float rorX1 = mix(isRORValues.b, isRORValues.a, frac.x);
+    isROR = mix(rorX0, rorX1, frac.y);
 
     vec4 x0 = mix(c0, c1, frac.x);
     vec4 x1 = mix(c2, c3, frac.x);
@@ -123,10 +131,16 @@ void main() {
     }
 
     vec4 colour;
+    float isRoR;
     if (u_paletteFiltering)
-        colour = textureBilinearSample(v_texCoords);
+        colour = textureBilinearSample(v_texCoords, isRoR);
     else
-        colour = textureSample(v_texCoords);
+        colour = textureSample(v_texCoords, isRoR);
+
+    if (isRoR > 0.5) {
+        gl_FragColor = vec4(0.0, 0.0, 0.0, 0.01);
+        return;
+    }
 
     if (colour.a < 0.5)
         discard;
