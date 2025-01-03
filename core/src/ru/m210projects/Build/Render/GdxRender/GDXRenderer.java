@@ -1276,6 +1276,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
 
         if (tile.getPixelFormat() == TileData.PixelFormat.Pal8) {
+            manager.textureSize(tile.getWidth(), tile.getHeight());
+            manager.paletteFiltered(config.getPaletteFiltered());
+            manager.softShading(config.getSoftShading());
             manager.textureTransform(texture_transform.idt(), 0);
             manager.textureParams8(pal, shade, alpha, (method & 3) == 0 || !textureCache.alphaMode(method));
         } else {
