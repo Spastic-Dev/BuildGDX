@@ -12,6 +12,7 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
+import static com.badlogic.gdx.controllers.ControllerMapping.UNDEFINED;
 import static de.ralleytn.wrapper.microsoft.xinput.XInputBatteryInformation.BATTERY_DEVTYPE_GAMEPAD;
 
 public class JXController extends JController {
@@ -20,6 +21,7 @@ public class JXController extends JController {
     public int playerIndex;
     private final Event tmpEvent = new Event();
     private Map<Component.Identifier, JXComponent> componentMap;
+    private ControllerMapping mapping;
 
     public JXController(Controller controller) {
         super(controller);
@@ -49,6 +51,11 @@ public class JXController extends JController {
         int povCount = 0;
         int axisCount = 0;
 
+        int axisLeftX = UNDEFINED, axisLeftY = UNDEFINED, axisRightX = UNDEFINED, axisRightY = UNDEFINED,
+                buttonA = UNDEFINED, buttonB = UNDEFINED, buttonX = UNDEFINED, buttonY = UNDEFINED, buttonBack = UNDEFINED, buttonStart = UNDEFINED, buttonL1 = UNDEFINED, buttonL2 = UNDEFINED, buttonR1 = UNDEFINED, buttonR2 = UNDEFINED,
+                buttonLeftStick = UNDEFINED, buttonRightStick = UNDEFINED;
+        int buttonDpadUp = UNDEFINED, buttonDpadDown = UNDEFINED, buttonDpadLeft = UNDEFINED, buttonDpadRight = UNDEFINED;
+
         for (Component component : components) {
             Component.Identifier componentIdentifier = component.getIdentifier();
             JXComponent c = null;
@@ -72,9 +79,54 @@ public class JXController extends JController {
             }
 
             if (c != null) {
+                if (componentIdentifier == Component.Identifier.Axis.X) {
+                    axisLeftX = axes.size - 1;
+                } else if (componentIdentifier == Component.Identifier.Axis.Y) {
+                    axisLeftY = axes.size - 1;
+                } else if (componentIdentifier == Component.Identifier.Axis.RX) {
+                    axisRightX = axes.size - 1;
+                } else if (componentIdentifier == Component.Identifier.Axis.RY) {
+                    axisRightY = axes.size - 1;
+                } else if (component.getName().equalsIgnoreCase(Component.Identifier.Button.A.getName())) { // 0
+                    buttonA = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase(Component.Identifier.Button.B.getName())) { // 1
+                    buttonB = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase(Component.Identifier.Button.X.getName())) { // 2
+                    buttonX = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase(Component.Identifier.Button.Y.getName())) { // 3
+                    buttonY = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase(Component.Identifier.Button.BACK.getName())) { // 6
+                    buttonBack = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase(Component.Identifier.Button.START.getName())) { // 7
+                    buttonStart = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase("lthumb")) { // 8
+                    buttonLeftStick = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase("rthumb")) { // 9
+                    buttonRightStick = buttons.size - 1;
+                } else if (componentIdentifier == Component.Identifier.Axis.Z) { // 10*
+                    buttonL1 = buttons.size - 1;
+                } else if (componentIdentifier == Component.Identifier.Axis.RZ) { // 11*
+                    buttonR1 = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase("lb")) { // 4
+                    buttonL2 = buttons.size - 1;
+                } else if (component.getName().equalsIgnoreCase("rb")) { // 5
+                    buttonR2 = buttons.size - 1;
+                }
+
                 componentMap.put(component.getIdentifier(), c);
             }
         }
+
+        if (povs.size != 0) {
+            buttonDpadUp = buttons.size;
+            buttonDpadLeft = buttons.size + 1;
+            buttonDpadDown = buttons.size + 2;
+            buttonDpadRight = buttons.size + 3;
+        }
+
+        mapping = new ControllerMapping(axisLeftX, axisLeftY, axisRightX, axisRightY,
+                buttonA, buttonB, buttonX, buttonY, buttonBack, buttonStart, buttonL1, buttonL2, buttonR1, buttonR2,
+                buttonLeftStick, buttonRightStick, buttonDpadUp, buttonDpadDown, buttonDpadLeft, buttonDpadRight);
 
         Console.out.println("Found xinput controller: \"" + getName() + "\" [buttons: " + buttonCount + " axises: " + axisCount + " povs: " + povCount + "]", OsdColor.YELLOW);
     }
@@ -97,6 +149,11 @@ public class JXController extends JController {
         updatePovState();
 
         return true;
+    }
+
+    @Override
+    public ControllerMapping getMapping() {
+        return mapping;
     }
 
     @Override
