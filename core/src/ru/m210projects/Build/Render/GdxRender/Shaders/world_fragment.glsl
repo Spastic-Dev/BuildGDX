@@ -132,8 +132,8 @@ void main() {
     else
         colour = textureSample(v_texCoords);
 
-    if (colour.a < 0.5)
+    if (colour.a == 0.0)
         discard;
 
-    gl_FragColor = vec4(colour.xyz / colour.a, u_alpha);
+    gl_FragColor = vec4(colour.xyz / colour.a, colour.a * u_alpha);
 }
