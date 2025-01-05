@@ -121,6 +121,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     private float glox1, gloy1, glox2, gloy2;
     private Mesh fadeMesh;
 
+    private float ALPHA_CUT_DISABLE = 0.01f;
+
     public GDXRenderer(GameConfig config) {
         super(config);
         this.config.setVideoContext(new GDXVideoContext(this));
@@ -719,7 +721,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     calcFog(surf.getPal(), surf.getShade(), combvis);
                 }
 
-                manager.color(1.0f, 1.0f, 1.0f, 1.0f);
+                manager.color(1.0f, 1.0f, 1.0f, ALPHA_CUT_DISABLE);
                 if (pth.isHighTile()) {
                     int tsizy = 1;
                     for (; tsizy < pic.getHeight(); tsizy += tsizy) {
@@ -747,7 +749,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                             g *= pdetail.g / 255.0f;
                             b *= pdetail.b / 255.0f;
                         }
-                        manager.color(r, g, b, 1.0f);
+                        manager.color(r, g, b, ALPHA_CUT_DISABLE);
                     }
                 }
 
@@ -1272,7 +1274,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
 
         if (!artEntry.exists()) {
-            alpha = 0.01f; // Hack to update Z-buffer for invalid mirror textures
+            alpha = ALPHA_CUT_DISABLE; // Hack to update Z-buffer for invalid mirror textures
         }
 
         if (tile.getPixelFormat() == TileData.PixelFormat.Pal8) {

@@ -462,12 +462,12 @@ public class ShaderManager {
         }
     }
 
-    public void color(Shader shader, float r, float g, float b) {
+    public void color(Shader shader, float r, float g, float b, float a) {
         check(shader);
 
         switch (shader) {
             case RGBWorldShader:
-                texshader32.setUniformf("u_color", r, g, b);
+                texshader32.setUniformf(world32_color, r, g, b, a);
                 break;
         }
     }
@@ -477,7 +477,7 @@ public class ShaderManager {
 
         switch (shader) {
             case RGBWorldShader:
-                texshader32.setUniformf("u_color", r, g, b, a);
+                texshader32.setUniformf(world32_color, r, g, b, a);
                 break;
         }
     }
@@ -579,7 +579,7 @@ public class ShaderManager {
             this.textureParams8(sh, 0, 0, 0, false);
             this.fog(sh, false, 0, 0, 0, 0, 0);
             this.viewport(sh, 0, 0, 0, 0);
-            this.color(sh, 0, 0, 0);
+            this.color(sh, 0, 0, 0, 0);
             this.mirror(sh, false);
         }
 

@@ -141,6 +141,8 @@ public class WorldShader {
 			+ "uniform float u_fogStart;\n" //
 			+ "uniform vec3 u_fogColor;\n" //
 			+ "\n" //
+			+ "const float ALPHA_CUT_DISABLE = 0.01f;\n" //
+			+ "\n" //
 			+ "float calcFog(float dist) { \n" //
 			+ "	   return clamp(1.0 - (u_fogEnd - dist) / (u_fogEnd - u_fogStart), 0.0, 1.0); \n" //
 			+ "} \n" //
@@ -176,8 +178,8 @@ public class WorldShader {
 			+ "		   discard;" //
 			+ "\n" //
 			+ "    vec4 tex_color = texture2D(u_texture, v_texCoords);\n"
-//			+ "    if(tex_color.a == 0.0)\n"	// alpha cut
-//			+ "		   discard;" // disabled because it breaks ROR
+			+ "    if(tex_color.a == 0.0 && u_color.a != ALPHA_CUT_DISABLE)\n"	// alpha cut; skip it for ROR and mirrors
+			+ "		   discard;\n"
 			+ "	   vec4 src = u_color * v_color * tex_color;\n" //
 			+ "	   if(u_fogEnable) {\n" //
 			+ "        gl_FragColor = mix(src, vec4(u_fogColor, 1.0), calcFog((gl_FragCoord.z / gl_FragCoord.w) / 64.0));\n" //

@@ -26,6 +26,8 @@ uniform bool u_softShading;
 const float LOOKUP_SIZE = 64.0;
 const float INDEX_MAX = 1.0 - 0.5 / 256.0;
 
+const float ALPHA_CUT_DISABLE = 0.01f;
+
 float getpalookup(int dashade) {
     float davis = v_dist * u_visibility;
     float shade = (min(max(float(dashade) + davis, 0.0), float(u_numshades - 1)));
@@ -115,7 +117,7 @@ void main() {
         discard;
     }
 
-    if (u_alpha == 0.01) { // ROR or mirror
+    if (u_alpha == ALPHA_CUT_DISABLE) { // ROR or mirror
         gl_FragColor = vec4(0.);
         return;
     }
