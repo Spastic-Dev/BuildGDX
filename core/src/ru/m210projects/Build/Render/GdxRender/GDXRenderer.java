@@ -721,7 +721,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     calcFog(surf.getPal(), surf.getShade(), combvis);
                 }
 
-                manager.color(1.0f, 1.0f, 1.0f, ALPHA_CUT_DISABLE);
+                manager.color(1.0f, 1.0f, 1.0f, 1.0f);
                 if (pth.isHighTile()) {
                     int tsizy = 1;
                     for (; tsizy < pic.getHeight(); tsizy += tsizy) {
@@ -749,7 +749,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                             g *= pdetail.g / 255.0f;
                             b *= pdetail.b / 255.0f;
                         }
-                        manager.color(r, g, b, ALPHA_CUT_DISABLE);
+                        manager.color(r, g, b, 1.0f);
                     }
                 }
 

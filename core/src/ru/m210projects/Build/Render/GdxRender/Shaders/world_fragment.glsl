@@ -26,7 +26,7 @@ uniform bool u_softShading;
 const float LOOKUP_SIZE = 64.0;
 const float INDEX_MAX = 1.0 - 0.5 / 256.0;
 
-const float ALPHA_CUT_DISABLE = 0.01f;
+const float ALPHA_CUT_DISABLE = 0.01;
 
 float getpalookup(int dashade) {
     float davis = v_dist * u_visibility;
@@ -59,7 +59,10 @@ bool isvisible() {
 vec4 textureSample(vec2 uv) {
     float fi = texture2D(u_texture, uv).r;
     if(fi == 1.0) {
-        return vec4(0.); // pink color is invisible
+        if (!u_draw255) {
+            return vec4(0.01);
+        }
+        fi -= 0.5 / 256.0;
     }
 
     float lookup = getpalookup(u_shade);
