@@ -92,10 +92,10 @@ vec4 textureBilinearSample(vec2 uv) {
     vec2 base = floor(texCoord);
     vec2 frac = fract(texCoord);
 
-    vec2 p0 = (base + vec2(0.0, 0.0)) / texSize;
-    vec2 p1 = (base + vec2(1.0, 0.0)) / texSize;
-    vec2 p2 = (base + vec2(0.0, 1.0)) / texSize;
-    vec2 p3 = (base + vec2(1.0, 1.0)) / texSize;
+    vec2 p0 = (base + vec2(0.5, 0.5)) / texSize;
+    vec2 p1 = (base + vec2(1.5, 0.5)) / texSize;
+    vec2 p2 = (base + vec2(0.5, 1.5)) / texSize;
+    vec2 p3 = (base + vec2(1.5, 1.5)) / texSize;
 
     vec4 c0 = textureSample(p0);
     vec4 c1 = textureSample(p1);
