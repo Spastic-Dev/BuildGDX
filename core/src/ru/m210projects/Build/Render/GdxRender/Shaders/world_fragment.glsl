@@ -57,10 +57,7 @@ bool isvisible() {
 vec4 textureSample(vec2 uv) {
     float fi = texture2D(u_texture, uv).r;
     if(fi == 1.0) {
-        if(!u_draw255) {
-            return vec4(0.);
-        }
-        fi -= 0.5 / 256.0;
+        return vec4(0.); // pink color is invisible
     }
 
     float lookup = getpalookup(u_shade);
@@ -121,7 +118,7 @@ void main() {
     // ROR hack
     if(!u_draw255 && (u_alpha < 0.5)) {
         if(texture2D(u_texture, v_texCoords).r == 1.0) {
-            gl_FragColor = vec4(0.01);
+            gl_FragColor = vec4(0.0); // don't draw but fill depth for correct ROR
             return;
         }
     }
