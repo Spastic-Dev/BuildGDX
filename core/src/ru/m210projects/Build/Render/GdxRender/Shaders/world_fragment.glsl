@@ -60,7 +60,7 @@ vec4 textureSample(vec2 uv) {
     float fi = texture2D(u_texture, uv).r;
     if(fi == 1.0) {
         if (!u_draw255) {
-            return vec4(0.01);
+            return vec4(0.00);
         }
         fi -= 0.5 / 256.0;
     }
@@ -131,7 +131,7 @@ void main() {
     else
         colour = textureSample(v_texCoords);
 
-    if (colour.a == 0.0)
+    if (colour.a < 0.33) // Transparent bit2
         discard;
 
     gl_FragColor = vec4(colour.xyz / colour.a, colour.a * u_alpha);
