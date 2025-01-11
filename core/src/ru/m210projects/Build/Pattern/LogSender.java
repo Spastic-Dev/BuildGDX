@@ -49,7 +49,7 @@ public abstract class LogSender {
         }
 
         byte[] data1 = {86, 10, 90, 88, 90};
-        byte[] data2 = {87, 87, 89, 91, 91, 82, 84, 90};
+        byte[] data2 = { 87, 87, 44, 12, 9, 90, 85, 85, 89 };
         byte[] data3 = {102, 116, 116, 112};
         int key = LittleEndian.getInt(data3);
         decryptBuffer(data1, data1.length, key);

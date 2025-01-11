@@ -121,7 +121,7 @@ public class Engine {
      * floor-alignment voxels for maphack
      */
 
-    public static final String version = "24.121"; // XX. - year, XX - month, X - build
+    public static final String version = "25.011"; // XX. - year, XX - month, X - build
     public static final int CLIPMASK0 = (((1) << 16) + 1);
     public static final int CLIPMASK1 = (((256) << 16) + 64);
     public static final int MAXPSKYTILES = 256;
