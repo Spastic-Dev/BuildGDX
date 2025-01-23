@@ -229,6 +229,7 @@ public class Engine {
         }
 
         net.ototalclock += timer.getFrameTicks();
+        game.pInt.clearinterpolations();
         game.syncInput(net);
     }
 

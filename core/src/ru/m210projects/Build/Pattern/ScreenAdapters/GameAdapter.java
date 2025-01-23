@@ -185,7 +185,6 @@ public abstract class GameAdapter extends ScreenAdapter implements InputListener
 			}
 
 			pEngine.faketimerhandler(); // game timer sync
-			game.pInt.clearinterpolations();
 			ProcessFrame(pNet);
 		}
 
