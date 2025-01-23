@@ -61,11 +61,18 @@ public class TileManager {
     public boolean loadpic(Entry artFile) { // gdxBuild
         if (artFile.exists()) {
             ArtFile art = new ArtFile(artFile.getName(), artFile::getInputStream);
+            int loadedCount = 0; // #GDX 23.01.2025 Load tiles protection
             for (Entry artEntry : art.getEntries()) {
                 ArtEntry tile = ((ArtEntry) artEntry);
-                tiles[tile.getNum()] = tile;
+                if (tile.getNum() < tiles.length) {
+                    tiles[tile.getNum()] = tile;
+                    loadedCount++;
+                }
             }
-            return true;
+
+            if (loadedCount != 0) {
+                return true;
+            }
         }
 
         return false;

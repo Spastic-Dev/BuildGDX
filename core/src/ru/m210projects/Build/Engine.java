@@ -30,6 +30,7 @@ public class Engine {
     /*
      * Changes v1.19:
      *      Added "-home_path" parameter to allow changing a M210Project folder
+     *      ArtFiles load tiles protection (MAXTILES == 9472)
      * BloodGDX:
      *      DeliriumTilt effect in Software renderer fixed
      *
