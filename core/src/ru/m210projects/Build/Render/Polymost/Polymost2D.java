@@ -75,7 +75,7 @@ public class Polymost2D extends OrphoRenderer {
     private double gvo;
     private double gvx;
     private double gvy;
-    private short globalpicnum;
+    private int globalpicnum;
     private int globalorientation;
 
     // Overhead map settings
@@ -207,7 +207,7 @@ public class Polymost2D extends OrphoRenderer {
                 }
 
                 if (pic.getType() != AnimType.NONE) {
-                    globalpicnum += (short) parent.animateoffs(globalpicnum, s);
+                    globalpicnum += parent.animateoffs(globalpicnum, s);
                     pic = parent.getTile(globalpicnum);
                 }
 
@@ -831,7 +831,7 @@ public class Polymost2D extends OrphoRenderer {
 
             final int tile = charInfo.tile;
             final float cellsizx = scale * charInfo.getCellSize();
-            globalpicnum = (short) tile;
+            globalpicnum = tile;
 
             if (tile != -1) {
 
@@ -1037,8 +1037,8 @@ public class Polymost2D extends OrphoRenderer {
             }
         }
 
-        short ogpicnum = globalpicnum;
-        globalpicnum = (short) picnum;
+        int ogpicnum = globalpicnum;
+        globalpicnum = picnum;
         int ogshade = parent.globalshade;
         parent.globalshade = dashade;
         int ogpal = parent.globalpal;

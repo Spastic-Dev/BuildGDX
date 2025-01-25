@@ -139,18 +139,6 @@ public class TileManager {
         return tiles.getLastIndex();
     }
 
-    public int findEmptyTile() {
-        int emptyTile = IntStream.range(0, tiles.items.length)
-                .boxed()
-                .filter(in -> tiles.items[in] != null)
-                .reduce((first, second) -> second)
-                .orElse(-1);
-        if (emptyTile == -1) {
-            emptyTile = getLastTile() + 1;
-        }
-        return emptyTile;
-    }
-
     @NotNull
     public DynamicArtEntry getDynamicTile(int tilenum) {
         ArtEntry pic = getTile(tilenum);

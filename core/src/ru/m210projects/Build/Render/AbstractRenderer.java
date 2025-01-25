@@ -225,6 +225,15 @@ public abstract class AbstractRenderer implements Renderer {
         gotpic.setBit(tilenume);
     }
 
+    public ArtEntry getAnimatedTile(ArtEntry artEntry, int nInfo) {
+        if (artEntry.getType() != AnimType.NONE) {
+            int tilenum = artEntry.getNum();
+            tilenum += animateoffs(tilenum, nInfo);
+            artEntry = getTile(tilenum);
+        }
+       return artEntry;
+    }
+
     @Override
     public int animateoffs(int tilenum, int nInfo) { // jfBuild + gdxBuild
         long clock, index = 0;

@@ -2093,7 +2093,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         double fx = x0;
         do {
-            globalpicnum = (short) (dapskyoff[y & ((1 << dapskybits) - 1)] + i);
+            globalpicnum = (dapskyoff[y & ((1 << dapskybits) - 1)] + i);
 
             guo = gdo * (t * (globalang - (y << (11 - dapskybits))) / 2048.0
                     + ((r_parallaxskypanning != 0) ? panning : 0)) - gux * ghalfx;

@@ -43,7 +43,6 @@ public class SoftwareOrpho extends OrphoRenderer {
     protected int[] xb2 = new int[MAXWALLSB];
     protected int[] rx1 = new int[MAXWALLSB], rx2 = new int[MAXWALLSB];
     protected int[] ry1 = new int[MAXWALLSB], ry2 = new int[MAXWALLSB];
-    protected short globalpicnum;
     protected int globalorientation;
     protected int globalx1;
     protected int globaly1;
@@ -99,7 +98,6 @@ public class SoftwareOrpho extends OrphoRenderer {
 
             final int tile = charInfo.tile;
             final float cellsizx = scale * charInfo.getCellSize();
-            globalpicnum = (short) tile;
 
             if (tile != -1) {
                 final int charsizex = (int) (scale * charInfo.getWidth());
@@ -199,92 +197,6 @@ public class SoftwareOrpho extends OrphoRenderer {
 
         return (int) (alignx / scale);
     }
-//	private void printext(TileFont font, int xpos, int ypos, char[] text, int col, int shade, Transparent bit,
-//			float scale) {
-//
-//		if(col < 0) {
-//			return;
-//		}
-//
-//		if (font.type == FontType.Tilemap) {
-//			if (!parent.getPaletteManager().isValidPalette(col)) {
-//				col = 0;
-//			}
-//
-//			int nTile = (Integer) font.ptr;
-//			ArtEntry pic = parent.getTile(nTile);
-//			if (pic.data == null && parent.loadtile(nTile) == null) {
-//				return;
-//			}
-//
-//			int flags = 0;
-//			if (bit == Transparent.Bit1) {
-//				flags = 1;
-//			}
-//			if (bit == Transparent.Bit2) {
-//				flags = 1 | 32;
-//			}
-//
-//			float tx, ty;
-//			int mscale = (int) (scale * 65536);
-//			int ctx, cty, textsize = mulscale(font.charsizx, mscale, 16);
-//
-//			for (int i = 0; i < text.length && text[i] != 0; i++, xpos += textsize) {
-//				if (xpos < 0) {
-//					continue;
-//				}
-//				tx = (text[i] % font.cols) / (float) font.cols;
-//				ty = (text[i] / font.cols) / (float) font.rows;
-//
-//				ctx = mulscale((int) (tx * pic.getWidth()), mscale, 16);
-//				cty = mulscale((int) (ty * pic.getHeight()), mscale, 16);
-//
-//				parent.rotatesprite((xpos - ctx) << 16, (ypos - cty) << 16, mscale, 0, nTile, shade, col,
-//						8 | 16 | flags, xpos, ypos, xpos + textsize - 1, ypos + textsize - 1);
-//			}
-//		} else {
-//			int fontsize = 0;
-//			if (font.ptr == EngineUtils.getTables().getSmallTextFont()) {
-//				fontsize = 1;
-//			}
-//
-//			printext(xpos, ypos, col, -1, text, fontsize, scale);
-//		}
-//	}
-
-//	private void printext(int xpos, int ypos, int col, int backcol, char[] text, int fontsize, float scale) {
-//		int stx = xpos;
-//		int charxsiz = 8;
-//		int charysiz = (int) (scale * 7);
-//		byte[] fontptr = EngineUtils.getTables().getTextFont();
-//		if (fontsize != 0) {
-//			fontptr = EngineUtils.getTables().getSmallTextFont();
-//			charxsiz = 4;
-//		}
-//
-//		for (int i = 0; i < text.length && text[i] != 0; i++) {
-//			int ptr = parent.bytesperline * (ypos + charysiz) + (stx - fontsize);
-//			if (ptr < 0) {
-//				continue;
-//			}
-//
-//			for (int y = charysiz; y >= 0; y--) {
-//				for (int x = (int) (scale * (charxsiz - 1)); x >= 0; x--) {
-//					int index = Math.round(y / scale) + (text[i] << 3);
-//					if (index >= fontptr.length) {
-//						continue;
-//					}
-//					if ((fontptr[index] & pow2char[7 - fontsize - Math.round(x / scale)]) != 0) {
-//						parent.getA().drawpixel(ptr + x, (byte) col);
-//					} else if (backcol >= 0) {
-//						parent.getA().drawpixel(ptr + x, (byte) backcol);
-//					}
-//				}
-//				ptr -= parent.bytesperline;
-//			}
-//			stx += (scale * charxsiz);
-//		}
-//	}
 
     @Override
     public void drawline256(int x1, int y1, int x2, int y2, int c) {
@@ -504,18 +416,10 @@ public class SoftwareOrpho extends OrphoRenderer {
                     parent.getA().setpalookupaddress(parent.getPaletteManager().getPalookupBuffer()[parent.globalpalwritten]);
                 }
 
-                globalpicnum = sec.getFloorpicnum();
-
-                parent.setgotpic(globalpicnum);
-                ArtEntry pic = parent.getTile(globalpicnum);
-
+                parent.setgotpic(sec.getFloorpicnum());
+                ArtEntry pic = parent.getAnimatedTile(parent.getTile(sec.getFloorpicnum()), s);
                 if (!pic.hasSize()) {
                     continue;
-                }
-
-                if (pic.getType() != AnimType.NONE) {
-                    globalpicnum += (short) parent.animateoffs(globalpicnum, s);
-                    pic = parent.getTile(globalpicnum);
                 }
 
                 parent.globalbufplc = parent.getTileBuffer(pic);
@@ -593,7 +497,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                 parent.globalposx = (parent.globalposx << (20 + globalxshift)) + ((sec.getFloorxpanning()) << 24);
                 parent.globalposy = (parent.globalposy << (20 + globalyshift)) - ((sec.getFloorypanning()) << 24);
 
-                fillpolygon(npoints);
+                fillpolygon(pic, npoints);
             }
         }
 
@@ -624,8 +528,6 @@ public class SoftwareOrpho extends OrphoRenderer {
             for (s = sortnum - 1; s >= 0; s--) {
                 Sprite spr = boardService.getSprite(tsprite.get(s).getOwner());
                 if ((spr.getCstat() & 48) == 32) {
-                    npoints = 0;
-
                     ArtEntry pic = parent.getTile(spr.getPicnum());
 
                     xoff = (byte) (pic.getOffsetX() + spr.getXoffset());
@@ -710,20 +612,14 @@ public class SoftwareOrpho extends OrphoRenderer {
                         }
                     }
 
-                    globalpicnum = spr.getPicnum();
                     parent.globalpal = spr.getPal(); // GL needs this, software doesn't
-                    parent.setgotpic(globalpicnum);
-                    ArtEntry sprpic = parent.getTile(globalpicnum);
-
-                    if (!sprpic.hasSize()) {
+                    parent.setgotpic(spr.getPicnum());
+                    pic = parent.getAnimatedTile(pic, s);
+                    if (!pic.hasSize()) {
                         continue;
                     }
-                    if (sprpic.getType() != AnimType.NONE) {
-                        globalpicnum += (short) parent.animateoffs(globalpicnum, s);
-                        sprpic = parent.getTile(globalpicnum);
-                    }
 
-                    parent.globalbufplc = parent.getTileBuffer(sprpic);
+                    parent.globalbufplc = parent.getTileBuffer(pic);
 
                     // 'loading' the tile doesn't actually guarantee that it's there afterwards.
                     // This can really happen when drawing the second frame of a floor-aligned
@@ -804,7 +700,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                     // so polymost can get the translucency. ignored in software mode:
                     globalorientation = ((spr.getCstat() & 2) << 7) | ((spr.getCstat() & 512) >> 2);
 
-                    fillpolygon(npoints);
+                    fillpolygon(pic, npoints);
                 }
             }
         }
@@ -1083,10 +979,10 @@ public class SoftwareOrpho extends OrphoRenderer {
         return (npoints);
     }
 
-    private void fillpolygon(int npoints) {
+    private void fillpolygon(ArtEntry pic, int npoints) {
         int z, zz, x1, y1, x2, y2, miny, maxy, y, xinc, cnt;
         int ox, oy, bx, by, p, day1, day2;
-        ArtEntry pic = parent.getTile(globalpicnum);
+
         parent.getA().sethlinesizes(pic.getSizex(), pic.getSizey(), parent.globalbufplc);
 
         miny = 0x7fffffff;
@@ -1214,13 +1110,7 @@ public class SoftwareOrpho extends OrphoRenderer {
             return;
         }
 
-        ArtEntry pic = parent.getTile(picnum);
-
-        if (pic.getType() != AnimType.NONE) {
-            picnum += parent.animateoffs(picnum, 0);
-            pic = parent.getTile(picnum);
-        }
-
+        ArtEntry pic = parent.getAnimatedTile(parent.getTile(picnum), 0);
         if (!pic.hasSize()) {
             return;
         }
@@ -1230,7 +1120,7 @@ public class SoftwareOrpho extends OrphoRenderer {
         ////////////////////
 
         if (((dastat & 128) == 0) || (numpages < 2) || (parent.beforedrawrooms != 0)) {
-            dorotatesprite(sx, sy, z, a, picnum, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2, parent.guniqhudid);
+            dorotatesprite(sx, sy, z, a, pic, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2, parent.guniqhudid);
         }
 
         if (((dastat & 64) != 0) && (cx1 <= 0) && (cy1 <= 0) && (cx2 >= xdim - 1) && (cy2 >= ydim - 1)
@@ -1251,7 +1141,7 @@ public class SoftwareOrpho extends OrphoRenderer {
             per.sy = sy;
             per.z = z;
             per.a = (short) a;
-            per.picnum = (short) picnum;
+            per.picnum = (short) pic.getNum();
             per.dashade = (short) dashade;
             per.dapalnum = (short) dapalnum;
             per.dastat = (short) dastat;
@@ -1357,7 +1247,7 @@ public class SoftwareOrpho extends OrphoRenderer {
         }
     }
 
-    private void dorotatesprite(int sx, int sy, int z, int ang, int picnum, int dashade, int dapalnum, int dastat,
+    private void dorotatesprite(int sx, int sy, int z, int ang, ArtEntry pic, int dashade, int dapalnum, int dastat,
                                 int cx1, int cy1, int cx2, int cy2, int uniqid) {
         int x, y;
 
@@ -1377,8 +1267,6 @@ public class SoftwareOrpho extends OrphoRenderer {
         if (cy2 > ydim - 1) {
             cy2 = ydim - 1;
         }
-
-        ArtEntry pic = parent.getTile(picnum);
 
         int xsiz = pic.getWidth();
         int ysiz = pic.getHeight();
@@ -1528,7 +1416,7 @@ public class SoftwareOrpho extends OrphoRenderer {
             nextv = v;
         }
 
-        parent.setgotpic(picnum);
+        parent.setgotpic(pic.getNum());
         byte[] bufplc = parent.getTileBuffer(pic);
 
         int palookupshade = parent.getPaletteManager().getPalookup(0, dashade) << 8;
