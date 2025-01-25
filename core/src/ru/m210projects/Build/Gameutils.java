@@ -146,10 +146,6 @@ public class Gameutils {
         return i >= 0 && i <= MAXSTATUS;
     }
 
-    public static boolean isValidTile(int tile) {
-        return tile >= 0 && tile < MAXTILES;
-    }
-
     public static ConvertType getType(int nFlags) {
         ConvertType type = ConvertType.Normal;
         if ((nFlags & 256) != 0) type = ConvertType.AlignLeft;

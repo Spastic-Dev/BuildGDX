@@ -365,7 +365,8 @@ public class GDXOrtho extends OrphoRenderer {
     @Override
     public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1,
                              int cy1, int cx2, int cy2) {
-        if (!Gameutils.isValidTile(picnum)) {
+        ArtEntry pic = parent.getTile(picnum);
+        if (!pic.exists()) {
             return;
         }
         if ((cx1 > cx2) || (cy1 > cy2)) {
@@ -385,11 +386,11 @@ public class GDXOrtho extends OrphoRenderer {
             }
         }
 
-        if (parent.getTile(picnum).getType() != AnimType.NONE) {
+        if (pic.getType() != AnimType.NONE) {
             picnum += parent.animateoffs(picnum, 0);
         }
 
-        ArtEntry pic = parent.getTile(picnum);
+        pic = parent.getTile(picnum);
         if (!pic.hasSize()) {
             return;
         }
