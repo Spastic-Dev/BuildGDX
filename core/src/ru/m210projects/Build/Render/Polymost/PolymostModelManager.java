@@ -225,8 +225,8 @@ public class PolymostModelManager extends ModelManager {
     protected GLTile findLoadedMultitexture(String skinfile, int palnum) {
         // possibly fetch an already loaded multitexture :_)
         if (palnum >= (MAXPALOOKUPS - RESERVEDPALS)) {
-            for (int i = MAXTILES - 1; i >= 0; i--) {
-                GLModel m = models[i];
+            for (int i = models.getLastIndex(); i >= 0; i--) {
+                GLModel m = models.get(i);
                 if (!(m instanceof MDModel)) {
                     continue;
                 }

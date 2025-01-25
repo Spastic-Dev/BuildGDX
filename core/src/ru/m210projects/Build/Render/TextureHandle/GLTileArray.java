@@ -18,17 +18,21 @@ package ru.m210projects.Build.Render.TextureHandle;
 
 import ru.m210projects.Build.Render.TexFilter;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
+import ru.m210projects.Build.Types.collections.DynamicArray;
 
-public class GLTileArray {
-
-	private final GLTile[] array;
+public class GLTileArray extends DynamicArray<GLTile> {
 
 	public GLTileArray(int size) {
-		array = new GLTile[size];
+		super(size, GLTile.class, false);
 	}
 
 	public GLTile get(int picnum, int palnum, boolean clamped, int surfnum) {
-		for (GLTile pth = array[picnum]; pth != null && pth.palnum <= palnum; pth = pth.next) {
+		if (picnum < 0) {
+			return null;
+		}
+
+		checkCapacity(picnum);
+		for (GLTile pth = items[picnum]; pth != null && pth.palnum <= palnum; pth = pth.next) {
 			if (pth.getPixelFormat() == PixelFormat.Pal8) {
 				if (pth.isClamped() == clamped) {
 					return pth;
@@ -43,19 +47,21 @@ public class GLTileArray {
 		return null;
 	}
 
-	public GLTile get(int picnum) {
-		return array[picnum];
-	}
-
 	public void add(GLTile newNode, int dapicnum) {
-		int p = newNode.compareTo(array[dapicnum]);
+		if (dapicnum < 0) {
+			return;
+		}
+
+		checkCapacity(dapicnum);
+		int p = newNode.compareTo(items[dapicnum]);
 		if (p <= 0) {
 			// addFirst
-			newNode.next = array[dapicnum];
-			array[dapicnum] = newNode;
+			newNode.next = items[dapicnum];
+			items[dapicnum] = newNode;
+			lastIndex = Math.max(dapicnum, lastIndex);
 		} else {
 			GLTile prev = null;
-			GLTile pth = array[dapicnum];
+			GLTile pth = items[dapicnum];
 			do {
 				if (newNode.compareTo(pth) < 0) {
 					newNode.next = pth;
@@ -74,17 +80,40 @@ public class GLTileArray {
 		}
 	}
 
+	public void dispose() {
+		for (int i = items.length - 1; i >= 0; i--) {
+			dispose(i);
+		}
+		clear();
+	}
+
 	public void dispose(int tilenum) {
-		for (GLTile pth = array[tilenum]; pth != null;) {
+		if (tilenum < 0) {
+			return;
+		}
+
+		checkCapacity(tilenum);
+		for (GLTile pth = items[tilenum]; pth != null;) {
 			GLTile next = pth.next;
 			pth.delete();
 			pth = next;
 		}
-		array[tilenum] = null;
+		items[tilenum] = null;
+	}
+
+	public void setFilter(TexFilter texFilter) {
+		for (int i = items.length - 1; i >= 0; i--) {
+			setFilter(i, texFilter);
+		}
 	}
 
 	public void setFilter(int tilenum, TexFilter texFilter) {
-		for (GLTile pth = array[tilenum]; pth != null;) {
+		if (tilenum < 0) {
+			return;
+		}
+
+		checkCapacity(tilenum);
+		for (GLTile pth = items[tilenum]; pth != null;) {
 			GLTile next = pth.next;
 
 			pth.bind();
@@ -96,8 +125,19 @@ public class GLTileArray {
 		}
 	}
 
+	public void invalidateall() {
+		for (int j = items.length - 1; j >= 0; j--) {
+			invalidate(j);
+		}
+	}
+
 	public void invalidate(int tilenum) {
-		for (GLTile pth = array[tilenum]; pth != null;) {
+		if (tilenum < 0) {
+			return;
+		}
+
+		checkCapacity(tilenum);
+		for (GLTile pth = items[tilenum]; pth != null;) {
 			GLTile next = pth.next;
 
 			if (pth.hicr == null && pth.getPixelFormat() != PixelFormat.Pal8) {

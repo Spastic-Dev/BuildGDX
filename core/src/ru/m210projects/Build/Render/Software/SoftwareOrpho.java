@@ -505,9 +505,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                 }
 
                 globalpicnum = sec.getFloorpicnum();
-                if (globalpicnum >= MAXTILES) {
-                    globalpicnum = 0;
-                }
+
                 parent.setgotpic(globalpicnum);
                 ArtEntry pic = parent.getTile(globalpicnum);
 
@@ -627,10 +625,6 @@ public class SoftwareOrpho extends OrphoRenderer {
                 Sprite spr = boardService.getSprite(tsprite.get(s).getOwner());
                 if ((spr.getCstat() & 48) == 32) {
                     npoints = 0;
-
-                    if (spr.getPicnum() >= MAXTILES) {
-                        spr.setPicnum(0);
-                    }
 
                     ArtEntry pic = parent.getTile(spr.getPicnum());
 
@@ -1212,10 +1206,6 @@ public class SoftwareOrpho extends OrphoRenderer {
                              int cy1, int cx2, int cy2) {
         int i;
         PermFifo per, per2;
-
-        if (picnum >= MAXTILES) {
-            return;
-        }
 
         if ((cx1 > cx2) || (cy1 > cy2)) {
             return;

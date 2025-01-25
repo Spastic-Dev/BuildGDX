@@ -376,9 +376,6 @@ public class PolymostModelRenderer {
         if (m.usesalpha) // Sprites with alpha in texture
         {
             float al = 0.0f;
-            if (parent.alphahackarray[tspr.getPicnum()] != 0) {
-                al = parent.alphahackarray[tspr.getPicnum()];
-            }
             gl.glEnable(GL_BLEND);
             gl.glEnable(GL_ALPHA_TEST);
             gl.glAlphaFunc(GL_GREATER, al);

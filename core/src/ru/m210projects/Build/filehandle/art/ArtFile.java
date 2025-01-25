@@ -30,12 +30,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import static ru.m210projects.Build.Engine.MAXTILES;
 import static ru.m210projects.Build.filehandle.fs.Directory.DUMMY_ENTRY;
 
 public class ArtFile implements Group {
 
-    public static final DynamicArtEntry DUMMY_ART_FILE = new DynamicArtEntry(null, MAXTILES, new byte[0], 0, 0, 0) {
+    public static final DynamicArtEntry DUMMY_ART_FILE = new DynamicArtEntry(null, 0, new byte[0], 0, 0, 0) {
         @Override
         public boolean exists() {
             return false;

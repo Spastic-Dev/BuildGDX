@@ -199,9 +199,6 @@ public class Polymost2D extends OrphoRenderer {
                 parent.globalpal = sec.getFloorpal();
 
                 globalpicnum = sec.getFloorpicnum();
-                if (globalpicnum >= MAXTILES) {
-                    globalpicnum = 0;
-                }
                 parent.setgotpic(globalpicnum);
                 ArtEntry pic = parent.getTile(globalpicnum);
 
@@ -314,10 +311,6 @@ public class Polymost2D extends OrphoRenderer {
                 Sprite spr = boardService.getSprite(tsprite.get(s).getOwner());
                 if ((spr.getCstat() & 32768) == 0) {
                     npoints = 0;
-
-                    if (spr.getPicnum() >= MAXTILES) {
-                        spr.setPicnum(0);
-                    }
 
                     ArtEntry pic = parent.getTile(spr.getPicnum());
 
@@ -1008,9 +1001,6 @@ public class Polymost2D extends OrphoRenderer {
     public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1,
                              int cy1, int cx2, int cy2) {
 
-        if (picnum >= MAXTILES) {
-            return;
-        }
         if ((cx1 > cx2) || (cy1 > cy2)) {
             return;
         }
@@ -1204,9 +1194,6 @@ public class Polymost2D extends OrphoRenderer {
 
     protected void drawrotate(int method, int dastat) {
 
-        if (globalpicnum >= MAXTILES) {
-            globalpicnum = 0;
-        }
         if (!parent.getPaletteManager().isValidPalette(parent.globalpal)) {
             parent.globalpal = 0;
         }

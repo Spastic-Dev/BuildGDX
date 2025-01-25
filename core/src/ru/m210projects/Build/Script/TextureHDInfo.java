@@ -16,13 +16,12 @@
 
 package ru.m210projects.Build.Script;
 
-import static ru.m210projects.Build.Engine.MAXPALOOKUPS;
-import static ru.m210projects.Build.Engine.MAXTILES;
-import static ru.m210projects.Build.Engine.RESERVEDPALS;
-
 import ru.m210projects.Build.Render.TextureHandle.Hicreplctyp;
 import ru.m210projects.Build.Render.Types.Color;
+import ru.m210projects.Build.Types.collections.DynamicArray;
 import ru.m210projects.Build.filehandle.Entry;
+
+import static ru.m210projects.Build.Engine.*;
 
 public class TextureHDInfo {
 
@@ -30,7 +29,7 @@ public class TextureHDInfo {
 
 	private static final Color DEFAULT_COLOR = new Color(0xff, 0xff, 0xff, 0);
 	private final Color[] tinting = new Color[MAXPALOOKUPS];
-	private final Hicreplctyp[] cache = new Hicreplctyp[MAXTILES];
+	private final DynamicArray<Hicreplctyp> cache = new DynamicArray<>(INITIAL_TILES, Hicreplctyp.class, false);
 
 	public TextureHDInfo setFrom(TextureHDInfo src) {
 		for (int i = 0; i < MAXPALOOKUPS; i++) {
@@ -40,11 +39,13 @@ public class TextureHDInfo {
 			}
 		}
 
-		for (int i = 0; i < MAXTILES; i++) {
-			if (src.cache[i] == null) {
+		int lastIndex = src.cache.getLastIndex();
+		for (int i = 0; i <= lastIndex; i++) {
+			Hicreplctyp plcTyp = src.cache.get(i);
+			if (plcTyp == null) {
 				continue;
 			}
-			for (Hicreplctyp hr = src.cache[i]; hr != null; hr = hr.next) {
+			for (Hicreplctyp hr = plcTyp; hr != null; hr = hr.next) {
 				add(new Hicreplctyp(hr), i);
 			}
 		}
@@ -72,7 +73,7 @@ public class TextureHDInfo {
 	}
 
 	private Hicreplctyp get(int picnum, int palnum) {
-		for (Hicreplctyp hr = cache[picnum]; hr != null; hr = hr.next) {
+		for (Hicreplctyp hr = cache.get(picnum); hr != null; hr = hr.next) {
 			if (hr.palnum == palnum) {
 				return hr;
 			}
@@ -82,19 +83,20 @@ public class TextureHDInfo {
 	}
 
 	private void add(Hicreplctyp tex, int picnum) {
-		tex.next = cache[picnum];
-		cache[picnum] = tex;
+		tex.next = cache.get(picnum);
+		cache.set(picnum, tex);
 	}
 
 	public Hicreplctyp remove(int picnum, int palnum) {
 		Hicreplctyp tmp;
-		if (cache[picnum] != null && cache[picnum].palnum == palnum) {
-			tmp = cache[picnum];
-			cache[picnum] = cache[picnum].next;
+		Hicreplctyp plcTyp = cache.get(picnum);
+		if (plcTyp != null && plcTyp.palnum == palnum) {
+			tmp = plcTyp;
+			cache.set(picnum, plcTyp.next);
 			return tmp;
 		}
 
-		for (Hicreplctyp hr = cache[picnum]; hr != null; hr = hr.next) {
+		for (Hicreplctyp hr = plcTyp; hr != null; hr = hr.next) {
 			tmp = hr.next;
 			if (tmp.palnum == palnum) {
 				hr.next = tmp.next;
@@ -106,12 +108,12 @@ public class TextureHDInfo {
 	}
 
 	public boolean isHighTile(int picnum) {
-		return cache[picnum] != null;
+		return cache.get(picnum) != null;
 	}
 
 	public boolean addTexture(int picnum, int palnum, Entry file, float alphacut, float xscale, float yscale,
 							  float specpower, float specfactor, int flags) {
-		if (file == null || !file.exists() || picnum >= MAXTILES || palnum >= MAXPALOOKUPS) {
+		if (file == null || !file.exists() || palnum >= MAXPALOOKUPS) {
 			return false;
 		}
 
@@ -135,7 +137,7 @@ public class TextureHDInfo {
 	}
 
 	public boolean addSkybox(int picnum, int palnum, Entry[] faces) {
-		if (picnum >= MAXTILES || palnum >= MAXPALOOKUPS) {
+		if (palnum >= MAXPALOOKUPS) {
 			return false;
 		}
 
@@ -158,7 +160,7 @@ public class TextureHDInfo {
 	}
 
 	public Hicreplctyp findTexture(int picnum, int palnum, int skybox) {
-		if (picnum >= MAXTILES) {
+		if (picnum < 0) {
 			return null;
 		}
 

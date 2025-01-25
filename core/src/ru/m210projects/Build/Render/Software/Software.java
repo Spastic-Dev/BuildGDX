@@ -134,7 +134,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     protected int nytoofar;
     protected int[] distrecip = new int[65536];
     protected SoftwareOrpho ortho;
-    protected byte[][] textureCache;
+    protected SoftwareTextureCache textureCache;
     private final AtomicInteger floorz = new AtomicInteger();
     private final AtomicInteger ceilz = new AtomicInteger();
     private ByteBuffer indexbuffer;
@@ -150,7 +150,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 setFieldOfView(gFov);
             }
         });
-        this.textureCache = new byte[MAXTILES][];
+        this.textureCache = new SoftwareTextureCache(INITIAL_TILES);
         for (int i = 0; i < 5; i++) {
             cz[i] = new AtomicInteger();
             fz[i] = new AtomicInteger();
@@ -402,7 +402,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
         for (i = spritesortcnt - 1; i >= 0; i--) {
             tspriteptr[i] = tSpriteList.get(i);
-            if (tspriteptr[i].getPicnum() < 0 || tspriteptr[i].getPicnum() > MAXTILES) {
+            if (tspriteptr[i].getPicnum() < 0) {
                 continue;
             }
 
@@ -459,7 +459,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             if (j > i + 1) {
                 for (k = i; k < j; k++) {
                     spritesz[k] = tspriteptr[k].getZ();
-                    if (tspriteptr[k].getPicnum() < 0 || tspriteptr[k].getPicnum() > MAXTILES) {
+                    if (tspriteptr[k].getPicnum() < 0) {
                         continue;
                     }
 
@@ -832,9 +832,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
                         globalorientation = wal.getCstat();
                         globalpicnum = wal.getPicnum();
-                        if (globalpicnum >= MAXTILES) {
-                            globalpicnum = 0;
-                        }
                         ArtEntry pic = getTile(globalpicnum);
                         globalxpanning = wal.getXpanning() & 0xFF;
                         globalypanning = wal.getYpanning() & 0xFF;
@@ -941,9 +938,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                             wal = boardService.getWall(wallnum);
                             globalorientation = wal.getCstat();
                             globalpicnum = wal.getPicnum();
-                            if (globalpicnum >= MAXTILES) {
-                                globalpicnum = 0;
-                            }
                             art = getTile(globalpicnum);
                             globalxpanning = wal.getXpanning() & 0xFF;
                             globalypanning = wal.getYpanning() & 0xFF;
@@ -957,9 +951,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                         } else {
                             globalorientation = wal.getCstat();
                             globalpicnum = wal.getPicnum();
-                            if (globalpicnum >= MAXTILES) {
-                                globalpicnum = 0;
-                            }
                             art = getTile(globalpicnum);
                             globalxpanning = wal.getXpanning() & 0xFF;
                             globalypanning = wal.getYpanning() & 0xFF;
@@ -1071,9 +1062,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 } else {
                     globalpicnum = wal.getOverpicnum();
                 }
-                if (globalpicnum >= MAXTILES) {
-                    globalpicnum = 0;
-                }
                 globalxpanning = wal.getXpanning() & 0xFF;
                 globalypanning = wal.getYpanning() & 0xFF;
                 ArtEntry pic = getTile(globalpicnum);
@@ -1143,7 +1131,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         int xb = spritesx[snum];
         int yp = spritesy[snum];
 
-        if (tspr == null || tspr.getOwner() < 0 || tspr.getPicnum() < 0 || tspr.getPicnum() >= MAXTILES || tspr.getSectnum() < 0) {
+        if (tspr == null || tspr.getOwner() < 0 || tspr.getPicnum() < 0 || tspr.getSectnum() < 0) {
             return;
         }
 
@@ -1376,9 +1364,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
                 globalorientation = 0;
                 globalpicnum = (short) tilenum;
-                if (globalpicnum >= MAXTILES) {
-                    globalpicnum = 0;
-                }
                 globalxpanning = 0;
                 globalypanning = 0;
                 globvis = globalvisibility;
@@ -1574,9 +1559,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
                 globalorientation = 0;
                 globalpicnum = (short) tilenum;
-                if (globalpicnum >= MAXTILES) {
-                    globalpicnum = 0;
-                }
                 globalxpanning = 0;
                 globalypanning = 0;
                 globvis = globalvisibility;
@@ -2067,9 +2049,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
                 globalorientation = cstat;
                 globalpicnum = (short) tilenum;
-                if (globalpicnum >= MAXTILES) {
-                    globalpicnum = 0;
-                }
 
                 setgotpic(globalpicnum);
                 globalbufplc = getTileBuffer(pic);
@@ -2697,9 +2676,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
         globalorientation = wal.getCstat();
         globalpicnum = wal.getOverpicnum();
-        if (globalpicnum >= MAXTILES) {
-            globalpicnum = 0;
-        }
+
         globalxpanning = wal.getXpanning() & 0xFF;
         globalypanning = wal.getYpanning() & 0xFF;
 
@@ -3070,9 +3047,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             return;
         }
         globalpicnum = sec.getFloorpicnum();
-        if (globalpicnum >= MAXTILES) {
-            globalpicnum = 0;
-        }
+
         setgotpic(globalpicnum);
         ArtEntry pic = getTile(globalpicnum);
 
@@ -3314,10 +3289,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             globalypanning = sec.getFloorypanning();
             topptr = dplc;
             botptr = dmost;
-        }
-
-        if (globalpicnum >= MAXTILES) {
-            globalpicnum = 0;
         }
 
         ArtEntry pic = getTile(globalpicnum);
@@ -3720,9 +3691,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             return;
         }
         globalpicnum = sec.getCeilingpicnum();
-        if (globalpicnum >= MAXTILES) {
-            globalpicnum = 0;
-        }
 
         ArtEntry pic = getTile(globalpicnum);
         setgotpic(globalpicnum);
@@ -4746,7 +4714,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     @Override
     public void setDefs(DefScript defs) {
         if (this.defs != null) {
-            Arrays.fill(textureCache, null);
+            textureCache.clear();
         }
         this.defs = defs;
     }
@@ -4775,11 +4743,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     }
 
     public byte[] getTileBuffer(final ArtEntry pic) {
-        final int tilenum = pic.getNum();
-        if (textureCache[tilenum] == null) {
-            textureCache[tilenum] = pic.getBytes();
-        }
-        return textureCache[tilenum];
+        return textureCache.getBytes(pic);
     }
 
     protected byte[] getPalookupBuffer(int paladdr) {
@@ -4808,7 +4772,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
     @Override
     public void onInvalidate(int tileNum) {
-        textureCache[tileNum] = null;
+        textureCache.set(tileNum, null);
     }
 
     @Override

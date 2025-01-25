@@ -20,10 +20,13 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.reflect.ClassReflection;
 import com.badlogic.gdx.utils.reflect.ReflectionException;
 
+import java.util.stream.IntStream;
+
 public class DynamicArray<T> extends Array<T> {
 
     private final Class<T> arrayType;
     private final boolean createInstances;
+    protected int lastIndex = 0;
 
     public DynamicArray(int capacity, Class<T> arrayType) {
         this(capacity, arrayType, true);
@@ -49,6 +52,7 @@ public class DynamicArray<T> extends Array<T> {
             for (int j = from; j < items.length; j++) {
                 items[j] = newInstance();
             }
+            lastIndex = items.length - 1;
         }
         size = items.length;
     }
@@ -61,6 +65,7 @@ public class DynamicArray<T> extends Array<T> {
         checkCapacity(i);
         if (items[i] == null) {
             items[i] = newInstance();
+            lastIndex = Math.max(i, lastIndex);
         }
         return items[i];
     }
@@ -68,6 +73,7 @@ public class DynamicArray<T> extends Array<T> {
     @Override
     public synchronized void clear() {
         super.clear();
+        lastIndex = 0;
         if (createInstances) {
             fill(0);
         }
@@ -89,12 +95,25 @@ public class DynamicArray<T> extends Array<T> {
     public void set(int i, T value) {
         checkCapacity(i);
         items[i] = value;
+        if (value != null) {
+            lastIndex = Math.max(i, lastIndex);
+        }
     }
 
     @Override
     public void insert(int i, T value) {
         checkCapacity(i);
         super.insert(i, value);
+
+        lastIndex = IntStream.range(0, items.length)
+                .boxed()
+                .filter(in -> items[in] != null)
+                .reduce((first, second) -> second)
+                .orElse(0);
+    }
+
+    public int getLastIndex() {
+        return lastIndex;
     }
 
     protected synchronized void checkCapacity(int i) {

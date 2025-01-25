@@ -950,9 +950,6 @@ public class GDXOrtho extends OrphoRenderer {
                 parent.globalpal = sec.getFloorpal();
 
                 int globalpicnum = sec.getFloorpicnum();
-                if (globalpicnum >= MAXTILES) {
-                    globalpicnum = 0;
-                }
                 parent.setgotpic(globalpicnum);
                 ArtEntry pic = parent.getTile(globalpicnum);
 
@@ -1008,10 +1005,6 @@ public class GDXOrtho extends OrphoRenderer {
                 int j = tsprite.get(s).getOwner();
                 Sprite spr = boardService.getSprite(j);
                 if ((spr.getCstat() & 32768) == 0) {
-                    if (spr.getPicnum() >= MAXTILES) {
-                        spr.setPicnum(0);
-                    }
-
                     int ox = dax - mapSettings.getSpriteX(j);
                     int oy = day - mapSettings.getSpriteY(j);
                     float dx = ox * cos - oy * sin;

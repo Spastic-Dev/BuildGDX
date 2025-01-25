@@ -32,6 +32,10 @@ public class SaveManager {
     private final HashMap<String, SaveInfo> SavHash = new HashMap<>();
     public static final int Screenshot = MAXTILES - 1;
 
+    public SaveManager() {
+
+    }
+
     public static class SaveInfo implements Comparable<SaveInfo> {
         public String name;
         public long time;

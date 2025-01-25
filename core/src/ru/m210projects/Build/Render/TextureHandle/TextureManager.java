@@ -59,7 +59,7 @@ public class TextureManager {
 
     public TextureManager(Engine engine, ExpandTexture opt) {
         this.engine = engine;
-        this.cache = new GLTileArray(MAXTILES);
+        this.cache = new GLTileArray(INITIAL_TILES);
         this.glPalookups = new GLTile[MAXPALOOKUPS];
         this.expand = opt;
         this.fontAtlas = new HashMap<>();
@@ -340,9 +340,7 @@ public class TextureManager {
 
     public void setFilter(TexFilter textureFilter) {
         this.textureFilter = textureFilter;
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            cache.setFilter(i, textureFilter);
-        }
+        cache.setFilter(textureFilter);
     }
 
     public void invalidate(int dapicnum, int dapalnum, boolean clamped) {
@@ -357,9 +355,7 @@ public class TextureManager {
     }
 
     public void invalidateall() {
-        for (int j = MAXTILES - 1; j >= 0; j--) {
-            cache.invalidate(j);
-        }
+        cache.invalidateall();
     }
 
     public boolean clampingMode(int dameth) {
@@ -373,10 +369,7 @@ public class TextureManager {
     public void uninit() {
 //        Console.out.println("TextureCache uninited!", OsdColor.RED);
 
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            cache.dispose(i);
-        }
-
+        cache.dispose();
         // GLAtlas dispose
         for (GLTile tile : fontAtlas.values()) {
             tile.delete();

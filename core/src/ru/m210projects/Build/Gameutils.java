@@ -25,7 +25,6 @@ import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
 import static ru.m210projects.Build.Engine.MAXSTATUS;
-import static ru.m210projects.Build.Engine.MAXTILES;
 import static ru.m210projects.Build.Pragmas.scale;
 
 public class Gameutils {

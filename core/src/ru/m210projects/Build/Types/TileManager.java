@@ -29,6 +29,8 @@ import ru.m210projects.Build.filehandle.art.ArtEntry;
 import ru.m210projects.Build.filehandle.art.ArtFile;
 import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 
+import java.util.stream.IntStream;
+
 import static ru.m210projects.Build.Engine.INITIAL_TILES;
 import static ru.m210projects.Build.filehandle.art.ArtFile.DUMMY_ART_FILE;
 
@@ -133,8 +135,20 @@ public class TileManager {
         return tiles.get(tilenum);
     }
 
-    public boolean isValidTile(int tile) {
-        return tile >= 0 && tile < tiles.size;
+    public int getLastTile() {
+        return tiles.getLastIndex();
+    }
+
+    public int findEmptyTile() {
+        int emptyTile = IntStream.range(0, tiles.items.length)
+                .boxed()
+                .filter(in -> tiles.items[in] != null)
+                .reduce((first, second) -> second)
+                .orElse(-1);
+        if (emptyTile == -1) {
+            emptyTile = getLastTile() + 1;
+        }
+        return emptyTile;
     }
 
     @NotNull

@@ -25,13 +25,15 @@ import ru.m210projects.Build.Render.Types.Hudtyp;
 import ru.m210projects.Build.Render.Types.Tile2model;
 import ru.m210projects.Build.Types.collections.DynamicArray;
 
-import static ru.m210projects.Build.Engine.MAXSPRITESV7;
-import static ru.m210projects.Build.Engine.MAXTILES;
+import static ru.m210projects.Build.Engine.*;
 
 public class ModelsInfo {
 
-    private final DynamicArray<Tile2model> cache = new DynamicArray<>(MAXTILES, Tile2model.class, false);
-    private final Hudtyp[][] hudInfo = new Hudtyp[2][MAXTILES];
+    private final DynamicArray<Tile2model> cache = new DynamicArray<>(INITIAL_TILES, Tile2model.class, false);
+
+    private final DynamicArray<Hudtyp> hudInfo1 = new DynamicArray<>(INITIAL_TILES, Hudtyp.class, false);
+    private final DynamicArray<Hudtyp> hudInfo2 = new DynamicArray<>(INITIAL_TILES, Hudtyp.class, false);
+
     private final Array<Spritesmooth> spritesmooth = new DynamicArray<>(MAXSPRITESV7, Spritesmooth.class);
     private final Array<SpriteAnim> spriteanim = new DynamicArray<>(MAXSPRITESV7, SpriteAnim.class);
 
@@ -39,7 +41,7 @@ public class ModelsInfo {
     }
 
     public ModelsInfo(ModelsInfo src, boolean disposable) {
-        for (int i = 0; i < src.cache.size; i++) {
+        for (int i = 0; i <= src.cache.getLastIndex(); i++) {
             Tile2model t2m = src.cache.get(i);
             if (t2m != null) {
                 cache.set(i, t2m.clone(disposable));
@@ -47,12 +49,29 @@ public class ModelsInfo {
         }
 
         for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < MAXTILES; j++) {
-                if (src.hudInfo[i] != null && src.hudInfo[i][j] != null) {
-                    hudInfo[i][j] = src.hudInfo[i][j].clone();
+            DynamicArray<Hudtyp> srcHudInfoArray = src.getHudInfoArray(i);
+            DynamicArray<Hudtyp> thisHudInfoArray = this.getHudInfoArray(i);
+            for (int j = 0; j <= srcHudInfoArray.getLastIndex(); j++) {
+                Hudtyp srcht = srcHudInfoArray.get(j);
+                if (srcht != null) {
+                    thisHudInfoArray.set(j, srcht.clone());
                 }
             }
         }
+    }
+
+    private DynamicArray<Hudtyp> getHudInfoArray(int flags) {
+        if (((flags >> 2) & 1) != 0) {
+            return hudInfo2;
+        }
+        return hudInfo1;
+    }
+
+    public Hudtyp getHudInfo(int tile, int flags) {
+        if (((flags >> 2) & 1) != 0) {
+            return hudInfo2.get(tile);
+        }
+        return hudInfo1.get(tile);
     }
 
     public Spritesmooth getSmoothParams(int i) {
@@ -93,14 +112,6 @@ public class ModelsInfo {
     @Nullable
     public Tile2model getParams(int picnum) {
         return cache.get(picnum);
-    }
-
-    public Hudtyp getHudInfo(int picnum, int flags) {
-        if (hudInfo[(flags >> 2) & 1] != null) {
-            return hudInfo[(flags >> 2) & 1][picnum];
-        }
-
-        return null;
     }
 
     protected Tile2model getCache(int picnum, int pal) {
@@ -178,15 +189,12 @@ public class ModelsInfo {
     }
 
     public int addHudInfo(int tilex, double xadd, double yadd, double zadd, short angadd, int flags, int fov) {
-        if (tilex >= MAXTILES) {
-            return -2;
+        DynamicArray<Hudtyp> array = this.getHudInfoArray(flags);
+        Hudtyp hud = array.get(tilex);
+        if (hud == null) {
+            hud = new Hudtyp();
+            array.set(tilex, hud);
         }
-
-        if (hudInfo[(flags >> 2) & 1] == null || hudInfo[(flags >> 2) & 1][tilex] == null) {
-            hudInfo[(flags >> 2) & 1][tilex] = new Hudtyp();
-        }
-
-        Hudtyp hud = hudInfo[(flags >> 2) & 1][tilex];
 
         hud.xadd = (float) xadd;
         hud.yadd = (float) yadd;

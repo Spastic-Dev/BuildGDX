@@ -30,7 +30,7 @@ public class Engine {
     /*
      * Changes v1.19:
      *      Added "-home_path" parameter to allow changing a M210Project folder
-     *      ArtFiles load tiles protection (MAXTILES == 9472)
+     *      Infinity tiles support (got rid of MAXTILES arrays)
      * BloodGDX:
      *      DeliriumTilt effect in Software renderer fixed
      * TekwarGDX:
@@ -40,7 +40,6 @@ public class Engine {
      * сделать менеджер сохранений - много общего кода, lsReadLoadData не static lsinfo
      * Сделать AudioEntry, который содержит SoundData и используется для кэширования newSound
      * настройки консоли в меню
-     * бесконечные тайлы для рендера. убрать maxtiles
      * RenderingType delete indexes
      * Переделать меню на ООП
      *

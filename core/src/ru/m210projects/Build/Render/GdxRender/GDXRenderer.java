@@ -53,6 +53,7 @@ import ru.m210projects.Build.Render.listeners.WorldListener;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Script.ModelsInfo.SpriteAnim;
 import ru.m210projects.Build.Types.*;
+import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.Font;
 import ru.m210projects.Build.Types.font.TextAlign;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
@@ -90,7 +91,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     protected final float FULLVIS_BEGIN = (float) 2.9e30;
     protected final float FULLVIS_END = (float) 3.0e30;
-    protected final GLTileArray skycache = new GLTileArray(MAXTILES);
+    protected final GLTileArray skycache = new GLTileArray(INITIAL_TILES);
     private final ArrayList<GLSurface> bunchfirst = new ArrayList<>();
     public RenderingType renderingType = RenderingType.Nothing;
     protected TextureManager textureCache;
@@ -115,7 +116,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     protected Matrix3 texture_transform = new Matrix3();
     protected Matrix4 identity = new Matrix4();
     protected ArrayList<VisibleSector> sectors = new ArrayList<VisibleSector>();
-    protected boolean[] mirrorTextures = new boolean[MAXTILES];
+    protected BitMap mirrorTextures = new BitMap(INITIAL_TILES);
     protected int FOGDISTCONST = 48;
     private boolean clearStatus = false;
     private float glox1, gloy1, glox2, gloy2;
@@ -127,11 +128,11 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         super(config);
         this.config.setVideoContext(new GDXVideoContext(this));
         this.manager = new ShaderManager();
-        Arrays.fill(mirrorTextures, false);
+        mirrorTextures.clear();
         int[] mirrors = getMirrorTextures();
         if (mirrors != null) {
             for (int mirror : mirrors) {
-                mirrorTextures[mirror] = true;
+                mirrorTextures.setBit(mirror);
             }
         }
     }
@@ -243,10 +244,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     private void texturesUninit() {
+        skycache.dispose();
         textureCache.uninit();
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            skycache.dispose(i);
-        }
     }
 
     @Override
@@ -581,7 +580,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
 
         int picnum = surf.picnum;
-        if (mirrorTextures[picnum]) {
+        if (mirrorTextures.getBit(picnum)) {
             bunchfirst.add(surf);
         }
     }
@@ -1153,17 +1152,12 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     public void clearskins(boolean bit8only) {
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            modelManager.clearSkins(i, bit8only);
-        }
+        modelManager.clearSkins(bit8only);
     }
 
     @Override
     public void loadModels() {
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            int pal = 0;
-            modelManager.preload(i, pal, false);
-        }
+        modelManager.loadModels();
     }
 
     @Override
@@ -1186,9 +1180,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     public void gltexapplyprops() {
         TexFilter filter = config.getGlfilter();
         textureCache.setFilter(filter);
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            skycache.setFilter(i, filter);
-        }
+        skycache.setFilter(filter);
 
         modelManager.setTextureFilter(filter);
     }

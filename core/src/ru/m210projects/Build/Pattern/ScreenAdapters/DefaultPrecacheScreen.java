@@ -22,6 +22,7 @@ import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.Renderer;
 import ru.m210projects.Build.Render.listeners.PrecacheListener;
 import ru.m210projects.Build.Types.AnimType;
+import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.Font;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
 import ru.m210projects.Build.input.InputListener;
@@ -29,11 +30,9 @@ import ru.m210projects.Build.osd.Console;
 import ru.m210projects.Build.osd.OsdColor;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
-import static ru.m210projects.Build.Engine.MAXTILES;
-import static ru.m210projects.Build.Engine.pow2char;
+import static ru.m210projects.Build.Engine.*;
 
 public class DefaultPrecacheScreen extends ScreenAdapter implements InputListener {
     // implement GameKeyListener to override key inputs
@@ -41,7 +40,7 @@ public class DefaultPrecacheScreen extends ScreenAdapter implements InputListene
     protected final Runnable readyCallback;
     protected final BuildGame game;
     protected final PrecacheListener listener;
-    private final byte[] tiles;
+    private final BitMap tiles;
     private final List<PrecacheQueue> queues = new ArrayList<>();
     private int currentIndex = 0;
 
@@ -49,7 +48,7 @@ public class DefaultPrecacheScreen extends ScreenAdapter implements InputListene
         this.game = game;
         this.listener = listener;
         this.readyCallback = readyCallback;
-        this.tiles = new byte[MAXTILES >> 3];
+        this.tiles = new BitMap(INITIAL_TILES);
         queues.add(new PrecacheQueue("Preload world...", () -> game.pEngine.getBoardService().notifyBoardChanged()));
         queues.add(new PrecacheQueue("Preload models...", listener::loadModels));
         queues.add(new PrecacheQueue("Preload fonts...", () -> {
@@ -73,7 +72,7 @@ public class DefaultPrecacheScreen extends ScreenAdapter implements InputListene
     public void show() {
         currentIndex = 0;
         game.getProcessor().resetPollingStates();
-        Arrays.fill(tiles, (byte) 0);
+        tiles.clear();
     }
 
     public void addTile(int tile) {
@@ -83,13 +82,13 @@ public class DefaultPrecacheScreen extends ScreenAdapter implements InputListene
             int frames = pic.getAnimFrames();
             for (int i = frames; i >= 0; i--) {
                 if (pic.getType() == AnimType.BACKWARD) {
-                    tiles[(tile - i) >> 3] |= (byte) (1 << ((tile - i) & 7));
+                    tiles.setBit(tile - i);
                 } else {
-                    tiles[(tile + i) >> 3] |= (byte) (1 << ((tile + i) & 7));
+                    tiles.setBit(tile + i);
                 }
             }
         } else {
-            tiles[tile >> 3] |= (byte) pow2char[tile & 7];
+            tiles.setBit(tile);
         }
     }
 
@@ -118,17 +117,18 @@ public class DefaultPrecacheScreen extends ScreenAdapter implements InputListene
     }
 
     protected void doprecache(int method) {
-        for (int i = 0; i < MAXTILES; i++) {
-            if (tiles[i >> 3] == 0) {
+        int lastTile = game.pEngine.getTileManager().getLastTile();
+        for (int i = 0; i <= lastTile; i++) {
+            if (!tiles.checkBit(i)) {
                 i += 7;
                 continue;
             }
 
-            if ((tiles[i >> 3] & pow2char[i & 7]) != 0) {
+            if (tiles.getBit(i)) {
                 listener.onPrecacheTile(i, method == 1);
             }
         }
-        Arrays.fill(tiles, (byte) 0);
+        tiles.clear();
     }
 
     private static class PrecacheQueue {

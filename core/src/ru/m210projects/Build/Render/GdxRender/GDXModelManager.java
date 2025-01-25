@@ -19,7 +19,6 @@ package ru.m210projects.Build.Render.GdxRender;
 import static ru.m210projects.Build.Engine.DETAILPAL;
 import static ru.m210projects.Build.Engine.GLOWPAL;
 import static ru.m210projects.Build.Engine.MAXPALOOKUPS;
-import static ru.m210projects.Build.Engine.MAXTILES;
 import static ru.m210projects.Build.Engine.RESERVEDPALS;
 import static ru.m210projects.Build.Render.Types.GL10.GL_TEXTURE0;
 
@@ -242,8 +241,8 @@ public class GDXModelManager extends ModelManager {
 	protected GLTile findLoadedMultitexture(String skinfile, int palnum) {
 		// possibly fetch an already loaded multitexture :_)
 		if (palnum >= (MAXPALOOKUPS - RESERVEDPALS)) {
-			for (int i = MAXTILES - 1; i >= 0; i--) {
-				GLModel m = models[i];
+			for (int i = engine.getTileManager().getLastTile(); i >= 0; i--) {
+				GLModel m = models.get(i);
 				if (!(m instanceof MDModel)) {
 					continue;
 				}

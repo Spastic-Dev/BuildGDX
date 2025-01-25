@@ -43,10 +43,15 @@ public class BitMap {
         Arrays.fill(array, (byte) 0);
     }
 
+    public boolean checkBit(int index) {
+        checkIndex(index);
+        return array[index >> 3] != 0;
+    }
+
     public boolean getBit(int index) {
         checkIndex(index);
         if (index >= 0) {
-            return (array[index >> 3] & (1 << (index & 7))) != 0;
+            return (array[index >> 3] & pow2char[index & 7]) != 0;
         }
         return false;
     }
@@ -106,6 +111,11 @@ public class BitMap {
         List<Integer> list = new ArrayList<>();
         final int size = (array.length << 3);
         for (int i = 0; i < size; i++) {
+//            if (!checkBit(i)) {
+//                i += 7;
+//                continue;
+//            }
+
             if (getBit(i)) {
                 list.add(i);
             }

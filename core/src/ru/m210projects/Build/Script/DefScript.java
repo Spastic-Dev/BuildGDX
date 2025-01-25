@@ -11,13 +11,7 @@
 
 package ru.m210projects.Build.Script;
 
-import static ru.m210projects.Build.Engine.DETAILPAL;
-import static ru.m210projects.Build.Engine.GLOWPAL;
-import static ru.m210projects.Build.Engine.MAXPALOOKUPS;
-import static ru.m210projects.Build.Engine.MAXTILES;
-import static ru.m210projects.Build.Engine.NORMALPAL;
-import static ru.m210projects.Build.Engine.RESERVEDPALS;
-import static ru.m210projects.Build.Engine.SPECULARPAL;
+import static ru.m210projects.Build.Engine.*;
 import static ru.m210projects.Build.Gameutils.BClipRange;
 import static ru.m210projects.Build.Strhandler.toLowerCase;
 
@@ -36,6 +30,7 @@ import com.badlogic.gdx.graphics.Pixmap.Format;
 
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Types.*;
+import ru.m210projects.Build.Types.collections.DynamicArray;
 import ru.m210projects.Build.filehandle.Cache;
 import ru.m210projects.Build.filehandle.Entry;
 import ru.m210projects.Build.filehandle.FileUtils;
@@ -67,6 +62,8 @@ public class DefScript {
 	 */
 	protected Entry currentAddon;
 	protected HashMap<String, List<String>> addonsIncludes;
+
+	protected DynamicArray<DefTile> tiles = new DynamicArray<>(INITIAL_TILES, DefTile.class, false);
 
 	protected static class DefTile {
 		public long crc32;
@@ -116,8 +113,6 @@ public class DefScript {
 		}
 	}
 
-	protected DefTile[] tiles = new DefTile[MAXTILES];
-
 	/**
 	 * @param src baseDef
 	 * @param entry group file or file entry
@@ -129,12 +124,14 @@ public class DefScript {
 		this.audInfo = new AudioInfo(src.audInfo);
 		this.mapInfo = createMapHackInfo(src.mapInfo);
 		this.engine = src.engine;
-		for (int i = 0; i < MAXTILES; i++) {
-			if (src.tiles[i] == null) {
+		int lastIndex = engine.getTileManager().getLastTile();
+		for (int i = 0; i <= lastIndex; i++) {
+			DefTile defTile = src.tiles.get(i);
+			if (defTile == null) {
                 continue;
             }
 
-			this.tiles[i] = new DefTile(src.tiles[i]);
+			this.tiles.set(i, new DefTile(defTile));
 		}
 
 		if (src.addonsIncludes != null) {
@@ -213,19 +210,19 @@ public class DefScript {
 	}
 
 	protected boolean addDefTile(DefTile texstatus, int tile) {
-		DefTile def = tiles[tile];
+		DefTile def = tiles.get(tile);
 		if (def != null && def.crc32 != 0) {
 			if (texstatus.crc32 == 0) {
 				texstatus.next = def;
-				tiles[tile] = texstatus;
+				tiles.set(tile, texstatus);
 			} else if (def.crc32 != texstatus.crc32) {
-				def = tiles[tile].getLast();
+				def = def.getLast();
 				def.next = texstatus;
 			} else if (def.internal || disposable) {
-                tiles[tile] = texstatus;
+                tiles.set(tile, texstatus);
             }
 		} else if (def == null || def.internal || disposable) {
-			tiles[tile] = texstatus;
+			tiles.set(tile, texstatus);
 		} else {
             return false;
         }
@@ -279,8 +276,8 @@ public class DefScript {
 		return fn;
 	}
 
-	protected boolean check_tile(String defcmd, int tile, Scriptfile script, int cmdtokptr) {
-		if (tile >= MAXTILES) {
+	protected boolean check_tile(String defcmd, Integer tile, Scriptfile script, int cmdtokptr) {
+		if (tile == null) {
 			Console.out.println("Error: " + defcmd + ": Invalid tile number on line " + script.filename + ":"
 					+ script.getlinum(cmdtokptr), OsdColor.RED);
 			return true;
@@ -289,19 +286,16 @@ public class DefScript {
 		return false;
 	}
 
-	protected boolean check_tile_range(String defcmd, int tilebeg, int tileend, Scriptfile script, int cmdtokptr) {
-		if (tileend < tilebeg) {
-			Console.out.println("Warning: " + defcmd + ": backwards tile range on line " + script.filename + ":"
-					+ script.getlinum(cmdtokptr), OsdColor.YELLOW);
-			int tmp = tilebeg;
-			tilebeg = tileend;
-			tileend = tmp;
-		}
-
-		if (tilebeg >= MAXTILES || tileend >= MAXTILES) {
+	protected boolean check_tile_range(String defcmd, Integer tilebeg, Integer tileend, Scriptfile script, int cmdtokptr) {
+		if (tilebeg == null || tileend == null) {
 			Console.out.println("Error: " + defcmd + ": Invalid tile range on line " + script.filename + ":"
 					+ script.getlinum(cmdtokptr), OsdColor.RED);
 			return true;
+		}
+
+		if (tileend < tilebeg) {
+			Console.out.println("Warning: " + defcmd + ": backwards tile range on line " + script.filename + ":"
+					+ script.getlinum(cmdtokptr), OsdColor.YELLOW);
 		}
 
 		return false;
@@ -324,14 +318,13 @@ public class DefScript {
         }
 
 		engine.loadpics();
-		for (int i = 0; i < MAXTILES; i++) {
-			if (tiles[i] == null) {
-                continue;
+		for (int i = 0; i <= tiles.getLastIndex(); i++) {
+			DefTile defTile = tiles.get(i);
+			if (defTile != null) {
+				texInfo.remove(i, 0);
             }
-
-			texInfo.remove(i, 0);
-			tiles[i] = null;
 		}
+		tiles.clear();
 
 		mdInfo.dispose();
 	}
@@ -356,16 +349,14 @@ public class DefScript {
 			}
 		}
 
-		for (int i = 0; i < MAXTILES; i++) {
-			if (tiles[i] == null) {
+		for (int i = 0; i <= tiles.getLastIndex(); i++) {
+			DefTile tile = tiles.get(i);
+			if (tile == null) {
                 continue;
             }
 
-			DefTile tile = tiles[i];
 			ArtEntry pic = engine.getTile(i);
-
-			if (tile.crc32 != 0) {
-
+			if (tile.crc32 != 0 && pic.hasSize()) {
 				long crc32 = pic.getChecksum();
 				if (crc32 != tile.crc32) {
 					boolean found = false;
@@ -722,7 +713,7 @@ public class DefScript {
 				int talphacut, boolean istexture, int ttexturetokptr) {
 			DefScript def = DefScript.this;
 
-			if (tile < 0 || tile >= MAXTILES) {
+			if (tile == null || tile < 0) {
 				Console.out.println("Error: missing or invalid 'tile number' for texture definition near line "
 						+ script.filename + ":" + script.getlinum(ttexturetokptr), OsdColor.RED);
 				return null;
@@ -1387,7 +1378,7 @@ public class DefScript {
 						}
 					}
 
-					script.skipbrace(frameend); // close bracke
+					script.skipbrace(frameend); // close brace
 
 					if (check_tile_range("hud", ftilenume, ltilenume, script, hudtokptr)) {
 						model_ok = 0;
@@ -1488,8 +1479,6 @@ public class DefScript {
 
 				TextureTokens token = (TextureTokens) tk;
 				switch (token) {
-				default:
-					break;
 				case PAL:
 				case DETAIL:
 				case GLOW:
@@ -1579,9 +1568,7 @@ public class DefScript {
 					script.skipbrace(palend); // close bracke
 
 					switch (token) {
-					default:
-						break;
-					case PAL:
+                    case PAL:
 						xscale = 1.0f / xscale;
 						yscale = 1.0f / yscale;
 						break;
@@ -1599,11 +1586,10 @@ public class DefScript {
 					case NORMAL:
 						tpal = NORMALPAL;
 						break;
-					}
-
-					if (ttile >= MAXTILES) {
-                        break; // message is printed later
+                    default:
+                        break;
                     }
+
 					if (token == TextureTokens.PAL && tpal >= MAXPALOOKUPS - RESERVEDPALS) {
 						Console.out.println("Error: missing or invalid 'palette number' for texture definition near line "
 								+ script.filename + ":" + script.getlinum(script.ltextptr), OsdColor.RED);
@@ -1622,18 +1608,14 @@ public class DefScript {
 					}
 //                  Console.out.println("Loading hires texture \"" + tfn + "\"");
 
-					texInfo.addTexture(ttile.intValue(), tpal.intValue(), tfn, (float) alphacut, (float) xscale,
+					texInfo.addTexture(ttile, tpal, tfn, (float) alphacut, (float) xscale,
 							(float) yscale, (float) specpower, (float) specfactor, flags);
 					break;
-				}
+                default:
+                    break;
+                }
 			}
 			script.skipbrace(textureend); // close bracke
-
-			if (ttile >= MAXTILES) {
-				Console.out.println("Error: missing or invalid 'tile number' for texture definition near line "
-						+ script.filename + ":" + script.getlinum(script.ltextptr), OsdColor.RED);
-				return BaseToken.Error;
-			}
 
 			return BaseToken.Ok;
 		}
@@ -1664,7 +1646,9 @@ public class DefScript {
 
 			int vmodelend;
 			double vscale = 1.0;
-			int tile0 = MAXTILES, tile1 = -1, tilex;
+			Integer tile0 = null;
+			Integer tile1 = null;
+			Integer tilex = null;
 			boolean vrotate = false;
 
 			if ((fn = getFile(script)) == null) // voxel filename
@@ -1718,7 +1702,9 @@ public class DefScript {
                         break;
                     }
 
-					mdInfo.addVoxelInfo(vox, tilex);
+					if (tilex != null) {
+						mdInfo.addVoxelInfo(vox, tilex);
+					}
 					break;
 				case TILE0:
 					if ((ivalue = script.getsymbol()) != null) {
@@ -1734,8 +1720,10 @@ public class DefScript {
 					if (check_tile_range("voxel", tile0, tile1, script, script.ltextptr)) {
                         break;
                     }
-					for (tilex = tile0; tilex <= tile1; tilex++) {
-						mdInfo.addVoxelInfo(vox, tilex);
+					if (tile0 != null && tile1 != null) {
+						for (tilex = tile0; tilex <= tile1; tilex++) {
+							mdInfo.addVoxelInfo(vox, tilex);
+						}
 					}
 					break; // last tile number (inclusive)
 				case SCALE:

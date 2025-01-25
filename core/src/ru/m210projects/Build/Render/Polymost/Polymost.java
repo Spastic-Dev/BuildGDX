@@ -130,10 +130,10 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     public double defznear = 0.1;
     public double defzfar = 0.9;
     protected float fovFactor = 1.0f;
-    protected short globalpicnum;
+    protected int globalpicnum;
     protected int globalorientation;
     protected Sprite[] tspriteptr = new Sprite[MAXSPRITESONSCREEN + 1];
-    protected float[] alphahackarray = new float[MAXTILES];
+
     protected float shadescale = 1.1f;
     protected int shadescale_unbounded = 0;
     protected float curpolygonoffset; // internal polygon offset stack for drawing flat sprites to avoid depth
@@ -715,9 +715,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     public void clearskins(boolean bit8only) {
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            modelManager.clearSkins(i, bit8only);
-        }
+        modelManager.clearSkins(bit8only);
     }
 
     public void gltexapplyprops() {
@@ -879,11 +877,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             }
         }
 
-        // Load texture (globalpicnum)
-        if (globalpicnum >= MAXTILES) {
-            globalpicnum = 0;
-        }
-
         setgotpic(globalpicnum);
         ArtEntry pic = getTile(globalpicnum);
         tsizx = pic.getWidth();
@@ -994,9 +987,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             if (pth != null && pth.getAlphaCut() >= 0.0f) {
                 al = pth.getAlphaCut();
             }
-            if (alphahackarray[globalpicnum] != 0) {
-                al = alphahackarray[globalpicnum];
-            }
+
             if (HOM) {
                 al = 0.0f; // invalid textures ignore the alpha cutoff settings
             }
@@ -2625,10 +2616,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         nsec = boardService.getSector(wal.getNextsector());
 
         globalpicnum = wal.getOverpicnum();
-        if (globalpicnum >= MAXTILES) {
-            globalpicnum = 0;
-        }
-
         if (getTile(globalpicnum).getType() != AnimType.NONE) {
             globalpicnum += animateoffs(globalpicnum, thewall[z] + 16384);
         }
@@ -2876,7 +2863,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         tspr = tspriteptr[snum];
         BoardService boardService = engine.getBoardService();
 
-        if (tspr.getOwner() < 0 || tspr.getPicnum() < 0 || tspr.getPicnum() >= MAXTILES || tspr.getSectnum() < 0) {
+        if (tspr.getOwner() < 0 || tspr.getPicnum() < 0 || tspr.getSectnum() < 0) {
             return;
         }
 
@@ -3526,7 +3513,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         int spritesortcnt = Math.min(tspriteptr.length - 1, tSpriteList.getSize());
         for (i = spritesortcnt - 1; i >= 0; i--) {
             tspriteptr[i] = tSpriteList.get(i);
-            if (tspriteptr[i].getPicnum() < 0 || tspriteptr[i].getPicnum() >= MAXTILES) {
+            if (tspriteptr[i].getPicnum() < 0) {
                 continue;
             }
 
@@ -3593,7 +3580,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             if (j > i + 1) {
                 for (k = i; k < j; k++) {
                     spritesz[k] = tspriteptr[k].getZ();
-                    if (tspriteptr[k].getPicnum() < 0 || tspriteptr[k].getPicnum() > MAXTILES) {
+                    if (tspriteptr[k].getPicnum() < 0) {
                         continue;
                     }
 
@@ -3888,10 +3875,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
     @Override
     public void loadModels() {
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            int pal = 0;
-            modelManager.preload(i, pal, true);
-        }
+        modelManager.loadModels();
     }
 
     @Override
@@ -4190,7 +4174,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         if (texshader != null) {
             textureCache.invalidatepalookup(palnum);
         } else {
-            for (int j = MAXTILES - 1; j >= 0; j--) {
+            for (int j = tileManager.getLastTile(); j >= 0; j--) {
                 invalidatetile(j, palnum, -1);
             }
         }

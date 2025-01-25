@@ -25,20 +25,20 @@ import ru.m210projects.Build.Render.TexFilter;
 import ru.m210projects.Build.Render.TextureHandle.GLTile;
 import ru.m210projects.Build.Render.Types.Tile2model;
 import ru.m210projects.Build.Script.ModelsInfo;
+import ru.m210projects.Build.Types.collections.DynamicArray;
 import ru.m210projects.Build.osd.Console;
 import ru.m210projects.Build.osd.OsdColor;
 
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 
-import static ru.m210projects.Build.Engine.MAXTILES;
+import static ru.m210projects.Build.Engine.INITIAL_TILES;
 
 public abstract class ModelManager {
 
     protected final Engine engine;
     protected ModelsInfo mdInfo;
-    protected GLModel[] models = new GLModel[MAXTILES];
+    protected DynamicArray<GLModel> models = new DynamicArray<>(INITIAL_TILES, GLModel.class, false);
     protected HashMap<ModelInfo, GLModel> tile2model = new HashMap<ModelInfo, GLModel>();
 
     public ModelManager(Engine engine) {
@@ -53,7 +53,7 @@ public abstract class ModelManager {
     }
 
     public Iterator<GLTile> getSkins(int tile) {
-        GLModel model = models[tile];
+        GLModel model = models.get(tile);
         if (model != null) {
             return model.getSkins();
         }
@@ -83,8 +83,14 @@ public abstract class ModelManager {
         }
     }
 
+    public void clearSkins(boolean bit8only) {
+        for (int i = models.getLastIndex(); i >= 0; i--) {
+            clearSkins(i, bit8only);
+        }
+    }
+
     public void clearSkins(int tile, boolean bit8only) {
-        GLModel model = models[tile];
+        GLModel model = models.get(tile);
 
         if (model != null && !bit8only) {
             model.clearSkins();
@@ -146,19 +152,20 @@ public abstract class ModelManager {
                 }
             }
 
-            GLModel glmodel = models[tile];
+            GLModel glmodel = models.get(tile);
             if (glmodel != null && glmodel.getType() != Type.Voxel) {
                 return glmodel;
             }
 
             if ((glmodel = tile2model.get(model)) != null && glmodel.getType() != Type.Voxel) {
-                models[tile] = glmodel;
+                models.set(tile, glmodel);
                 return glmodel;
             }
 
             GLModel out = loadModel(model);
             if (out != null) {
-                return models[tile] = out;
+                models.set(tile, out);
+                return out;
             } else {
                 Console.out.println("Removing model of tile " + tile + " due to errors.", OsdColor.RED);
                 mdInfo.removeModelInfo(model);
@@ -193,13 +200,13 @@ public abstract class ModelManager {
 
         VoxelInfo model;
         if ((model = mdInfo.getVoxelInfo(tile)) != null) {
-            GLModel glmodel = models[tile];
+            GLModel glmodel = models.get(tile);
             if (glmodel != null && glmodel.getType() == Type.Voxel) {
                 return glmodel;
             }
 
             if ((glmodel = tile2model.get(model)) != null && glmodel.getType() == Type.Voxel) {
-                models[tile] = glmodel;
+                models.set(tile, glmodel);
                 return glmodel;
             }
 
@@ -210,7 +217,8 @@ public abstract class ModelManager {
 
             if (out != null) {
                 tile2model.put(model, out);
-                return models[tile] = out;
+                models.set(tile, out);
+                return out;
             } else {
                 Console.out.println("Removing voxel of tile " + tile + " due to errors.", OsdColor.RED);
                 mdInfo.removeModelInfo(model);
@@ -231,28 +239,33 @@ public abstract class ModelManager {
             glmodel.dispose();
         }
 
-        Arrays.fill(models, null);
+        models.clear();
         tile2model.clear();
         mdInfo = null;
     }
 
     protected int getTile(GLModel model) {
-        for (int i = MAXTILES - 1; i >= 0; i--) {
-            GLModel glmodel = models[i];
-            if (glmodel == null) {
-                continue;
-            }
+        if (model == null) {
+            return -1;
+        }
 
-            if (glmodel == model) {
+        for (int i = engine.getTileManager().getLastTile(); i >= 0; i--) {
+            if (model.equals(models.get(i))) { // сравниваем модели, бесконечный null-проверка убрана
                 return i;
             }
         }
-
         return -1;
     }
 
     public int getNumModels() {
         return tile2model.values().size();
+    }
+
+    public void loadModels() {
+        for (int i = engine.getTileManager().getLastTile(); i >= 0; i--) {
+            int pal = 0;
+            preload(i, pal, true);
+        }
     }
 
     public void preload(int picnum, int pal, boolean skinPreload) {
