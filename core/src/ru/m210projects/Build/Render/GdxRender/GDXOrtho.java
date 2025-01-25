@@ -707,7 +707,7 @@ public class GDXOrtho extends OrphoRenderer {
 
                     switch (spr.getCstat() & 48) {
                         case 0:
-                            if (((parent.gotsector[i >> 3] & (1 << (i & 7))) > 0) && (czoom > 96)) {
+                            if (parent.gotsector.getBit(i) && (czoom > 96)) {
                                 int ox = cposx - mapSettings.getSpriteX(j);
                                 int oy = cposy - mapSettings.getSpriteY(j);
                                 float dx = ox * cos - oy * sin;
@@ -942,7 +942,7 @@ public class GDXOrtho extends OrphoRenderer {
                     }
                 }
 
-                parent.gotsector[s >> 3] |= pow2char[s & 7];
+                parent.gotsector.setBit(s);
                 if (sec.isParallaxFloor()) {
                     continue;
                 }

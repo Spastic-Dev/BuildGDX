@@ -1735,7 +1735,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             }
 
             if (nextsectnum >= 0) {
-                if (((gotsector[nextsectnum >> 3] & pow2char[nextsectnum & 7]) == 0)
+                if (!gotsector.getBit(nextsectnum)
                         && (clipper.testvisiblemost(x0, x1) != 0)) {
                     scansector(nextsectnum);
                 }
@@ -1866,7 +1866,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 }
             }
 
-            gotsector[sectnum >> 3] |= pow2char[sectnum & 7];
+            gotsector.setBit(sectnum);
 
             bunchfrst = numbunches;
             numscansbefore = numscans;
@@ -1893,13 +1893,13 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 nextsectnum = wal.getNextsector(); // Scan close sectors
 
                 if ((nextsectnum >= 0) && !wal.isOneWay() && sectorbordercnt < sectorborder.length
-                        && ((gotsector[nextsectnum >> 3] & pow2char[nextsectnum & 7]) == 0)) {
+                        && (!gotsector.getBit(nextsectnum))) {
                     d = x1 * y2 - x2 * y1;
                     xp1 = (x2 - x1);
                     yp1 = (y2 - y1);
                     if (d * d <= (xp1 * xp1 + yp1 * yp1) * (SCISDIST * SCISDIST * 260.0)) {
                         sectorborder[sectorbordercnt++] = nextsectnum;
-                        gotsector[nextsectnum >> 3] |= pow2char[nextsectnum & 7];
+                        gotsector.setBit(nextsectnum);
                     }
                 }
 
@@ -4060,7 +4060,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         checkDrawRoomsComplete();
         globalfog.disable();
 
-        Arrays.fill(gotsector, (byte) 0);
+        gotsector.clear();
 
         ortho.drawmapview(dax, day, zoome, ang);
         globalfog.enable();

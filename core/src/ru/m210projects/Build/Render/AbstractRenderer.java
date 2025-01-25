@@ -26,6 +26,7 @@ import ru.m210projects.Build.Render.TextureHandle.PixmapOutputStream;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
 import ru.m210projects.Build.Render.Types.DefaultScreenFade;
 import ru.m210projects.Build.Types.*;
+import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.TextAlign;
 import ru.m210projects.Build.filehandle.StreamUtils;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
@@ -38,7 +39,6 @@ import ru.m210projects.Build.settings.GameConfig;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Locale;
 
 import static ru.m210projects.Build.Engine.*;
@@ -71,11 +71,12 @@ public abstract class AbstractRenderer implements Renderer {
     /**
      * Bitarray of rendered textures
      */
-    public byte[] gotpic;
+    public BitMap gotpic;
     /**
      * Bitarray of rendered maps sectors
      */
-    public byte[] gotsector;
+    public BitMap gotsector;
+
     public RenderedSpriteList tSpriteList;
     public int globalposx, globalposy, globalposz;
     public float globalhoriz, globalang;
@@ -107,8 +108,8 @@ public abstract class AbstractRenderer implements Renderer {
 
     public AbstractRenderer(GameConfig config) {
         this.config = config;
-        gotpic = new byte[(MAXTILES + 7) >> 3];
-        gotsector = new byte[(MAXSECTORS + 7) >> 3];
+        gotpic = new BitMap(INITIAL_TILES);
+        gotsector = new BitMap(MAXSECTORS);
         tSpriteList = new RenderedSpriteList();
 
         bakwindowx1 = new int[4];
@@ -221,7 +222,7 @@ public abstract class AbstractRenderer implements Renderer {
      * @param tilenume number of tile
      */
     public void setgotpic(int tilenume) {
-        gotpic[tilenume >> 3] |= (byte) pow2char[tilenume & 7];
+        gotpic.setBit(tilenume);
     }
 
     @Override
@@ -305,8 +306,8 @@ public abstract class AbstractRenderer implements Renderer {
         cosviewingrangeglobalang = mulscale(cosglobalang, viewingrange, 16);
         sinviewingrangeglobalang = mulscale(singlobalang, viewingrange, 16);
 
-        Arrays.fill(gotpic, (byte) 0);
-        Arrays.fill(gotsector, (byte) 0);
+        gotpic.clear();
+        gotsector.clear();
         tSpriteList.reset();
 
         drawrooms();
@@ -316,14 +317,20 @@ public abstract class AbstractRenderer implements Renderer {
     @Override
     public Mirror preparemirror(int dax, int day, int daz, float daang, float dahoriz, int dawall, int dasector) { // jfBuild
         BoardService boardService = engine.getBoardService();
-        int x = boardService.getWall(dawall).getX();
-        int dx = boardService.getWall(boardService.getWall(dawall).getPoint2()).getX() - x;
-        int y = boardService.getWall(dawall).getY();
-        int dy = boardService.getWall(boardService.getWall(dawall).getPoint2()).getY() - y;
+        Wall wal = boardService.getWall(dawall);
+        if (wal == null) {
+            return mirror;
+        }
+
+        int x = wal.getX();
+        int dx = wal.getWall2().getX() - x;
+        int y = wal.getY();
+        int dy = wal.getWall2().getY() - y;
         int j = dx * dx + dy * dy;
         if (j == 0) {
             return mirror;
         }
+
         int i = (((dax - x) * dx + (day - y) * dy) << 1);
         mirror.setX((x << 1) + scale(dx, i, j) - dax);
         mirror.setY((y << 1) + scale(dy, i, j) - day);
@@ -408,12 +415,12 @@ public abstract class AbstractRenderer implements Renderer {
     }
 
     @Override
-    public byte[] getRenderedPics() {
+    public BitMap getRenderedPics() {
         return gotpic;
     }
 
     @Override
-    public byte[] getRenderedSectors() {
+    public BitMap getRenderedSectors() {
         return gotsector;
     }
 
@@ -424,19 +431,22 @@ public abstract class AbstractRenderer implements Renderer {
 
     @Override
     public void addRenderedSprite(int spritenum) {
-        TSprite tspr = tSpriteList.obtain();
-        tspr.set(boardService.getSprite(spritenum));
-        tspr.setOwner(spritenum);
+        Sprite spr = boardService.getSprite(spritenum);
+        if (spr != null) {
+            TSprite tspr = tSpriteList.obtain();
+            tspr.set(spr);
+            tspr.setOwner(spritenum);
+        }
     }
 
     @Override
     public boolean gotPic(int picnum) {
-        return (gotpic[picnum >> 3] & pow2char[picnum & 7]) != 0;
+        return gotpic.getBit(picnum);
     }
 
     @Override
     public boolean gotSector(int sectnum) {
-        return (gotsector[sectnum >> 3] & pow2char[sectnum & 7]) != 0;
+        return gotsector.getBit(sectnum);
     }
 
     protected void printfps(float scale) {

@@ -1040,7 +1040,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 if (numhits < 0) {
                     return;
                 }
-                if (((wal.getCstat() & 32) == 0) && ((gotsector[nextsectnum >> 3] & pow2char[nextsectnum & 7]) == 0)) {
+                if (((wal.getCstat() & 32) == 0) && !gotsector.getBit(nextsectnum)) {
                     if (umost[x2] < dmost[x2]) {
                         scansector(nextsectnum);
                     } else {
@@ -3979,7 +3979,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
     @Override
     public void drawmapview(int dax, int day, int zoome, int ang) {
-        Arrays.fill(gotsector, (byte) 0);
+        gotsector.clear();
         ortho.drawmapview(dax, day, zoome, ang);
     }
 
@@ -4124,7 +4124,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 }
             }
 
-            gotsector[sectnum >> 3] |= (byte) pow2char[sectnum & 7];
+            gotsector.setBit(sectnum);
 
             bunchfrst = numbunches;
             numscansbefore = numscans;
@@ -4157,7 +4157,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 y2 = wal2.getY() - globalposy;
 
                 if ((nextsectnum >= 0) && ((wal.getCstat() & 32) == 0) && sectorbordercnt < sectorborder.length
-                        && ((gotsector[nextsectnum >> 3] & pow2char[nextsectnum & 7]) == 0)) {
+                        && !gotsector.getBit(nextsectnum)) {
                     templong = x1 * y2 - x2 * y1;
 
                     if ((toUnsignedLong(templong) + 262144) < 524288) {

@@ -95,7 +95,10 @@ public class BitMap {
     }
 
     public void copy(BitMap src) {
-        this.array = Arrays.copyOf(src.array, src.array.length);
+        // #GDX 25.01.2025
+        checkIndex((src.array.length - 1) << 3);
+        System.arraycopy(src.array, 0, array, 0, src.array.length);
+//        this.array = Arrays.copyOf(src.array, src.array.length);
     }
 
     @Override

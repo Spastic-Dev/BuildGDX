@@ -24,6 +24,7 @@ import ru.m210projects.Build.Render.listeners.WorldListener;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Types.PaletteManager;
 import ru.m210projects.Build.Types.Transparent;
+import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.Font;
 import ru.m210projects.Build.Types.font.TextAlign;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
@@ -211,13 +212,13 @@ public class DummyRenderer implements Renderer {
     }
 
     @Override
-    public byte[] getRenderedPics() {
-        return new byte[0];
+    public BitMap getRenderedPics() {
+        return new BitMap(1);
     }
 
     @Override
-    public byte[] getRenderedSectors() {
-        return new byte[0];
+    public BitMap getRenderedSectors() {
+        return new BitMap(1);
     }
 
     @Override

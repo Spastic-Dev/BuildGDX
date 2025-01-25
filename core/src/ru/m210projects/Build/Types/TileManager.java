@@ -22,21 +22,20 @@ package ru.m210projects.Build.Types;
 
 import org.jetbrains.annotations.NotNull;
 import ru.m210projects.Build.Render.listeners.TileListener;
+import ru.m210projects.Build.Types.collections.DynamicArray;
 import ru.m210projects.Build.filehandle.Cache;
 import ru.m210projects.Build.filehandle.Entry;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
 import ru.m210projects.Build.filehandle.art.ArtFile;
 import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 
-import java.util.Arrays;
-
-import static ru.m210projects.Build.Engine.MAXTILES;
+import static ru.m210projects.Build.Engine.INITIAL_TILES;
 import static ru.m210projects.Build.filehandle.art.ArtFile.DUMMY_ART_FILE;
 
 public class TileManager {
 
-    protected String tilesPath = "tilesXXX.art";
-    protected ArtEntry[] tiles = new ArtEntry[MAXTILES];
+    protected String tilesPath = "tiles%03d.art";
+    protected DynamicArray<ArtEntry> tiles = new DynamicArray<>(INITIAL_TILES, ArtEntry.class, false);
     protected TileListener tileListener = TileListener.DUMMY_LISTENER;
 
     /**
@@ -55,49 +54,39 @@ public class TileManager {
     }
 
     public String getTilesPath() {
-        return tilesPath;
+        return String.format(tilesPath, 0);
+    }
+
+    protected ArtFile readArtFile(Entry artFile) {
+        return new ArtFile(artFile.getName(), artFile::getInputStream);
     }
 
     public boolean loadpic(Entry artFile) { // gdxBuild
         if (artFile.exists()) {
-            ArtFile art = new ArtFile(artFile.getName(), artFile::getInputStream);
-            int loadedCount = 0; // #GDX 23.01.2025 Load tiles protection
+            ArtFile art = readArtFile(artFile);
             for (Entry artEntry : art.getEntries()) {
                 ArtEntry tile = ((ArtEntry) artEntry);
-                if (tile.getNum() < tiles.length) {
-                    tiles[tile.getNum()] = tile;
-                    loadedCount++;
-                }
+                tiles.set(tile.getNum(), tile);
             }
-
-            if (loadedCount != 0) {
-                return true;
-            }
+            return true;
         }
 
         return false;
     }
 
     public int loadpics(Cache cache) {
-        char[] artFileName = tilesPath.toCharArray();
-        Arrays.fill(tiles, null);
+        tiles.clear();
 
-        int k;
         int numtilefiles = 0;
-        do {
-            k = numtilefiles;
-
-            artFileName[7] = (char) ((k % 10) + 48);
-            artFileName[6] = (char) (((k / 10) % 10) + 48);
-            artFileName[5] = (char) (((k / 100) % 10) + 48);
-            String name = String.copyValueOf(artFileName);
+        while (numtilefiles < 1000) {
+            String name = String.format(tilesPath, numtilefiles);
             if (!loadpic(cache.getEntry(name, true))) {
                 break;
             }
             numtilefiles++;
-        } while (k != numtilefiles);
+        }
 
-        return (numtilefiles);
+        return numtilefiles;
     }
 
     @Deprecated
@@ -108,14 +97,14 @@ public class TileManager {
 
     @NotNull
     public DynamicArtEntry allocatepermanenttile(int tilenume, int xsiz, int ysiz) { // jfBuild
-        if ((xsiz < 0) || (ysiz < 0) || (tilenume >= MAXTILES)) {
+        if ((xsiz < 0) || (ysiz < 0)) {
             return DUMMY_ART_FILE;
         }
 
         int dasiz = xsiz * ysiz;
         byte[] data = new byte[dasiz];
         DynamicArtEntry entry = new DynamicArtEntry(tileListener, tilenume, data, xsiz, ysiz, 0);
-        tiles[tilenume] = entry;
+        tiles.set(tilenume, entry);
         return entry;
     }
 
@@ -127,21 +116,25 @@ public class TileManager {
 
         int tilenume = artEntry.getNum();
         DynamicArtEntry entry = new DynamicArtEntry(tileListener, artEntry.getNum(), artEntry.getBytes(), artEntry.getWidth(), artEntry.getHeight(), artEntry.getFlags());
-        tiles[tilenume] = entry;
+        tiles.set(tilenume, entry);
         return entry;
     }
 
     @NotNull
     public ArtEntry getTile(int tilenum) {
-        if (tilenum < 0 || tilenum >= tiles.length) {
+        if (tilenum < 0 || tilenum >= tiles.size) {
             return DUMMY_ART_FILE;
         }
 
-        if (tiles[tilenum] == null) {
-            tiles[tilenum] = new DynamicArtEntry(null, tilenum, new byte[0], 0, 0, 0);
+        if (tiles.get(tilenum) == null) {
+            tiles.set(tilenum, new DynamicArtEntry(null, tilenum, new byte[0], 0, 0, 0));
         }
 
-        return tiles[tilenum];
+        return tiles.get(tilenum);
+    }
+
+    public boolean isValidTile(int tile) {
+        return tile >= 0 && tile < tiles.size;
     }
 
     @NotNull

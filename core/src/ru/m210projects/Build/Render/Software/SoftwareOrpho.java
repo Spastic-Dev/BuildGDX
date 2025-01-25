@@ -492,7 +492,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                     }
                 }
 
-                parent.gotsector[s >> 3] |= pow2char[s & 7];
+                parent.gotsector.setBit(s);
 
                 globalorientation = sec.getFloorstat();
                 if ((globalorientation & 1) != 0) {

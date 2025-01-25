@@ -617,7 +617,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     private void drawSector(VisibleSector sec) {
         int sectnum = sec.index;
-        gotsector[sectnum >> 3] |= pow2char[sectnum & 7];
+        gotsector.setBit(sectnum);
 
         if ((sec.secflags & 1) != 0) {
             renderingType = RenderingType.Floor.setIndex(sectnum);
@@ -980,7 +980,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     @Override
     public void drawmapview(int dax, int day, int zoome, int ang) {
         set2dview();
-        Arrays.fill(gotsector, (byte) 0);
+
+        gotsector.clear();
         orphoRen.drawmapview(dax, day, zoome, ang);
     }
 

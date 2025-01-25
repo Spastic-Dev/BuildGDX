@@ -22,6 +22,7 @@ import ru.m210projects.Build.Render.Types.ScreenFade;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Types.PaletteManager;
 import ru.m210projects.Build.Types.Transparent;
+import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.Font;
 import ru.m210projects.Build.Types.font.TextAlign;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
@@ -124,9 +125,9 @@ public interface Renderer {
 
     void setParallaxOffset(int offset);
 
-    byte[] getRenderedPics();
+    BitMap getRenderedPics();
 
-    byte[] getRenderedSectors();
+    BitMap getRenderedSectors();
 
     RenderedSpriteList getRenderedSprites();
 

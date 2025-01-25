@@ -44,9 +44,9 @@ public class DynamicArray<T> extends Array<T> {
         }
     }
 
-    protected void fill(int from) {
-        for (int j = from; j < items.length; j++) {
-            if (createInstances) {
+    protected synchronized void fill(int from) {
+        if (createInstances) {
+            for (int j = from; j < items.length; j++) {
                 items[j] = newInstance();
             }
         }
@@ -66,7 +66,7 @@ public class DynamicArray<T> extends Array<T> {
     }
 
     @Override
-    public void clear() {
+    public synchronized void clear() {
         super.clear();
         if (createInstances) {
             fill(0);
@@ -86,18 +86,18 @@ public class DynamicArray<T> extends Array<T> {
     }
 
     @Override
-    public void set (int i, T value) {
+    public void set(int i, T value) {
         checkCapacity(i);
         items[i] = value;
     }
 
     @Override
-    public void insert (int i, T value) {
+    public void insert(int i, T value) {
         checkCapacity(i);
         super.insert(i, value);
     }
 
-    protected void checkCapacity(int i) {
+    protected synchronized void checkCapacity(int i) {
         if (size != items.length) {
             throw new RuntimeException("DynamicArray always should be filled to full size (by null or new objects)");
         }

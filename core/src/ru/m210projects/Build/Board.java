@@ -60,7 +60,8 @@ public class Board {
                 wallList.addLast(wal.buildNode(i));
             }
 
-            if (wallList.getSize() >= 3) {
+            if (wallList.getSize() >= 3
+                    || wallList.getSize() == sec.getWallnum()) { // #GDX 23.01.2025 Odd sectors in Lot7P with 2 walls only
                 sec.setWallList(wallList);
             } else {
                 Console.out.println(String.format("Sector %d has corrupt contour", s), OsdColor.RED);

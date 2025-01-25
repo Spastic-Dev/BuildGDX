@@ -33,7 +33,8 @@ public class Engine {
      *      ArtFiles load tiles protection (MAXTILES == 9472)
      * BloodGDX:
      *      DeliriumTilt effect in Software renderer fixed
-     *
+     * TekwarGDX:
+     *      Fix crash when disable noclip cheat and player not in a sector
      *
      * TODO:
      * сделать менеджер сохранений - много общего кода, lsReadLoadData не static lsinfo
@@ -141,6 +142,7 @@ public class Engine {
     public static short pushmove_sectnum;
     public static int USERTILES = 256;
     public static int MAXTILES = 9216 + USERTILES;
+    public static int INITIAL_TILES = 9216;
     public static int MAXSECTORS = MAXSECTORSV7;
     public static int MAXWALLS = MAXWALLSV7;
     public static int MAXSPRITES = MAXSPRITESV7;
