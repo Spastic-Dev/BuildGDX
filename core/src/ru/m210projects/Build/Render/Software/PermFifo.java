@@ -8,9 +8,12 @@
 
 package ru.m210projects.Build.Render.Software;
 
+import ru.m210projects.Build.filehandle.art.ArtEntry;
+
 public class PermFifo {
 	public int sx, sy, z;
-	public short a, picnum;
+	public ArtEntry picnum;
+	public short a;
 	public short dashade;
 	public short dapalnum, dastat, pagesleft;
 	public int cx1, cy1, cx2, cy2;

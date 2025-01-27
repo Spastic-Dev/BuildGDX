@@ -55,7 +55,15 @@ public class DynamicArtEntry extends ArtEntry {
      */
     public void invalidate() {
         if (listener != null) {
-            listener.onInvalidate(num);
+            listener.onInvalidate(this);
         }
+    }
+
+    public static class UserEntry extends DynamicArtEntry {
+
+        public UserEntry(TileListener listener, int num, byte[] data, int width, int height) {
+            super(listener, num, data, width, height, 0);
+        }
+
     }
 }

@@ -229,7 +229,11 @@ public abstract class AbstractRenderer implements Renderer {
         if (artEntry.getType() != AnimType.NONE) {
             int tilenum = artEntry.getNum();
             tilenum += animateoffs(tilenum, nInfo);
-            artEntry = getTile(tilenum);
+            if (artEntry instanceof DynamicArtEntry.UserEntry) {
+                artEntry = tileManager.getUserTile(tilenum);
+            } else {
+                artEntry = tileManager.getTile(tilenum);
+            }
         }
        return artEntry;
     }
@@ -288,6 +292,11 @@ public abstract class AbstractRenderer implements Renderer {
     @Override
     public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat) {
         this.rotatesprite(sx, sy, z, a, picnum, dashade, dapalnum, dastat, 0, 0, xdim - 1, ydim - 1);
+    }
+
+    @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat) {
+        this.rotatesprite(sx, sy, z, a, artEntry, dashade, dapalnum, dastat, 0, 0, xdim - 1, ydim - 1);
     }
 
     protected abstract void drawrooms();

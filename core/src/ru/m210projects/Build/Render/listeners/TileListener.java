@@ -16,20 +16,19 @@
 
 package ru.m210projects.Build.Render.listeners;
 
+import ru.m210projects.Build.filehandle.art.ArtEntry;
+
 /**
  * Uses by tile manager and OpenGL renderers
  */
 public interface TileListener {
 
-    TileListener DUMMY_LISTENER = new TileListener() {
-        @Override
-        public void onInvalidate(int tileNum) {
-        }
+    TileListener DUMMY_LISTENER = artEntry -> {
     };
 
     /**
      * Calls if byte array of tile is changed
-     * @param tileNum number of art entry tile
+     * @param artEntry number of art entry tile
      */
-    void onInvalidate(int tileNum);
+    void onInvalidate(ArtEntry artEntry);
 }

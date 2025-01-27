@@ -849,7 +849,7 @@ public class Polymost2D extends OrphoRenderer {
                         gl.glEnd();
                     }
 
-                    Color polyColor = parent.getshadefactor(shade, 0);
+                    Color polyColor = parent.getshadefactor(parent.getTile(tile), shade, 0);
                     if (transparent == Transparent.Bit1) {
                         polyColor.a = parent.TRANSLUSCENT1;
                     } else if (transparent == Transparent.Bit2) {
@@ -1000,7 +1000,11 @@ public class Polymost2D extends OrphoRenderer {
     @Override
     public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1,
                              int cy1, int cx2, int cy2) {
+        rotatesprite(sx, sy, z, a, parent.getTile(picnum), dashade, dapalnum, dastat, cx1, cy1, cx2, cy2);
+    }
 
+    @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry pic, int dashade, int dapalnum, int dastat, int cx1, int cy1, int cx2, int cy2) {
         if ((cx1 > cx2) || (cy1 > cy2)) {
             return;
         }
@@ -1008,37 +1012,32 @@ public class Polymost2D extends OrphoRenderer {
             return;
         }
 
-        ArtEntry pic = parent.getTile(picnum);
-
-        if (pic.getType() != AnimType.NONE) {
-            picnum += parent.animateoffs(picnum, 0);
-            pic = parent.getTile(picnum);
-        }
-
+        pic = parent.getAnimatedTile(pic, 0);
         if (!pic.hasSize()) {
             return;
         }
 
         if ((dastat & 128) == 0 || parent.beforedrawrooms != 0) {
-            dorotatesprite(sx, sy, z, a, picnum, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2, guniqhudid);
+            dorotatesprite(sx, sy, z, a, pic, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2, guniqhudid);
         }
     }
 
-    protected void dorotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat,
+    protected void dorotatesprite(int sx, int sy, int z, int a, ArtEntry pic, int dashade, int dapalnum, int dastat,
                                   int cx1, int cy1, int cx2, int cy2, int uniqid) {
+        if (!pic.exists()) {
+            return;
+        }
 
         int ourxyaspect = parent.xyaspect;
-        if (parent.getConfig().isUseModels() && parent.defs != null && parent.defs.mdInfo.getHudInfo(picnum, dastat) != null
-                && parent.defs.mdInfo.getHudInfo(picnum, dastat).angadd != 0) {
-            Tile2model entry = parent.defs != null ? parent.defs.mdInfo.getParams(picnum) : null;
+        if (parent.getConfig().isUseModels() && parent.defs != null && parent.defs.mdInfo.getHudInfo(pic, dastat) != null
+                && parent.defs.mdInfo.getHudInfo(pic, dastat).angadd != 0) {
+            Tile2model entry = parent.defs != null ? parent.defs.mdInfo.getParams(pic.getNum()) : null;
             if (entry != null && entry.model != null && entry.framenum >= 0) {
-                dorotatesprite3d(sx, sy, z, a, picnum, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2, uniqid);
+                dorotatesprite3d(sx, sy, z, a, pic, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2, uniqid);
                 return;
             }
         }
 
-        int ogpicnum = globalpicnum;
-        globalpicnum = picnum;
         int ogshade = parent.globalshade;
         parent.globalshade = dashade;
         int ogpal = parent.globalpal;
@@ -1078,8 +1077,6 @@ public class Polymost2D extends OrphoRenderer {
         }
 
         method |= 4; // Use OpenGL clamping - dorotatesprite never repeats
-
-        ArtEntry pic = parent.getTile(globalpicnum);
 
         int xsiz = pic.getWidth();
         int ysiz = pic.getHeight();
@@ -1175,7 +1172,7 @@ public class Polymost2D extends OrphoRenderer {
         gl.glTranslatef(-xoff, -yoff, 0);
         gl.glScalef(xsiz, ysiz, 0);
 
-        drawrotate(method, dastat);
+        drawrotate(pic, method, dastat);
 
         gl.glDisable(GL_CLIP_PLANE0);
         gl.glDisable(GL_CLIP_PLANE0 + 1);
@@ -1187,19 +1184,17 @@ public class Polymost2D extends OrphoRenderer {
         gl.glMatrixMode(GL_MODELVIEW);
         gl.glPopMatrix();
 
-        globalpicnum = ogpicnum;
         parent.globalshade = ogshade;
         parent.globalpal = ogpal & 0xFF;
     }
 
-    protected void drawrotate(int method, int dastat) {
+    protected void drawrotate(ArtEntry pic, int method, int dastat) {
 
         if (!parent.getPaletteManager().isValidPalette(parent.globalpal)) {
             parent.globalpal = 0;
         }
 
-        parent.setgotpic(globalpicnum);
-        ArtEntry pic = parent.getTile(globalpicnum);
+        parent.setgotpic(pic.getNum());
 
         int tsizx = pic.getWidth();
         int tsizy = pic.getHeight();
@@ -1307,7 +1302,7 @@ public class Polymost2D extends OrphoRenderer {
         textureCache.deactivateEffects(gl);
     }
 
-    private void dorotatesprite3d(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat,
+    private void dorotatesprite3d(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat,
                                   int cx1, int cy1, int cx2, int cy2, int uniqid) {
         int xoff = 0, yoff = 0, xsiz, ysiz;
         int ogshade, ogpal;
@@ -1321,7 +1316,7 @@ public class Polymost2D extends OrphoRenderer {
 
         Hudtyp hudInfo = null;
         if (parent.defs == null
-                || ((hudInfo = parent.defs.mdInfo.getHudInfo(picnum, dastat)) != null && (hudInfo.flags & 1) != 0)) {
+                || ((hudInfo = parent.defs.mdInfo.getHudInfo(artEntry, dastat)) != null && (hudInfo.flags & 1) != 0)) {
             return; // "HIDE" is specified in DEF
         }
 
@@ -1353,12 +1348,10 @@ public class Polymost2D extends OrphoRenderer {
             float fy = (sy) * (1.0f / 65536.0f);
 
             if ((dastat & 16) != 0) {
-                ArtEntry pic = parent.getTile(picnum);
-
-                xsiz = pic.getWidth();
-                ysiz = pic.getHeight();
-                xoff = pic.getOffsetX() + (xsiz >> 1);
-                yoff = pic.getOffsetY() + (ysiz >> 1);
+                xsiz = artEntry.getWidth();
+                ysiz = artEntry.getHeight();
+                xoff = artEntry.getOffsetX() + (xsiz >> 1);
+                yoff = artEntry.getOffsetY() + (ysiz >> 1);
 
                 d = z / (65536.0f * 16384.0f);
                 float cosang, sinang;
@@ -1399,7 +1392,7 @@ public class Polymost2D extends OrphoRenderer {
         hudsprite.setY((int) ((sin * z1 + cos * x1) * 1024.0f + parent.globalposy));
         hudsprite.setZ((int) (parent.globalposz + y1 * 16384.0f * 0.8f));
 
-        hudsprite.setPicnum((short) picnum);
+        hudsprite.setPicnum(artEntry.getNum());
         hudsprite.setShade((byte) dashade);
         hudsprite.setPal((short) dapalnum);
         hudsprite.setOwner((short) (uniqid + boardService.getSpriteCount()));
@@ -1450,7 +1443,7 @@ public class Polymost2D extends OrphoRenderer {
         }
 
         parent.globalorientation = hudsprite.getCstat();
-        parent.mdrenderer.mddraw(parent.modelManager.getModel(picnum, dapalnum), hudsprite, 0, 0);
+        parent.mdrenderer.mddraw(parent.modelManager.getModel(artEntry.getNum(), dapalnum), hudsprite, 0, 0);
 
         parent.viewingrange = oldviewingrange;
         parent.gxyaspect = ogxyaspect;

@@ -3866,6 +3866,11 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         ortho.rotatesprite(sx, sy, z, a, picnum, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2);
     }
 
+    @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat, int cx1, int cy1, int cx2, int cy2) {
+        ortho.rotatesprite(sx, sy, z, a, artEntry, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2);
+    }
+
     protected void qinterpolatedown16short(short[] bufptr, int offset, int num, long val, long add) { // ...maybe the
         // same person
         // who provided
@@ -4692,6 +4697,9 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     }
 
     public byte[] getTileBuffer(final ArtEntry pic) {
+        if (pic instanceof DynamicArtEntry) {
+            return pic.getBytes();
+        }
         return textureCache.getBytes(pic);
     }
 
@@ -4720,8 +4728,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     }
 
     @Override
-    public void onInvalidate(int tileNum) {
-        textureCache.set(tileNum, null);
+    public void onInvalidate(ArtEntry artEntry) {
+        textureCache.set(artEntry.getNum(), null);
     }
 
     @Override

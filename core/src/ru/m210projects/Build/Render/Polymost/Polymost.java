@@ -451,7 +451,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 }
             }
 
-            com.badlogic.gdx.graphics.Color c = getshadefactor(shade, method);
+            com.badlogic.gdx.graphics.Color c = getshadefactor(artEntry, shade, method);
             if (defs != null && tile.isHighTile() && defs.texInfo != null) {
                 if (tile.getPal() != pal) {
                     // apply tinting for replaced textures
@@ -481,7 +481,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
      *
      * Attension! In some game this method uses globalpicnum and globalshade in rgb-palette mode
      */
-    public com.badlogic.gdx.graphics.Color getshadefactor(int shade, int method) {
+    public com.badlogic.gdx.graphics.Color getshadefactor(ArtEntry entry, int shade, int method) {
         int numshades = paletteManager.getShadeCount();
         float fshade = min(max(shade * 1.04f, 0), numshades);
         float f = (numshades - fshade) / numshades;
@@ -667,11 +667,17 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     // clamping is for sprites, repeating is for walls
     //
 
-    public void invalidatetile(int tilenume, int pal, int how) {
-        int numpal, firstpal, np;
-        int hp;
+    public void invalidatetile(ArtEntry tile, int pal, int how) {
+        if (!tile.exists()) {
+            return;
+        }
 
-        PixelFormat fmt = textureCache.getFmt(tilenume);
+        int numpal, firstpal;
+        PixelFormat fmt = textureCache.getFmt(tile);
+        if (fmt == null) {
+            return;
+        }
+
         if (fmt == PixelFormat.Pal8) {
             numpal = 1;
             firstpal = 0;
@@ -685,13 +691,13 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             }
         }
 
-        for (hp = 0; hp < 8; hp += 4) {
+        for (int hp = 0; hp < 8; hp += 4) {
             if ((how & pow2long[hp]) == 0) {
                 continue;
             }
 
-            for (np = firstpal; np < firstpal + numpal; np++) {
-                textureCache.invalidate(tilenume, np, textureCache.clampingMode(hp));
+            for (int np = firstpal; np < firstpal + numpal; np++) {
+                textureCache.invalidate(tile, np, textureCache.clampingMode(hp));
             }
         }
     }
@@ -1374,7 +1380,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             }
         }
 
-        calc_and_apply_fog(global_cf_shade, sec.getVisibility(), global_cf_pal);
+        calc_and_apply_fog(art, global_cf_shade, sec.getVisibility(), global_cf_pal);
 
         pow2xsplit = 0;
         if (have_floor != 0) {
@@ -1434,7 +1440,8 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         sectnum = thesector[bunchfirst[bunch]];
         sec = boardService.getSector(sectnum);
 
-        calc_and_apply_fog(sec.getFloorshade(), sec.getVisibility(), sec.getFloorpal());
+        // FIXME getTile(globalpicnum) what picnum is using here???
+        calc_and_apply_fog(getTile(globalpicnum), sec.getFloorshade(), sec.getVisibility(), sec.getFloorpal());
 
         for (z = bunchfirst[bunch]; z >= 0; z = p2[z]) {
             // DRAW WALLS SECTION!
@@ -1615,7 +1622,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     }
 
                     int shade = wal.getShade();
-                    calc_and_apply_fog(shade, sec.getVisibility(), sec.getFloorpal());
+                    calc_and_apply_fog(getTile(globalpicnum), shade, sec.getVisibility(), sec.getFloorpal());
 
                     pow2xsplit = 1;
                     clipper.domost(x1, ocy1, x0, ocy0);
@@ -1664,7 +1671,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     } // yflip
 
                     int shade = drawalls_nwal.getShade();
-                    calc_and_apply_fog(shade, sec.getVisibility(), sec.getFloorpal());
+                    calc_and_apply_fog(getTile(globalpicnum), shade, sec.getVisibility(), sec.getFloorpal());
 
                     pow2xsplit = 1;
                     clipper.domost(x0, ofy0, x1, ofy1);
@@ -1718,7 +1725,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     }
 
                     int shade = wal.getShade();
-                    calc_and_apply_fog(shade, sec.getVisibility(), sec.getFloorpal());
+                    calc_and_apply_fog(getTile(globalpicnum), shade, sec.getVisibility(), sec.getFloorpal());
                     pow2xsplit = 1;
                     clipper.domost(x0, cy0, x1, cy1);
                 } while (false);
@@ -2389,7 +2396,8 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
 
         skyclamphack = 0;
-        calc_and_apply_fog(shade, sec.getVisibility(), pal);
+        // FIXME globalpicnum should be checked
+        calc_and_apply_fog(getTile(globalpicnum), shade, sec.getVisibility(), pal);
     }
 
     @Override
@@ -2722,7 +2730,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
 
         int shade = wal.getShade();
-        calc_and_apply_fog(shade, sec.getVisibility(), sec.getFloorpal());
+        calc_and_apply_fog(getTile(globalpicnum), shade, sec.getVisibility(), sec.getFloorpal());
 
         drawmaskwall_csy[0] = (drawmaskwall_cz[0] - globalposz) * ryp0 + ghoriz;
         drawmaskwall_csy[1] = (drawmaskwall_cz[1] - globalposz) * ryp0 + ghoriz;
@@ -2917,7 +2925,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             if (config.isUseModels()) {
                 GLModel md = modelManager.getModel(globalpicnum, globalpal);
                 if (md != null) {
-                    calc_and_apply_fog(shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
+                    calc_and_apply_fog(getTile(globalpicnum), shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
 
                     if (boardService.isValidSprite(tspr.getOwner())) {
                         if (mdrenderer.mddraw(md, tspr, xoff, yoff) != 0) {
@@ -2938,7 +2946,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 if (dist < 48000L * 48000L) {
                     GLVoxel vox = (GLVoxel) modelManager.getVoxel(globalpicnum);
                     if (vox != null) {
-                        calc_and_apply_fog(shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
+                        calc_and_apply_fog(getTile(globalpicnum), shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
 
                         if ((tspr.getCstat() & 48) != 48) {
                             if (mdrenderer.voxdraw(vox, tspr) != 0) {
@@ -2958,7 +2966,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
 
         renderingType = RenderingType.Sprite.setIndex(snum);
-        calc_and_apply_fog(shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
+        calc_and_apply_fog(getTile(globalpicnum), shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
 
 //		if (sprext != null) {
 //			if ((sprext.flags & SPREXT_AWAY1) != 0) {
@@ -3454,7 +3462,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
     }
 
-    protected void calc_and_apply_fog(int shade, int vis, int pal) {
+    protected void calc_and_apply_fog(ArtEntry entry, int shade, int vis, int pal) {
         globalfog.shade = shade;
         // globalfog.combvis = globalvisibility * ((vis + 16) & 0xFF);
 
@@ -4040,6 +4048,14 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat, int cx1, int cy1, int cx2, int cy2) {
+        checkDrawRoomsComplete();
+        globalfog.disable();
+        ortho.rotatesprite(sx, sy, z, a, artEntry, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2);
+        globalfog.enable();
+    }
+
+    @Override
     public void drawmapview(int dax, int day, int zoome, int ang) {
         checkDrawRoomsComplete();
         globalfog.disable();
@@ -4175,7 +4191,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             textureCache.invalidatepalookup(palnum);
         } else {
             for (int j = tileManager.getLastTile(); j >= 0; j--) {
-                invalidatetile(j, palnum, -1);
+                invalidatetile(getTile(j), palnum, -1);
             }
         }
     }
@@ -4209,8 +4225,8 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     @Override
-    public void onInvalidate(int tileNum) {
-        invalidatetile(tileNum, -1, -1);
+    public void onInvalidate(ArtEntry artEntry) {
+        invalidatetile(artEntry, -1, -1);
     }
 
     @Override

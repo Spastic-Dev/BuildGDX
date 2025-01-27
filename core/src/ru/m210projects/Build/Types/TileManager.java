@@ -29,15 +29,14 @@ import ru.m210projects.Build.filehandle.art.ArtEntry;
 import ru.m210projects.Build.filehandle.art.ArtFile;
 import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 
-import java.util.stream.IntStream;
-
-import static ru.m210projects.Build.Engine.INITIAL_TILES;
+import static ru.m210projects.Build.Engine.*;
 import static ru.m210projects.Build.filehandle.art.ArtFile.DUMMY_ART_FILE;
 
 public class TileManager {
 
     protected String tilesPath = "tiles%03d.art";
     protected DynamicArray<ArtEntry> tiles = new DynamicArray<>(INITIAL_TILES, ArtEntry.class, false);
+    protected DynamicArray<DynamicArtEntry.UserEntry> userTiles = new DynamicArray<>(0, DynamicArtEntry.UserEntry.class, false);
     protected TileListener tileListener = TileListener.DUMMY_LISTENER;
 
     /**
@@ -51,6 +50,13 @@ public class TileManager {
             if (entry instanceof DynamicArtEntry) {
                 // realloc with new listener
                 allocatepermanenttile(entry);
+            }
+        }
+
+        for (DynamicArtEntry.UserEntry entry : userTiles) {
+            if (entry != null && entry.hasSize()) {
+                // realloc with new listener
+                allocateusertile(entry.getNum(), entry.getWidth(), entry.getHeight());
             }
         }
     }
@@ -133,6 +139,31 @@ public class TileManager {
         }
 
         return tiles.get(tilenum);
+    }
+
+    @NotNull
+    public DynamicArtEntry allocateusertile(int tilenume, int xsiz, int ysiz) {
+        if (tilenume < 0) {
+            throw new RuntimeException("Wrong allocate of usertile: " + tilenume);
+        }
+
+        if ((xsiz < 0) || (ysiz < 0)) {
+            return DUMMY_ART_FILE;
+        }
+
+        int dasiz = xsiz * ysiz;
+        byte[] data = new byte[dasiz];
+        DynamicArtEntry.UserEntry entry = new DynamicArtEntry.UserEntry(tileListener, tilenume, data, xsiz, ysiz);
+        userTiles.set(tilenume, entry);
+        return entry;
+    }
+
+    @NotNull
+    public DynamicArtEntry getUserTile(int tilenum) {
+        if (tilenum < 0 || tilenum >= userTiles.size || userTiles.get(tilenum) == null) {
+            return DUMMY_ART_FILE;
+        }
+        return userTiles.get(tilenum);
     }
 
     public int getLastTile() {

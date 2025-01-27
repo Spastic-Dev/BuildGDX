@@ -112,6 +112,16 @@ public class DummyRenderer implements Renderer {
     }
 
     @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat, int cx1, int cy1, int cx2, int cy2) {
+
+    }
+
+    @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat) {
+
+    }
+
+    @Override
     public Mirror preparemirror(int dax, int day, int daz, float daang, float dahoriz, int dawall, int dasector) {
         return null;
     }

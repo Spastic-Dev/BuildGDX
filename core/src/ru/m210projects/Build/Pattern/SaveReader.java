@@ -40,11 +40,11 @@ public abstract class SaveReader {
     protected abstract SaveHeader getNewHeader(String saveName);
 
     protected void updateScreenshot(SaveHeader header) {
-        ArtEntry pic = engine.getTile(SaveManager.Screenshot);
-        if (!(pic instanceof DynamicArtEntry) || !pic.exists() || pic.getWidth() != header.picWidth || pic.getHeight() != header.picHeight) {
-            pic = engine.allocatepermanenttile(SaveManager.Screenshot, header.picWidth, header.picHeight);
+        DynamicArtEntry pic = engine.getTileManager().getUserTile(SaveManager.Screenshot);
+        if (!pic.exists() || pic.getWidth() != header.picWidth || pic.getHeight() != header.picHeight) {
+            pic = engine.getTileManager().allocateusertile(0, header.picWidth, header.picHeight);
         }
-        ((DynamicArtEntry) pic).copyData(header.picData);
+        pic.copyData(header.picData);
     }
 
     public SaveHeader loadHeader(Entry file) {

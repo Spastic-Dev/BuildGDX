@@ -977,6 +977,13 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat, int cx1, int cy1, int cx2, int cy2) {
+        renderingType = RenderingType.Tile.setIndex(artEntry.getNum());
+        set2dview();
+        orphoRen.rotatesprite(sx, sy, z, a, artEntry, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2);
+    }
+
+    @Override
     public void drawmapview(int dax, int day, int zoome, int ang) {
         set2dview();
 
@@ -1169,12 +1176,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
 
         textureCache.precache(getTexFormat(), getTile(dapicnum), dapalnum, datype);
-
-        if (datype == 0) {
-            return;
+        if (ifSprite) {
+            modelManager.preload(dapicnum, dapalnum, true);
         }
-
-        modelManager.preload(dapicnum, dapalnum, true);
     }
 
     public void gltexapplyprops() {
@@ -1185,11 +1189,11 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         modelManager.setTextureFilter(filter);
     }
 
-    public void invalidatetile(int tilenume, int pal, int how) { // jfBuild
+    public void invalidatetile(ArtEntry tile, int pal, int how) { // jfBuild
         int numpal, firstpal, np;
         int hp;
 
-        PixelFormat fmt = textureCache.getFmt(tilenume);
+        PixelFormat fmt = textureCache.getFmt(tile);
         if (fmt == null) {
             return;
         }
@@ -1213,7 +1217,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             }
 
             for (np = firstpal; np < firstpal + numpal; np++) {
-                textureCache.invalidate(tilenume, np, textureCache.clampingMode(hp));
+                textureCache.invalidate(tile, np, textureCache.clampingMode(hp));
             }
         }
     }
@@ -1531,8 +1535,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     @Override
-    public void onInvalidate(int tileNum) {
-        invalidatetile(tileNum, -1, -1);
+    public void onInvalidate(ArtEntry artEntry) {
+        invalidatetile(artEntry, -1, -1);
     }
 
     // Debug 2.5D renderer

@@ -23,18 +23,13 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 
-import static ru.m210projects.Build.Engine.MAXTILES;
 import static ru.m210projects.Build.filehandle.fs.Directory.DUMMY_ENTRY;
 
 public class SaveManager {
 
     private final List<SaveInfo> saveInfoList = new ArrayList<>();
     private final HashMap<String, SaveInfo> SavHash = new HashMap<>();
-    public static final int Screenshot = MAXTILES - 1;
-
-    public SaveManager() {
-
-    }
+    public static final int Screenshot = 0;
 
     public static class SaveInfo implements Comparable<SaveInfo> {
         public String name;

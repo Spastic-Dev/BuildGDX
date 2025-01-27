@@ -363,12 +363,17 @@ public class GDXOrtho extends OrphoRenderer {
     }
 
     @Override
-    public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1,
+    public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1, int cy1, int cx2, int cy2) {
+        rotatesprite(sx, sy, z, a, parent.getTile(picnum), dashade, dapalnum, dastat, cx1, cy1, cx2, cy2);
+    }
+
+    @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry pic, int dashade, int dapalnum, int dastat, int cx1,
                              int cy1, int cx2, int cy2) {
-        ArtEntry pic = parent.getTile(picnum);
         if (!pic.exists()) {
             return;
         }
+
         if ((cx1 > cx2) || (cy1 > cy2)) {
             return;
         }
@@ -376,21 +381,17 @@ public class GDXOrtho extends OrphoRenderer {
             return;
         }
 
-        if (parent.getConfig().isUseModels() && parent.defs != null && parent.defs.mdInfo.getHudInfo(picnum, dastat) != null
-                && parent.defs.mdInfo.getHudInfo(picnum, dastat).angadd != 0) {
-            Tile2model entry = parent.defs != null ? parent.defs.mdInfo.getParams(picnum) : null;
+        if (parent.getConfig().isUseModels() && parent.defs != null && parent.defs.mdInfo.getHudInfo(pic, dastat) != null
+                && parent.defs.mdInfo.getHudInfo(pic, dastat).angadd != 0) {
+            Tile2model entry = parent.defs != null ? parent.defs.mdInfo.getParams(pic.getNum()) : null;
             if (entry != null && entry.model != null && entry.framenum >= 0) {
-                if (dorotatesprite3d(sx, sy, z, a, picnum, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2)) {
+                if (dorotatesprite3d(sx, sy, z, a, pic, dashade, dapalnum, dastat, cx1, cy1, cx2, cy2)) {
                     return;
                 }
             }
         }
 
-        if (pic.getType() != AnimType.NONE) {
-            picnum += parent.animateoffs(picnum, 0);
-        }
-
-        pic = parent.getTile(picnum);
+        pic = parent.getAnimatedTile(pic, 0);
         if (!pic.hasSize()) {
             return;
         }
@@ -428,7 +429,7 @@ public class GDXOrtho extends OrphoRenderer {
             dapalnum = 0;
         }
 
-        parent.setgotpic(picnum);
+        parent.setgotpic(pic.getNum());
         GLTile pth = parent.textureCache.get(parent.getTexFormat(), pic, dapalnum, 0, method);
         if (pth == null) {
             return;
@@ -503,12 +504,12 @@ public class GDXOrtho extends OrphoRenderer {
         return Shader.RGBWorldShader;
     }
 
-    public boolean dorotatesprite3d(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1,
+    public boolean dorotatesprite3d(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat, int cx1,
                                     int cy1, int cx2, int cy2) {
 
         Hudtyp hudInfo;
         if (parent.defs == null
-                || ((hudInfo = parent.defs.mdInfo.getHudInfo(picnum, dastat)) != null && (hudInfo.flags & 1) != 0)) {
+                || ((hudInfo = parent.defs.mdInfo.getHudInfo(artEntry, dastat)) != null && (hudInfo.flags & 1) != 0)) {
             return true; // "HIDE" is specified in DEF
         }
 
@@ -529,7 +530,7 @@ public class GDXOrtho extends OrphoRenderer {
             float fy = sy * (1.0f / 65536.0f);
 
             if ((dastat & 16) != 0) {
-                ArtEntry pic = parent.getTile(picnum);
+                ArtEntry pic = artEntry;
 
                 int xsiz = pic.getWidth();
                 int ysiz = pic.getHeight();
@@ -577,7 +578,7 @@ public class GDXOrtho extends OrphoRenderer {
         hudsprite.setY((int) ((gsinang * z1 + gcosang * x1) * 800.0f + parent.globalposy));
         hudsprite.setZ((int) (parent.globalposz + y1 * 16384.0f * 0.8f));
 
-        hudsprite.setPicnum((short) picnum);
+        hudsprite.setPicnum(artEntry.getNum());
         hudsprite.setShade((byte) dashade);
         hudsprite.setPal((short) dapalnum);
         hudsprite.setOwner(boardService.getSpriteCount());
@@ -609,7 +610,7 @@ public class GDXOrtho extends OrphoRenderer {
         cam.combined.set(cam.projection);
         Matrix4.mul(cam.combined.val, cam.view.val);
 
-        return parent.mdR.mddraw(parent.modelManager.getModel(picnum, dapalnum), hudsprite);
+        return parent.mdR.mddraw(parent.modelManager.getModel(artEntry.getNum(), dapalnum), hudsprite);
     }
 
     public void draw(GLTile tex, int sx, int sy, int sizx, int sizy, int xoffset, int yoffset, int angle, int z,
@@ -948,20 +949,7 @@ public class GDXOrtho extends OrphoRenderer {
                     continue;
                 }
                 parent.globalpal = sec.getFloorpal();
-
-                int globalpicnum = sec.getFloorpicnum();
-                parent.setgotpic(globalpicnum);
-                ArtEntry pic = parent.getTile(globalpicnum);
-
-                if (!pic.hasSize()) {
-                    continue;
-                }
-
-                if (pic.getType() != AnimType.NONE) {
-                    globalpicnum += parent.animateoffs(globalpicnum, s);
-                    pic = parent.getTile(globalpicnum);
-                }
-
+                parent.setgotpic(sec.getFloorpicnum());
                 parent.globalshade = max(min(sec.getFloorshade(), parent.getPaletteManager().getShadeCount() - 1), 0);
 
                 GLSurface flor = parent.world.getFloor(s);

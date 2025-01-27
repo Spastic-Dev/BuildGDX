@@ -24,6 +24,7 @@ import ru.m210projects.Build.Render.ModelHandle.VoxelInfo;
 import ru.m210projects.Build.Render.Types.Hudtyp;
 import ru.m210projects.Build.Render.Types.Tile2model;
 import ru.m210projects.Build.Types.collections.DynamicArray;
+import ru.m210projects.Build.filehandle.art.ArtEntry;
 
 import static ru.m210projects.Build.Engine.*;
 
@@ -67,11 +68,11 @@ public class ModelsInfo {
         return hudInfo1;
     }
 
-    public Hudtyp getHudInfo(int tile, int flags) {
+    public Hudtyp getHudInfo(ArtEntry entry, int flags) {
         if (((flags >> 2) & 1) != 0) {
-            return hudInfo2.get(tile);
+            return hudInfo2.get(entry.getNum());
         }
-        return hudInfo1.get(tile);
+        return hudInfo1.get(entry.getNum());
     }
 
     public Spritesmooth getSmoothParams(int i) {
@@ -110,8 +111,8 @@ public class ModelsInfo {
     }
 
     @Nullable
-    public Tile2model getParams(int picnum) {
-        return cache.get(picnum);
+    public Tile2model getParams(int pic) {
+        return cache.get(pic);
     }
 
     protected Tile2model getCache(int picnum, int pal) {

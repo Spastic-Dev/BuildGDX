@@ -32,8 +32,8 @@ import ru.m210projects.Build.Types.font.Font;
 import ru.m210projects.Build.Types.font.TileFontData;
 import ru.m210projects.Build.filehandle.Entry;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
+import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 import ru.m210projects.Build.osd.Console;
-import ru.m210projects.Build.osd.OsdColor;
 
 import java.nio.ByteBuffer;
 import java.util.HashMap;
@@ -47,7 +47,8 @@ import static ru.m210projects.Build.Render.Types.GL10.*;
 public class TextureManager {
 
     protected final Engine engine;
-    protected final GLTileArray cache;
+    protected final GLTileArray tileCache;
+    protected final GLTileArray userTilesCache;
     protected final ExpandTexture expand;
     protected final Map<Font, GLTile> fontAtlas;
     protected TextureHDInfo info;
@@ -59,7 +60,8 @@ public class TextureManager {
 
     public TextureManager(Engine engine, ExpandTexture opt) {
         this.engine = engine;
-        this.cache = new GLTileArray(INITIAL_TILES);
+        this.tileCache = new GLTileArray(INITIAL_TILES);
+        this.userTilesCache = new GLTileArray(USERTILES);
         this.glPalookups = new GLTile[MAXPALOOKUPS];
         this.expand = opt;
         this.fontAtlas = new HashMap<>();
@@ -126,8 +128,9 @@ public class TextureManager {
     public GLTile get(PixelFormat fmt, ArtEntry artEntry, int dapalnum, int skybox, int method) {
         boolean clamping = clampingMode(method);
         boolean alpha = alphaMode(method);
+        int picnum = artEntry.getNum();
 
-        Hicreplctyp si = (engine.getConfig().isUseHighTiles() && info != null) ? info.findTexture(artEntry.getNum(), dapalnum, skybox)
+        Hicreplctyp si = (engine.getConfig().isUseHighTiles() && info != null) ? info.findTexture(picnum, dapalnum, skybox)
                 : null;
 
         if (si == null) {
@@ -136,11 +139,12 @@ public class TextureManager {
             }
         }
 
-        GLTile tile = cache.get(artEntry.getNum(), dapalnum, clamping, skybox);
+        final GLTileArray cache = this.getCache(artEntry);
+        GLTile tile = cache.get(picnum, dapalnum, clamping, skybox);
         if (si != null && tile != null && tile.hicr == null && si.skybox == null) { // GDX 29.05.2020 skybox check added
             // (if you're switching between 8bit and hrp textures, old loaded texture should
             // be disposed. Addon HRP support)
-            cache.dispose(artEntry.getNum()); // old 8-bit texture
+            cache.dispose(picnum); // old 8-bit texture
             tile = null;
         }
 
@@ -155,8 +159,8 @@ public class TextureManager {
 //			if (tile != null)
 //				cache.dispose(dapicnum); // old texture
 
-            if (si != null && dapalnum != 0 && info.findTexture(artEntry.getNum(), 0, skybox) == si
-                    && (tile = cache.get(artEntry.getNum(), 0, clamping, skybox)) != null) {
+            if (si != null && dapalnum != 0 && info.findTexture(picnum, 0, skybox) == si
+                    && (tile = cache.get(picnum, 0, clamping, skybox)) != null) {
                 return tile;
             }
 
@@ -175,8 +179,9 @@ public class TextureManager {
         return tile;
     }
 
-    public PixelFormat getFmt(int dapicnum) {
-        GLTile tile = cache.get(dapicnum);
+    public PixelFormat getFmt(ArtEntry entry) {
+        GLTileArray cache = this.getCache(entry);
+        GLTile tile = cache.get(entry.getNum());
         if (tile != null) {
             return tile.getPixelFormat();
         }
@@ -213,7 +218,7 @@ public class TextureManager {
         // System.err.println("loadPic " + dapicnum + " " + dapalnum + " clamping: " +
         // clamping);
         if (hicr != null) {
-            Entry entry = checkResource(hicr, artEntry.getNum(), skybox);
+            Entry entry = checkResource(hicr, artEntry, skybox);
             if (entry != null && entry.exists()) {
                 try {
                     byte[] data = entry.getBytes();
@@ -234,7 +239,7 @@ public class TextureManager {
     }
 
     @Nullable
-    protected Entry checkResource(Hicreplctyp hicr, int dapic, int facen) {
+    protected Entry checkResource(Hicreplctyp hicr, ArtEntry artEntry, int facen) {
         if (hicr == null) {
             return null;
         }
@@ -251,7 +256,7 @@ public class TextureManager {
         }
 
         if (fn == null || !fn.exists()) {
-            Console.out.println("Hightile[" + dapic + "]: File \"" + fn + "\" not found");
+            Console.out.println("Hightile[" + artEntry.getNum() + "]: File \"" + fn + "\" not found");
             if (facen > 0) {
                 hicr.skybox.ignore = 1;
             } else {
@@ -334,17 +339,26 @@ public class TextureManager {
         }
         data.dispose();
 
+        GLTileArray cache = this.getCache(artEntry);
         cache.add(tile, artEntry.getNum());
         return tile;
     }
 
-    public void setFilter(TexFilter textureFilter) {
-        this.textureFilter = textureFilter;
-        cache.setFilter(textureFilter);
+    private GLTileArray getCache(ArtEntry entry) {
+        if (entry instanceof DynamicArtEntry.UserEntry) {
+            return userTilesCache;
+        }
+        return tileCache;
     }
 
-    public void invalidate(int dapicnum, int dapalnum, boolean clamped) {
-        GLTile tile = cache.get(dapicnum, dapalnum, clamped, 0);
+    public void setFilter(TexFilter textureFilter) {
+        this.textureFilter = textureFilter;
+        tileCache.setFilter(textureFilter);
+        userTilesCache.setFilter(textureFilter);
+    }
+
+    public void invalidate(ArtEntry entry, int dapalnum, boolean clamped) {
+        GLTile tile = this.getCache(entry).get(entry.getNum(), dapalnum, clamped, 0);
         if (tile == null) {
             return;
         }
@@ -355,7 +369,8 @@ public class TextureManager {
     }
 
     public void invalidateall() {
-        cache.invalidateall();
+        tileCache.invalidateall();
+        userTilesCache.invalidateall();
     }
 
     public boolean clampingMode(int dameth) {
@@ -369,7 +384,8 @@ public class TextureManager {
     public void uninit() {
 //        Console.out.println("TextureCache uninited!", OsdColor.RED);
 
-        cache.dispose();
+        tileCache.dispose();
+        userTilesCache.dispose();
         // GLAtlas dispose
         for (GLTile tile : fontAtlas.values()) {
             tile.delete();

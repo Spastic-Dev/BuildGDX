@@ -85,6 +85,11 @@ public interface Renderer {
 
     void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat);
 
+    void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat, int cx1,
+                      int cy1, int cx2, int cy2);
+
+    void rotatesprite(int sx, int sy, int z, int a, ArtEntry artEntry, int dashade, int dapalnum, int dastat);
+
     Mirror preparemirror(int dax, int day, int daz, float daang, float dahoriz, int dawall, int dasector);
 
     void completemirror();

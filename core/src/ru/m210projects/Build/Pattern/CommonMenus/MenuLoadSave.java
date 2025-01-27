@@ -38,7 +38,7 @@ public abstract class MenuLoadSave extends BuildMenu {
         MenuProc updateCallback = (handler, pItem) -> {
             MenuSlotList pSlot = (MenuSlotList) pItem;
             if (loadData(pSlot.getFileEntry())) {
-                picnum.nTile = SaveManager.Screenshot;
+                picnum.nTile = app.pEngine.getTileManager().getUserTile(SaveManager.Screenshot);
             } else {
                 picnum.nTile = picnum.defTile;
             }

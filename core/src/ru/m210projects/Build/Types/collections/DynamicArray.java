@@ -123,7 +123,7 @@ public class DynamicArray<T> extends Array<T> {
 
         if (i >= items.length) {
             int from = i - items.length;
-            ensureCapacity((int) (i * 1.75f));
+            ensureCapacity(Math.max(16, (int) (i * 1.75f)));
             fill(from);
         }
     }

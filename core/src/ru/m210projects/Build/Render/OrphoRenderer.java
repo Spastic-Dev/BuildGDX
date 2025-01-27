@@ -58,6 +58,9 @@ public abstract class OrphoRenderer {
     public abstract void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat,
                                       int cx1, int cy1, int cx2, int cy2);
 
+    public abstract void rotatesprite(int sx, int sy, int z, int a, ArtEntry pic, int dashade, int dapalnum, int dastat,
+                                      int cx1, int cy1, int cx2, int cy2);
+
     public abstract void nextpage();
 
     public abstract void drawmapview(int dax, int day, int zoome, int ang);

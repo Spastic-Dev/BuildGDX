@@ -1098,10 +1098,16 @@ public class SoftwareOrpho extends OrphoRenderer {
     }
 
     @Override
-    public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1,
+    public void rotatesprite(int sx, int sy, int z, int a, int picnum, int dashade, int dapalnum, int dastat, int cx1, int cy1, int cx2, int cy2) {
+        rotatesprite(sx, sy, z, a, parent.getTile(picnum), dashade, dapalnum, dastat, cx1, cy1, cx2, cy2);
+    }
+
+    @Override
+    public void rotatesprite(int sx, int sy, int z, int a, ArtEntry pic, int dashade, int dapalnum, int dastat, int cx1,
                              int cy1, int cx2, int cy2) {
-        int i;
-        PermFifo per, per2;
+        if (!pic.exists()) {
+            return;
+        }
 
         if ((cx1 > cx2) || (cy1 > cy2)) {
             return;
@@ -1110,7 +1116,7 @@ public class SoftwareOrpho extends OrphoRenderer {
             return;
         }
 
-        ArtEntry pic = parent.getAnimatedTile(parent.getTile(picnum), 0);
+        pic = parent.getAnimatedTile(pic, 0);
         if (!pic.hasSize()) {
             return;
         }
@@ -1133,7 +1139,7 @@ public class SoftwareOrpho extends OrphoRenderer {
         }
 
         if (numpages >= 2) {
-            per = parent.permfifo[parent.permhead];
+            PermFifo per = parent.permfifo[parent.permhead];
             if (per == null) {
                 per = new PermFifo();
             }
@@ -1141,7 +1147,7 @@ public class SoftwareOrpho extends OrphoRenderer {
             per.sy = sy;
             per.z = z;
             per.a = (short) a;
-            per.picnum = (short) pic.getNum();
+            per.picnum = pic;
             per.dashade = (short) dashade;
             per.dapalnum = (short) dapalnum;
             per.dastat = (short) dastat;
@@ -1155,8 +1161,8 @@ public class SoftwareOrpho extends OrphoRenderer {
             // Would be better to optimize out true bounding boxes
             if ((dastat & 64) != 0) // If non-masking write, checking for overlapping cases
             {
-                for (i = parent.permtail; i != parent.permhead; i = ((i + 1) & (MAXPERMS - 1))) {
-                    per2 = parent.permfifo[i];
+                for (int i = parent.permtail; i != parent.permhead; i = ((i + 1) & (MAXPERMS - 1))) {
+                    PermFifo per2 = parent.permfifo[i];
                     if (per2 == null) {
                         per2 = new PermFifo();
                     }
@@ -1175,7 +1181,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                     if (per2.a != per.a) {
                         continue;
                     }
-                    ArtEntry pic2 = parent.getTile(per2.picnum);
+                    ArtEntry pic2 = per2.picnum;
 
                     if (pic2.getWidth() > pic.getWidth()) {
                         continue;
@@ -1198,8 +1204,8 @@ public class SoftwareOrpho extends OrphoRenderer {
                     per2.pagesleft = 0;
                 }
                 if ((per.z == 65536) && (per.a == 0)) {
-                    for (i = parent.permtail; i != parent.permhead; i = ((i + 1) & (MAXPERMS - 1))) {
-                        per2 = parent.permfifo[i];
+                    for (int i = parent.permtail; i != parent.permhead; i = ((i + 1) & (MAXPERMS - 1))) {
+                        PermFifo per2 = parent.permfifo[i];
                         if (per2 == null) {
                             per2 = new PermFifo();
                         }
@@ -1230,7 +1236,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                         if ((per2.sy >> 16) < (per.sy >> 16)) {
                             continue;
                         }
-                        ArtEntry pic2 = parent.getTile(per2.picnum);
+                        ArtEntry pic2 = per2.picnum;
 
                         if ((per2.sx >> 16) + pic2.getWidth() > (per.sx >> 16) + pic.getWidth()) {
                             continue;

@@ -18,22 +18,23 @@ package ru.m210projects.Build.Pattern.MenuItems;
 
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Pattern.MenuItems.MenuHandler.MenuOpt;
+import ru.m210projects.Build.filehandle.art.ArtEntry;
 
 public class MenuPicnum extends MenuItem
 {
-	public int nTile;
-	public final int defTile;
+	public ArtEntry nTile;
+	public final ArtEntry defTile;
 	public int nScale;
 	protected Engine draw;
 	
-	public MenuPicnum(Engine draw, int x, int y, int nTile, int defTile, int nScale) 
+	public MenuPicnum(Engine draw, int x, int y, int nTile, int defTile, int nScale)
 	{
 		super(null, null);
 		this.flags = 1;
 		this.x = x;
 		this.y = y;
-		this.nTile = nTile;
-		this.defTile = defTile;
+		this.nTile = draw.getTile(nTile);
+		this.defTile = draw.getTile(defTile);
 		this.nScale = nScale;
 		
 		this.draw = draw;
