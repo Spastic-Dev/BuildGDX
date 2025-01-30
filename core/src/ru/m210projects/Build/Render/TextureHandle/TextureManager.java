@@ -520,14 +520,64 @@ public class TextureManager {
         }
     }
 
+    private static byte[] createInterpolatedLookupData(byte[] data)
+    {
+        final int colorsCount = 256;
+        final int shadesCount = 64;
+
+        byte[] lookupData = new byte[data.length * 3];
+
+        for (int i = 0; i < data.length; i++) {
+            int index = i * 3;
+            lookupData[index] = data[i];
+            lookupData[index + 1] = data[i];
+            lookupData[index + 2] = 0;
+        }
+
+        for (int c = 0; c < colorsCount; c++) {
+            int currentShade = shadesCount - 1, nextShade = shadesCount - 1;
+            byte currentColor = data[c + (shadesCount - 1) * colorsCount];
+            byte nextColor = currentColor;
+
+            while (nextShade >= 0) {
+                currentColor = nextColor;
+                currentShade = nextShade;
+
+                // search next color in shades palette
+                for (; nextShade >= 0; nextShade--) {
+                    nextColor = data[c + nextShade * colorsCount];
+                    if (nextColor != currentColor) {
+                        break;
+                    }
+                }
+
+                if (nextShade < 0)
+                    break;
+
+                // fill by interpolated values place between two colors
+                for (int i = currentShade; i >= 0 && i >= nextShade; i--) {
+                    float weight = (nextColor == currentColor) ? 1.0f :
+                            (float)(currentShade - i) * 255.0f / (float)(currentShade - nextShade);
+
+                    int index = (c + i * colorsCount) * 3;
+                    lookupData[index] = currentColor;
+                    lookupData[index + 1] = nextColor;
+                    lookupData[index + 2] = (byte)weight;
+                }
+            }
+        }
+
+        return lookupData;
+    }
+
     private static class LookupData extends ShaderData {
         public LookupData(byte[] data) {
-            super(data, 256, 64, 1);
+            super(createInterpolatedLookupData(data), 256, 64, 3);
         }
 
         @Override
         public int getGLFormat() {
-            return GL_LUMINANCE;
+            return GL_RGB;
         }
     }
 }

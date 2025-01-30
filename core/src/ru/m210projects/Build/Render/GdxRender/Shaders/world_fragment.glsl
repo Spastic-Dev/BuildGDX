@@ -71,16 +71,39 @@ vec4 textureSample(vec2 uv) {
         // bilinear blending between closest shade colors
         float blendWeight = fract(lookup * LOOKUP_SIZE);
 
-        float lookupA = floor(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
-        float lookupB = ceil(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
+        vec4 colour1, colour2;
 
-        float indexA = min(texture2D(u_palookup, vec2(fi, lookupA)).r, INDEX_MAX);
-        float indexB = min(texture2D(u_palookup, vec2(fi, lookupB)).r, INDEX_MAX);
+        {
+            float lookup1 = floor(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
 
-        vec4 colourA = vec4(texture2D(u_palette, vec2(indexA, 0.0)).rgb, 1.0);
-        vec4 colourB = vec4(texture2D(u_palette, vec2(indexB, 0.0)).rgb, 1.0);
+            vec4 indexABWeight1 = texture2D(u_palookup, vec2(fi, lookup1));
 
-        return mix(colourA, colourB, blendWeight);
+            float indexA1 = min(indexABWeight1.r, INDEX_MAX);
+            float indexB1 = min(indexABWeight1.g, INDEX_MAX);
+            float blendWeight1 = indexABWeight1.b;
+
+            vec4 colourA1 = vec4(texture2D(u_palette, vec2(indexA1, 0.0)).rgb, 1.0);
+            vec4 colourB1 = vec4(texture2D(u_palette, vec2(indexB1, 0.0)).rgb, 1.0);
+
+            colour1 = mix(colourA1, colourB1, blendWeight1);
+        }
+
+        {
+            float lookup2 = ceil(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
+
+            vec4 indexABWeight2 = texture2D(u_palookup, vec2(fi, lookup2));
+
+            float indexA2 = min(indexABWeight2.r, INDEX_MAX);
+            float indexB2 = min(indexABWeight2.g, INDEX_MAX);
+            float blendWeight2 = indexABWeight2.b;
+
+            vec4 colourA2 = vec4(texture2D(u_palette, vec2(indexA2, 0.0)).rgb, 1.0);
+            vec4 colourB2 = vec4(texture2D(u_palette, vec2(indexB2, 0.0)).rgb, 1.0);
+
+            colour2 = mix(colourA2, colourB2, blendWeight2);
+        }
+
+        return mix(colour1, colour2, blendWeight);
     }
 
     float index = min(texture2D(u_palookup, vec2(fi, lookup)).r, INDEX_MAX);
