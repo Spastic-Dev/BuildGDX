@@ -121,8 +121,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     private float glox1, gloy1, glox2, gloy2;
     private Mesh fadeMesh;
 
-    private float ALPHA_CUT_DISABLE = 0.01f;
-
     public GDXRenderer(GameConfig config) {
         super(config);
         this.config.setVideoContext(new GDXVideoContext(this));
@@ -715,11 +713,14 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     combvis = mulscale(globalvisibility, (vis + 16) & 0xFF, 4);
                 }
 
-                if (pth.getPixelFormat() == PixelFormat.Pal8) {
-                    ((IndexedShader) manager.getProgram()).setVisibility((int) (-combvis / 64.0f));
-                } else {
+                manager.shade(surf.getShade());
+                manager.visibility((int)(-combvis / 64.0f));
+
+                if (pth.getPixelFormat() == PixelFormat.Rgb) {
                     calcFog(surf.getPal(), surf.getShade(), combvis);
                 }
+
+                manager.alphaCut(false); // walls always fill z-buffer for ROR and mirrors
 
                 manager.color(1.0f, 1.0f, 1.0f, 1.0f);
                 if (pth.isHighTile()) {
@@ -1259,6 +1260,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             switchShader(pth.getPixelFormat() != PixelFormat.Pal8 ? Shader.RGBSkyShader : Shader.IndexedSkyShader);
         }
         setTextureParameters(pth, tile, dapalnum, dashade, 0, 0);
+        manager.alphaCut(false);
         return pth;
     }
 
@@ -1274,15 +1276,21 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
 
         if (!artEntry.exists()) {
-            alpha = ALPHA_CUT_DISABLE; // Hack to update Z-buffer for invalid mirror textures
+            alpha = 0.01f; // Hack to update Z-buffer for invalid mirror textures
+            manager.alphaCut(false);
         }
+        else
+            manager.alphaCut(true);
+
+        //manager.textureParams(pal, shade, alpha, (method & 3) == 0 || !textureCache.alphaMode(method));
 
         if (tile.getPixelFormat() == TileData.PixelFormat.Pal8) {
             manager.textureSize(tile.getWidth(), tile.getHeight());
             manager.paletteFiltered(config.getPaletteFiltered());
             manager.softShading(config.getSoftShading());
             manager.textureTransform(texture_transform.idt(), 0);
-            manager.textureParams8(pal, shade, alpha, (method & 3) == 0 || !textureCache.alphaMode(method));
+            manager.textureParams(pal, shade, alpha, (method & 3) == 0 || !textureCache.alphaMode(method));
+            manager.visibility((int) (-visibility / 64.0f));
         } else {
             texture_transform.idt();
             if (tile.isHighTile() && ((tile.getHiresXScale() != 1.0f) || (tile.getHiresYScale() != 1.0f))
@@ -1290,6 +1298,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 texture_transform.scale(tile.getHiresXScale(), tile.getHiresYScale());
             }
             manager.textureTransform(texture_transform, 0);
+            manager.textureParams(pal, shade, alpha, true);
+            manager.visibility((int) (-visibility / 64.0f));
 
             if (GLInfo.multisample != 0 && config.isUseHighTiles() && RenderingType.Skybox.getIndex() == 0) {
 //				if (Console.Geti("r_detailmapping") != 0) {

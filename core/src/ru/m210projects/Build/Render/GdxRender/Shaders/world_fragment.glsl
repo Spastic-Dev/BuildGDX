@@ -3,6 +3,9 @@
     precision mediump int;
 #endif
 
+varying float v_dist;
+varying vec2 v_texCoords;
+
 uniform sampler2D u_texture;
 uniform sampler2D u_palette;
 uniform sampler2D u_palookup;
@@ -11,10 +14,6 @@ uniform float u_visibility;
 uniform int u_shade;
 uniform bool u_draw255;
 uniform float u_alpha;
-
-varying float v_dist;
-varying vec2 v_texCoords;
-
 uniform mat4 u_invProjectionView;
 uniform vec4 u_plane[2];
 uniform vec4 u_viewport;
@@ -22,8 +21,11 @@ uniform int u_planeClipping;
 uniform ivec2 u_texSize;
 uniform bool u_paletteFiltering;
 uniform bool u_softShading;
+//uniform bool u_alphaCut;
 
 const float LOOKUP_SIZE = 64.0;
+const float LOOKUP_MIN = 0.5 / LOOKUP_SIZE;
+const float LOOKUP_MAX = 1.0 - LOOKUP_MIN;
 const float INDEX_MAX = 1.0 - 0.5 / 256.0;
 
 const float ALPHA_CUT_DISABLE = 0.01;
@@ -65,14 +67,14 @@ vec4 textureSample(vec2 uv) {
         fi -= 0.5 / 256.0;
     }
 
-    float lookup = getpalookup(u_shade);
+    float lookup = clamp(getpalookup(u_shade), LOOKUP_MIN, LOOKUP_MAX);
 
     if (u_softShading) {
         // bilinear blending between closest shade colors
         float blendWeight = fract(lookup * LOOKUP_SIZE);
 
-        float lookupA = floor(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
-        float lookupB = ceil(lookup * LOOKUP_SIZE) / LOOKUP_SIZE;
+        float lookupA = clamp(floor(lookup * LOOKUP_SIZE) / LOOKUP_SIZE, LOOKUP_MIN, LOOKUP_MAX);
+        float lookupB = clamp(ceil(lookup * LOOKUP_SIZE) / LOOKUP_SIZE, LOOKUP_MIN, LOOKUP_MAX);
 
         float indexA = min(texture2D(u_palookup, vec2(fi, lookupA)).r, INDEX_MAX);
         float indexB = min(texture2D(u_palookup, vec2(fi, lookupB)).r, INDEX_MAX);

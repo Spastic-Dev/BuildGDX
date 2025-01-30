@@ -601,7 +601,7 @@ public class SpriteRenderer {
         }
 
         if (tex.getPixelFormat() == PixelFormat.Pal8) {
-            ((IndexedShader) manager.getProgram()).setVisibility((int) (-vis / 64.0f));
+            manager.visibility(-vis);
         } else {
             parent.calcFog(pal, shade, vis);
         }

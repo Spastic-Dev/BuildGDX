@@ -22,36 +22,24 @@ import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Plane;
 import ru.m210projects.Build.Render.GdxRender.BuildCamera;
-import ru.m210projects.Build.Render.TextureHandle.IndexedShader;
 import ru.m210projects.Build.Render.TextureHandle.TextureManager;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
+import ru.m210projects.Build.Render.TextureHandle.UniversalShader;
 
 public class ShaderManager {
 
-    protected IndexedSkyShaderProgram skyshader;
-    protected IndexedShader texshader;
-    protected ShaderProgram skyshader32;
-    protected ShaderProgram texshader32;
+    protected UniversalShader skyshader;
+    protected UniversalShader texshader;
+    protected UniversalShader skyshader32;
+    protected UniversalShader texshader32;
 
     protected ShaderProgram bitmapShader;
     protected FadeShader fadeshader;
 
+    protected UniversalShader currentUniversalShader;
     protected ShaderProgram currentShaderProgram;
     protected Shader currentShader;
 
-    private int world_projTrans;
-    private int world_modelView;
-    private int world_invProjectionView;
-    private int world_viewport;
-    private int world_mirror;
-    private int world_planeClipping;
-    private int world_plane0;
-    private int world_plane1;
-    private int world_transform;
-    private int world_texture_transform;
-    private int world_texSize;
-    private int world32_texture_transform;
-    private int world32_color;
     private int palette_numshades;
 
     // Without it Shader.values() will create Shader array every frame in reset()
@@ -77,6 +65,33 @@ public class ShaderManager {
         return null;
     }
 
+    public Boolean isPaletteParamsEqual(int pal, int shade, float alpha, Boolean drawLastIndex) {
+        UniversalShader shader  = getCurrentUniShader();
+        if (shader == null)
+            return false;
+
+        return shader.draw255.getBoolean() == drawLastIndex &&
+               shader.getPal() == pal &&
+               shader.getShade() == shade &&
+               shader.alpha.getFloat() == alpha;
+    }
+
+    private UniversalShader getCurrentUniShader() {
+
+        switch (currentShader) {
+            case IndexedSkyShader:
+                return skyshader;
+            case IndexedWorldShader:
+                return texshader;
+            case RGBWorldShader:
+                return texshader32;
+            case RGBSkyShader:
+                return skyshader32;
+        }
+
+        return null;
+    }
+
     public ShaderProgram getProgram() {
         return currentShaderProgram;
     }
@@ -96,13 +111,13 @@ public class ShaderManager {
 
     public void init(TextureManager textureCache, int palette_numshades) {
         this.palette_numshades = palette_numshades;
-        skyshader = allocIndexedSkyShader(textureCache);
+        skyshader = loadShaderFromFiles("sky_vertex.glsl", "sky_fragment.glsl", true, textureCache);
         Shader.IndexedSkyShader.set(skyshader);
-        skyshader32 = allocRgbSkyShader();
+        skyshader32 = loadShaderFromSources(SkyShader.vertex, SkyShader.fragmentRGB, false, textureCache);
         Shader.RGBSkyShader.set(skyshader32);
-        texshader = allocIndexedShader(textureCache);
+        texshader = loadShaderFromFiles("world_vertex.glsl", "world_fragment.glsl", true, textureCache);
         Shader.IndexedWorldShader.set(texshader);
-        texshader32 = allocRgbShader();
+        texshader32 = loadShaderFromFiles("world_vertex.glsl", "world32_fragment.glsl", true, textureCache);
         Shader.RGBWorldShader.set(texshader32);
         bitmapShader = allocBitmapShader();
         Shader.BitmapShader.set(bitmapShader);
@@ -142,10 +157,7 @@ public class ShaderManager {
     public void fog(boolean enable, float start, float end, float r, float g, float b) {
         switch (getShader()) {
             case RGBWorldShader:
-                texshader32.setUniformi("u_fogEnable", enable ? 1 : 0);
-                texshader32.setUniformf("u_fogStart", start);
-                texshader32.setUniformf("u_fogEnd", end);
-                texshader32.setUniformf("u_fogColor", r, g, b);
+                texshader32.setFog(enable, start, end, r, g, b);
                 break;
         }
     }
@@ -155,29 +167,15 @@ public class ShaderManager {
 
         switch (shader) {
             case RGBWorldShader:
-                texshader32.setUniformi("u_fogEnable", enable ? 1 : 0);
-                texshader32.setUniformf("u_fogStart", start);
-                texshader32.setUniformf("u_fogEnd", end);
-                texshader32.setUniformf("u_fogColor", r, g, b);
+                texshader32.setFog(enable, start, end, r, g, b);
                 break;
         }
     }
 
     public void mirror(boolean mirror) {
-        switch (currentShader) {
-            case IndexedWorldShader:
-                texshader.setUniformi(world_mirror, mirror ? 1 : 0);
-                break;
-            case RGBWorldShader:
-                texshader32.setUniformi("u_mirror", mirror ? 1 : 0); // XXX
-                break;
-            case IndexedSkyShader:
-                skyshader.mirror(mirror);
-                break;
-            case RGBSkyShader:
-                skyshader32.setUniformi("u_mirror", mirror ? 1 : 0); // XXX
-                break;
-        }
+        UniversalShader shader = getCurrentUniShader();
+        if (shader != null)
+            shader.mirror.set(mirror);
     }
 
     public void mirror(Shader shader, boolean mirror) {
@@ -185,152 +183,85 @@ public class ShaderManager {
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setUniformi(world_mirror, mirror ? 1 : 0);
-                break;
             case RGBWorldShader:
-                texshader32.setUniformi("u_mirror", mirror ? 1 : 0);
-                break;
             case IndexedSkyShader:
-                skyshader.mirror(mirror);
-                break;
             case RGBSkyShader:
-                skyshader32.setUniformi("u_mirror", mirror ? 1 : 0); // XXX
+                getCurrentUniShader().mirror.set(mirror);
                 break;
-        }
-    }
-
-    public void viewport(int cx1, int cy1, int cx2, int cy2) {
-        Shader shader = this.getShader();
-
-        if (shader == Shader.IndexedWorldShader) {
-            if (cx1 == 0 && cy1 == 0 && cx2 == 0 && cy2 == 0) {
-                texshader.setUniformi(world_planeClipping, 0);
-                return;
-            }
-
-            texshader.setUniformi(world_planeClipping, 2);
-            texshader.setUniformf(world_viewport, cx1, Gdx.graphics.getBackBufferHeight() - cy1, cx2 + 1, Gdx.graphics.getBackBufferHeight() - cy2 - 1);
-        } else if (shader == Shader.RGBWorldShader) { //XXX
-            if (cx1 == 0 && cy1 == 0 && cx2 == 0 && cy2 == 0) {
-                texshader32.setUniformi("u_planeClipping", 0);
-                return;
-            }
-
-            texshader32.setUniformi("u_planeClipping", 2);
-            texshader32.setUniformf("u_viewport", cx1, Gdx.graphics.getBackBufferHeight() - cy1, cx2 + 1, Gdx.graphics.getBackBufferHeight() - cy2 - 1);
         }
     }
 
     public void viewport(Shader shader, int cx1, int cy1, int cx2, int cy2) {
         check(shader);
 
-        if (shader == Shader.IndexedWorldShader) {
+        if (shader == Shader.IndexedWorldShader ||
+            shader == Shader.RGBWorldShader) {
+            UniversalShader uniShader = getCurrentUniShader();
+
             if (cx1 == 0 && cy1 == 0 && cx2 == 0 && cy2 == 0) {
-                texshader.setUniformi(world_planeClipping, 0);
+                uniShader.planeClipping.set(0);;
                 return;
             }
 
-            texshader.setUniformi(world_planeClipping, 2);
-            texshader.setUniformf(world_viewport, cx1, Gdx.graphics.getBackBufferHeight() - cy1, cx2 + 1, Gdx.graphics.getBackBufferHeight() - cy2 - 1);
-        } else if (shader == Shader.RGBWorldShader) { //XXX
-            if (cx1 == 0 && cy1 == 0 && cx2 == 0 && cy2 == 0) {
-                texshader32.setUniformi("u_planeClipping", 0);
-                return;
-            }
+            uniShader.planeClipping.set(2);
 
-            texshader32.setUniformi("u_planeClipping", 2);
-            texshader32.setUniformf("u_viewport", cx1, Gdx.graphics.getBackBufferHeight() - cy1, cx2 + 1, Gdx.graphics.getBackBufferHeight() - cy2 - 1);
+            float bbh = Gdx.graphics.getBackBufferHeight();
+            uniShader.viewport.set((float)cx1, bbh - cy1, cx2 + 1.0f, bbh - cy2 - 1.0f);
         }
     }
 
-    public void frustum(Plane[] clipPlane) {
-        Shader shader = this.getShader();
-        if (shader == Shader.IndexedWorldShader) {
-            if (clipPlane == null) {
-                texshader.setUniformi(world_planeClipping, 0);
-                return;
-            }
-
-            texshader.setUniformi(world_planeClipping, 1);
-            texshader.setUniformf(world_plane0, clipPlane[0].normal.x, clipPlane[0].normal.y, clipPlane[0].normal.z, clipPlane[0].d);
-
-            // XXX world_plane1 doesn't find
-            texshader.setUniformf("u_plane[1]", clipPlane[1].normal.x, clipPlane[1].normal.y, clipPlane[1].normal.z, clipPlane[1].d);
-        } else if (shader == Shader.RGBWorldShader) { //XXX
-            if (clipPlane == null) {
-                texshader32.setUniformi("u_planeClipping", 0);
-                return;
-            }
-
-            texshader32.setUniformi("u_planeClipping", 1);
-            texshader32.setUniformf("u_plane[0]", clipPlane[0].normal.x, clipPlane[0].normal.y, clipPlane[0].normal.z, clipPlane[0].d);
-            texshader32.setUniformf("u_plane[1]", clipPlane[1].normal.x, clipPlane[1].normal.y, clipPlane[1].normal.z, clipPlane[1].d);
-        }
+    public void viewport(int cx1, int cy1, int cx2, int cy2) {
+        viewport(this.getShader(), cx1, cy1, cx2, cy2);
     }
 
     public void frustum(Shader shader, Plane[] clipPlane) {
         check(shader);
 
-        if (shader == Shader.IndexedWorldShader) {
+        if (shader == Shader.IndexedWorldShader ||
+            shader == Shader.RGBWorldShader) {
+
+            UniversalShader uniShader = getCurrentUniShader();
+
             if (clipPlane == null) {
-                texshader.setUniformi(world_planeClipping, 0);
+                uniShader.planeClipping.set(0);
                 return;
             }
 
-            texshader.setUniformi(world_planeClipping, 1);
-            texshader.setUniformf(world_plane0, clipPlane[0].normal.x, clipPlane[0].normal.y, clipPlane[0].normal.z, clipPlane[0].d);
+            uniShader.planeClipping.set(1);
+            uniShader.plane0.set(clipPlane[0].normal.x, clipPlane[0].normal.y, clipPlane[0].normal.z, clipPlane[0].d);
 
             // XXX world_plane1 doesn't find
-            texshader.setUniformf("u_plane[1]", clipPlane[1].normal.x, clipPlane[1].normal.y, clipPlane[1].normal.z, clipPlane[1].d);
-        } else if (shader == Shader.RGBWorldShader) { //XXX
-            if (clipPlane == null) {
-                texshader32.setUniformi("u_planeClipping", 0);
-                return;
-            }
-
-            texshader32.setUniformi("u_planeClipping", 1);
-            texshader32.setUniformf("u_plane[0]", clipPlane[0].normal.x, clipPlane[0].normal.y, clipPlane[0].normal.z, clipPlane[0].d);
-            texshader32.setUniformf("u_plane[1]", clipPlane[1].normal.x, clipPlane[1].normal.y, clipPlane[1].normal.z, clipPlane[1].d);
+            uniShader.plane1.set(clipPlane[1].normal.x, clipPlane[1].normal.y, clipPlane[1].normal.z, clipPlane[1].d);
         }
     }
 
-    public ShaderManager transform(Matrix4 transform) {
-        Shader shader = this.getShader();
-        if (shader == null) {
-            return this;
-        }
+    public void frustum(Plane[] clipPlane) {
+        frustum(this.getShader(), clipPlane);
+    }
 
-        switch (shader) {
-            case IndexedWorldShader:
-                texshader.setUniformMatrix(world_transform, transform);
-                break;
-            case RGBWorldShader:
-                texshader32.setUniformMatrix("u_transform", transform); // XXX
-                break;
-            case IndexedSkyShader:
-                skyshader.transform(transform);
-                break;
-            case RGBSkyShader:
-                skyshader32.setUniformMatrix("u_transform", transform); // XXX
-                break;
-        }
+    public ShaderManager transform(Matrix4 transform) {
+        UniversalShader shader = getCurrentUniShader();
+        if (shader != null)
+            shader.transform.set(transform);
 
         return this;
     }
 
-    public ShaderManager textureTransform(Matrix3 transform, int unit) {
-        Shader shader = this.getShader();
-        if (shader == null) {
-            return this;
-        }
+    public void textureTransform(Shader shader, Matrix3 transform) {
+        check(shader);
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setUniformMatrix(world_texture_transform, transform);
-                break;
             case RGBWorldShader:
-                texshader32.setUniformMatrix(world32_texture_transform, transform);
+                getCurrentUniShader().textureTransform.set(transform);
                 break;
+        }
+    }
+
+    public ShaderManager textureTransform(Matrix3 transform, int unit) {
+        Shader shader = this.getShader();
+        if (shader != null) {
+            textureTransform(shader, transform);
         }
 
         return this;
@@ -341,10 +272,8 @@ public class ShaderManager {
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setUniformMatrix(world_projTrans, projection);
-                break;
             case RGBWorldShader:
-                texshader32.setUniformMatrix("u_projTrans", projection);
+                getCurrentUniShader().projTrans.set(projection);
                 break;
             case BitmapShader:
                 bitmapShader.setUniformMatrix("u_projTrans", projection); // XXX
@@ -359,9 +288,8 @@ public class ShaderManager {
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setUniformMatrix(world_modelView, view);
-                break;
             case RGBWorldShader:
+                getCurrentUniShader().modelView.set(view);
                 break;
             case BitmapShader:
                 break;
@@ -370,57 +298,23 @@ public class ShaderManager {
         return this;
     }
 
-    public void transform(Shader shader, Matrix4 transform) {
+    public void textureParams(Shader shader, int pal, int shade, float alpha, boolean lastIndex) {
         check(shader);
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setUniformMatrix(world_transform, transform);
-                break;
+            case IndexedSkyShader:
             case RGBWorldShader:
-                texshader32.setUniformMatrix("u_transform", transform); // XXX
-                break;
-            case IndexedSkyShader:
-                skyshader.transform(transform);
-                break;
             case RGBSkyShader:
-                skyshader32.setUniformMatrix("u_transform", transform); // XXX
+                getCurrentUniShader().setTextureParams(pal, shade);
+                getCurrentUniShader().draw255.set(lastIndex);
+                getCurrentUniShader().alpha.set(alpha);
                 break;
         }
     }
 
-    public void textureParams8(Shader shader, int pal, int shade, float alpha, boolean lastIndex) {
-        check(shader);
-
-        switch (shader) {
-            case IndexedWorldShader:
-                texshader.setTextureParams(pal, shade);
-                texshader.setDrawLastIndex(lastIndex);
-                texshader.setTransparent(alpha);
-                break;
-            case IndexedSkyShader:
-                skyshader.setTextureParams(pal, shade);
-                skyshader.setDrawLastIndex(lastIndex);
-                skyshader.setTransparent(alpha);
-                break;
-        }
-    }
-
-    public void textureParams8(int pal, int shade, float alpha, boolean lastIndex) {
-        Shader shader = this.getShader();
-
-        switch (shader) {
-            case IndexedWorldShader:
-                texshader.setTextureParams(pal, shade);
-                texshader.setDrawLastIndex(lastIndex);
-                texshader.setTransparent(alpha);
-                break;
-            case IndexedSkyShader:
-                skyshader.setTextureParams(pal, shade);
-                skyshader.setDrawLastIndex(lastIndex);
-                skyshader.setTransparent(alpha);
-                break;
-        }
+    public void textureParams(int pal, int shade, float alpha, boolean lastIndex) {
+        textureParams(this.getShader(), pal, shade, alpha, lastIndex);
     }
 
     public void textureSize(int width, int height) {
@@ -428,10 +322,8 @@ public class ShaderManager {
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setTextureSize(width, height);
-                break;
             case IndexedSkyShader:
-                skyshader.setTextureSize(width, height);
+                getCurrentUniShader().texSize.set(width, height);
                 break;
         }
     }
@@ -441,10 +333,8 @@ public class ShaderManager {
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setPaletteFiltered(enabled);
-                break;
             case IndexedSkyShader:
-                skyshader.setPaletteFiltered(enabled);
+                getCurrentUniShader().paletteFiltering.set(enabled);
                 break;
         }
     }
@@ -454,10 +344,7 @@ public class ShaderManager {
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader.setSoftShading(enabled);
-                break;
-            case IndexedSkyShader:
-                //skyshader.setSoftShading(enabled);
+                getCurrentUniShader().softShading.set(enabled);
                 break;
         }
     }
@@ -467,74 +354,46 @@ public class ShaderManager {
 
         switch (shader) {
             case RGBWorldShader:
-                texshader32.setUniformf(world32_color, r, g, b, a);
+            case RGBSkyShader:
+                getCurrentUniShader().color.set(r, g, b, a);
                 break;
+        }
+    }
+
+    public void alphaCut(boolean enabled) {
+        UniversalShader shader = getCurrentUniShader();
+        if (shader != null) {
+            shader.alphaCut.set(enabled);
+        }
+    }
+
+    public void shade(int shade) {
+        UniversalShader shader = getCurrentUniShader();
+        if (shader != null) {
+            shader.setTextureParams(shade);
+        }
+    }
+
+    public void visibility(int visibility) {
+        UniversalShader shader = getCurrentUniShader();
+        if (shader != null) {
+            shader.visibility.set(visibility);
         }
     }
 
     public void color(float r, float g, float b, float a) {
-        Shader shader = this.getShader();
-
-        switch (shader) {
-            case RGBWorldShader:
-                texshader32.setUniformf(world32_color, r, g, b, a);
-                break;
-        }
+        color(this.getShader(), r, g, b, a);
     }
 
     public void prepare(BuildCamera cam, int windowx1, int windowy1, int windowx2, int windowy2) {
-        Shader shader = this.getShader();
-
-        switch (shader) {
-            case IndexedWorldShader:
-                texshader.setUniformMatrix(world_projTrans, cam.combined);
-                texshader.setUniformMatrix(world_modelView, cam.view);
-                texshader.setUniformMatrix(world_invProjectionView, cam.invProjectionView);
-                texshader.setUniformf(world_viewport, windowx1, windowy1, windowx2 - windowx1 + 1, windowy2 - windowy1 + 1);
-                texshader.setUniformi(world_planeClipping, 0);
-                break;
-            case RGBWorldShader:
-                // XXX
-                texshader32.setUniformMatrix("u_projTrans", cam.combined);
-                texshader32.setUniformMatrix("u_invProjectionView", cam.invProjectionView);
-                texshader32.setUniformf("u_viewport", windowx1, windowy1, windowx2 - windowx1 + 1, windowy2 - windowy1 + 1);
-                texshader32.setUniformi("u_planeClipping", 0);
-                break;
-            case IndexedSkyShader:
-                skyshader.prepare(cam);
-                break;
-            case RGBSkyShader:
-                skyshader32.setUniformf("u_camera", cam.position.x, cam.position.y, cam.position.z);
-                skyshader32.setUniformMatrix("u_projTrans", cam.combined); // XXX
-                break;
-        }
-    }
-
-    public void prepare(Shader shader, BuildCamera cam, int windowx1, int windowy1, int windowx2, int windowy2) {
-        check(shader);
-
-        switch (shader) {
-            case IndexedWorldShader:
-                texshader.setUniformMatrix(world_projTrans, cam.combined);
-                texshader.setUniformMatrix(world_modelView, cam.view);
-                texshader.setUniformMatrix(world_invProjectionView, cam.invProjectionView);
-                texshader.setUniformf(world_viewport, windowx1, windowy1, windowx2 - windowx1 + 1, windowy2 - windowy1 + 1);
-                texshader.setUniformi(world_planeClipping, 0);
-                break;
-            case RGBWorldShader:
-                // XXX
-                texshader32.setUniformMatrix("u_projTrans", cam.combined);
-                texshader32.setUniformMatrix("u_invProjectionView", cam.invProjectionView);
-                texshader32.setUniformf("u_viewport", windowx1, windowy1, windowx2 - windowx1 + 1, windowy2 - windowy1 + 1);
-                texshader32.setUniformi("u_planeClipping", 0);
-                break;
-            case IndexedSkyShader:
-                skyshader.prepare(cam);
-                break;
-            case RGBSkyShader:
-                skyshader32.setUniformf("u_camera", cam.position.x, cam.position.y, cam.position.z);
-                skyshader32.setUniformMatrix("u_projTrans", cam.combined); // XXX
-                break;
+        UniversalShader shader = getCurrentUniShader();
+        if (shader != null) {
+            shader.projTrans.set(cam.combined);
+            shader.modelView.set(cam.view);
+            shader.invProjectionView.set(cam.invProjectionView);
+            shader.viewport.set((float)windowx1, (float)windowy1, windowx2 - windowx1 + 1.0f, windowy2 - windowy1 + 1.0f);
+            shader.planeClipping.set(0);
+            shader.camera.set(cam.position.x, cam.position.y, cam.position.z);
         }
     }
 
@@ -576,7 +435,7 @@ public class ShaderManager {
     public void reset() {
 
         for (Shader sh : shaders) {
-            this.textureParams8(sh, 0, 0, 0, false);
+            this.textureParams(sh, 0, 0, 0, false);
             this.fog(sh, false, 0, 0, 0, 0, 0);
             this.viewport(sh, 0, 0, 0, 0);
             this.color(sh, 0, 0, 0, 0);
@@ -604,77 +463,14 @@ public class ShaderManager {
         };
     }
 
-    public IndexedSkyShaderProgram allocIndexedSkyShader(final TextureManager textureCache) {
+    public UniversalShader loadShaderFromSources(String vertexShader, String fragmentShader, Boolean isPaletted, final TextureManager textureCache) {
         try {
-            IndexedSkyShaderProgram skyshader = new IndexedSkyShaderProgram(palette_numshades) {
-                @Override
-                public void bind() {
-                    super.bind();
-                    currentShaderProgram = this;
-                }
-
-                @Override
-                public void bindPalette(int unit) {
-                    Gdx.gl.glActiveTexture(unit);
-                    textureCache.getPalette().bind(0);
-                }
-
-                @Override
-                public void bindPalookup(int unit, int pal) {
-                    Gdx.gl.glActiveTexture(unit);
-                    textureCache.getPalookup(pal).bind(0);
-                }
-            };
-
-            if (!skyshader.isCompiled()) {
-                throw new IllegalArgumentException("Shader compile error: " + skyshader.getLog());
-            }
-
-            return skyshader;
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        return null;
-    }
-
-    public ShaderProgram allocRgbSkyShader() {
-        try {
-            ShaderProgram shader = new ShaderProgram(SkyShader.vertex, SkyShader.fragmentRGB) {
-                @Override
-                public void bind() {
-                    super.bind();
-                    currentShaderProgram = this;
-                }
-            };
-            if (!shader.isCompiled()) {
-                throw new IllegalArgumentException("Error compiling shader: " + shader.getLog());
-            }
-            return shader;
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        return null;
-    }
-
-    public IndexedShader allocIndexedShader(final TextureManager textureCache) {
-        try {
-            IndexedShader shader = new IndexedShader(
-                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_vertex.glsl").readString(),
-                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_fragment.glsl").readString(),
+            UniversalShader shader = new UniversalShader(
+                    vertexShader,
+                    fragmentShader,
+                    isPaletted,
+                    textureCache,
                     palette_numshades) {
-                @Override
-                public void bindPalette(int unit) {
-                    Gdx.gl.glActiveTexture(unit);
-                    textureCache.getPalette().bind(0);
-                }
-
-                @Override
-                public void bindPalookup(int unit, int pal) {
-                    Gdx.gl.glActiveTexture(unit);
-                    textureCache.getPalookup(pal).bind(0);
-                }
 
                 @Override
                 public void bind() {
@@ -682,17 +478,6 @@ public class ShaderManager {
                     currentShaderProgram = this;
                 }
             };
-
-            this.world_projTrans = shader.getUniformLocation("u_projTrans");
-            this.world_modelView = shader.getUniformLocation("u_modelView");
-            this.world_invProjectionView = shader.getUniformLocation("u_invProjectionView");
-            this.world_viewport = shader.getUniformLocation("u_viewport");
-            this.world_mirror = shader.getUniformLocation("u_mirror");
-            this.world_planeClipping = shader.getUniformLocation("u_planeClipping");
-            this.world_plane0 = shader.getUniformLocation("u_plane[0]");
-            this.world_plane1 = shader.getUniformLocation("u_plane[1]");
-            this.world_transform = shader.getUniformLocation("u_transform");
-            this.world_texture_transform = shader.getUniformLocation("u_texture_transform");
 
             return shader;
         } catch (Exception e) {
@@ -702,22 +487,14 @@ public class ShaderManager {
         return null;
     }
 
-    public ShaderProgram allocRgbShader() {
+    public UniversalShader loadShaderFromFiles(String vertexFilename, String fragmentFilename, Boolean isPaletted, final TextureManager textureCache) {
         try {
-            ShaderProgram shader = new ShaderProgram(WorldShader.vertex, WorldShader.fragmentRGB) {
-                @Override
-                public void bind() {
-                    super.bind();
-                    currentShaderProgram = this;
-                }
-            };
-            if (!shader.isCompiled()) {
-                throw new IllegalArgumentException("Error compiling shader: " + shader.getLog());
-            }
-
-            this.world32_texture_transform = shader.getUniformLocation("u_texture_transform");
-            this.world32_color = shader.getUniformLocation("u_color");
-            return shader;
+            return loadShaderFromSources(
+                Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/" + vertexFilename).readString(),
+                Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/" + fragmentFilename).readString(),
+                isPaletted,
+                textureCache
+            );
         } catch (Exception e) {
             e.printStackTrace();
         }
