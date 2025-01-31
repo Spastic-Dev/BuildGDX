@@ -679,7 +679,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 Gdx.gl.glEnable(GL_BLEND);
             }
 
-            manager.fog(false, 0, 0, 0, 0, 0);
+            manager.fog(false, 0, 0, 0);
             manager.transform(worldTransform);
             manager.frustum(null);
 
@@ -776,25 +776,14 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     protected void calcFog(int pal, int shade, float combvis) {
-        float start = FULLVIS_BEGIN;
-        float end = FULLVIS_END;
         PaletteManager paletteManager = engine.getPaletteManager();
-        if (combvis != 0) {
-            if (shade >= paletteManager.getShadeCount() - 1) {
-                start = -1;
-                end = 0.001f;
-            } else {
-                start = (shade > 0) ? 0 : -(FOGDISTCONST * shade) / combvis;
-                end = (FOGDISTCONST * (paletteManager.getShadeCount() - 1 - shade)) / combvis;
-            }
-        }
-
         Color palookupfog = paletteManager.getFogColor(pal);
         float r = (palookupfog.r / 63.f);
         float g = (palookupfog.g / 63.f);
         float b = (palookupfog.b / 63.f);
 
-        manager.fog(true, start, end, r, g, b);
+        manager.fog(true, r, g, b);
+        manager.shadeVisibility(shade, (int) (-combvis / 64.0f));
     }
 
     @Override
