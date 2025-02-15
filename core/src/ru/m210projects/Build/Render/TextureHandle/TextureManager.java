@@ -439,7 +439,7 @@ public class TextureManager {
                 return glPalookups[0];
             }
 
-            TileData dat = new LookupData(paletteManager.getPalookupBuffer()[pal]);
+            TileData dat = new LookupData(paletteManager.getPalookupBuffer()[pal], paletteManager.getShadeCount());
             if (glPalookups[pal] != null) {
                 glPalookups[pal].setInvalidated(false);
                 glPalookups[pal].update(dat, 0, TexFilter.NONE);
@@ -520,10 +520,9 @@ public class TextureManager {
         }
     }
 
-    private static byte[] createInterpolatedLookupData(byte[] data)
+    private static byte[] createInterpolatedLookupData(byte[] data, int shadesCount)
     {
         final int colorsCount = 256;
-        final int shadesCount = 64;
 
         byte[] lookupData = new byte[data.length * 3];
 
@@ -571,8 +570,8 @@ public class TextureManager {
     }
 
     private static class LookupData extends ShaderData {
-        public LookupData(byte[] data) {
-            super(createInterpolatedLookupData(data), 256, 64, 3);
+        public LookupData(byte[] data, int shadesCount) {
+            super(createInterpolatedLookupData(data, shadesCount), 256, 64, 3);
         }
 
         @Override
