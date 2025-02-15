@@ -288,7 +288,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             globalcursectnum -= boardService.getSectorCount();
         } else {
             int i = globalcursectnum;
-            globalcursectnum = engine.updatesectorz(globalposx, globalposy, globalposz, globalcursectnum);
+            globalcursectnum = engine.updatesector(globalposx, globalposy, globalcursectnum);
+            // #GDX 16.02.2025 updatesectorz breaks camera in Duke Caribbean: Life's a Beach e1m1
+            // globalcursectnum = (short) engine.updatesectorz(globalposx, globalposy, globalposz, globalcursectnum);
             if (globalcursectnum < 0) {
                 globalcursectnum = i;
             }

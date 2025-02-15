@@ -95,6 +95,10 @@ public class JController extends com.badlogic.gdx.controllers.AbstractController
         if (buttonCode >= buttons.size) {
             int povIds = (buttonCode - buttons.size);
             int povId = povIds / 4;
+            if (povs.size >= povId) {
+                // #GDX 15.02.2025 I don't know what it's happened yet
+                return "Unknown button " + buttonCode;
+            }
             return povs.get(povId).getPovName(povIds % 4) + povId;
         }
         return buttons.get(buttonCode).getName();

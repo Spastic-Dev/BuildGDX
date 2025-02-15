@@ -35,7 +35,8 @@ public class Engine {
      *      DeliriumTilt effect in Software renderer fixed
      * TekwarGDX:
      *      Fix crash when disable noclip cheat and player not in a sector
-     *
+     * RedneckGDX:
+     *      MVE video fix in RR Rides Again + added audio support
      * TODO:
      * сделать менеджер сохранений - много общего кода, lsReadLoadData не static lsinfo
      * Сделать AudioEntry, который содержит SoundData и используется для кэширования newSound
@@ -44,7 +45,6 @@ public class Engine {
      * Переделать меню на ООП
      *
      * RRGDX: (+)
-     *      mve video support
      *      as I said once, you cannot pickup a weapon if you already have it (in MP?)
      * DukeGDX (OK++):
      *      autoaim won't disable in DukeME with 1.17.
@@ -52,7 +52,6 @@ public class Engine {
      *      One test I've found is shooting a rocket at a wall to kill Duke. The red background will gradually fade from the beginning with the software renderer, while it'll stay for just a bit longer before fading with Polymost
      *      defscript command to play anmfiles before an episode starts
      *      Check WT music/sound. Why music loaded from WT music folder if there is music addon in autoload folder
-     *      caribian e1m1 camera bug
      * BloodGDX: (OK)
      *      ogv video support
      *      record demo
@@ -97,7 +96,7 @@ public class Engine {
      * floor-alignment voxels for maphack
      */
 
-    public static final String version = "25.011"; // XX. - year, XX - month, X - build
+    public static final String version = "25.021"; // XX. - year, XX - month, X - build
     public static final int CLIPMASK0 = (((1) << 16) + 1);
     public static final int CLIPMASK1 = (((256) << 16) + 64);
     public static final int MAXPSKYTILES = 256;
