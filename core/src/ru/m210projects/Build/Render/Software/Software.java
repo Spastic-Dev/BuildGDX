@@ -208,6 +208,10 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             return;
         }
 
+        // #GDX 15.02.2025 Software renderer doesn't support bigger resolutions
+        width = Math.min(width, MAXXDIM - 1);
+        height = Math.min(height, MAXYDIM - 1);
+
         xdim = width;
         ydim = height;
 
@@ -261,9 +265,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
     @Override
     public void setview(int x1, int y1, int x2, int y2) {
-        x2 = Math.min(x2, MAXXDIM); // #GDX 31.12.2024 Software renderer doesn't support bigger resolutions
-        y2 = Math.min(y2, MAXYDIM);
-
         xdimen = (x2 - x1) + 1;
         halfxdimen = (xdimen >> 1);
         ydimen = (y2 - y1) + 1;

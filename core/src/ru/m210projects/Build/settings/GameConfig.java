@@ -355,6 +355,13 @@ public abstract class GameConfig implements ConfigContext {
 //        }
     }
 
+    public void onResize(int width, int height) {
+        if (isResizable()) {
+            applicationContext.screenWidth = width;
+            applicationContext.screenHeight = height;
+        }
+    }
+
     public int getScreenHeight() {
         return applicationContext.getScreenHeight();
     }

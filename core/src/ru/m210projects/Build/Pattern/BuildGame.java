@@ -573,6 +573,7 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
         if (pMenu != null && pMenu.getCurrentMenu() instanceof MenuVideoMode) {
             ((MenuVideoMode) pMenu.getCurrentMenu()).onResize(width, height);
         }
+        pCfg.onResize(width, height);
     }
 
     public enum NetMode {Single, Multiplayer}
