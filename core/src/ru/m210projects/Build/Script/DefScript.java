@@ -124,7 +124,7 @@ public class DefScript {
 		this.audInfo = new AudioInfo(src.audInfo);
 		this.mapInfo = createMapHackInfo(src.mapInfo);
 		this.engine = src.engine;
-		int lastIndex = engine.getTileManager().getLastTile();
+		int lastIndex = src.tiles.getLastIndex();
 		for (int i = 0; i <= lastIndex; i++) {
 			DefTile defTile = src.tiles.get(i);
 			if (defTile == null) {
