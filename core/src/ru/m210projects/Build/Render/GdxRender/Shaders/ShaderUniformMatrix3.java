@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix3;
 
 public class ShaderUniformMatrix3 extends ShaderUniformBase<Matrix3> {
-	public ShaderUniformMatrix3(String name, ShaderProgram shader) {
+	public ShaderUniformMatrix3(String name, UniversalShader shader) {
 		super(name, shader);
 	}
 

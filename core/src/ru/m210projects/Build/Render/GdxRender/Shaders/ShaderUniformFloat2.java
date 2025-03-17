@@ -3,7 +3,7 @@ package ru.m210projects.Build.Render.GdxRender.Shaders;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 
 public class ShaderUniformFloat2 extends ShaderUniformBase<float[]> {
-	public ShaderUniformFloat2(String name, ShaderProgram shader) {
+	public ShaderUniformFloat2(String name, UniversalShader shader) {
 		super(name, shader);
 	}
 

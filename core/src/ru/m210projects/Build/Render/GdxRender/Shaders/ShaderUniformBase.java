@@ -8,11 +8,14 @@ public abstract class ShaderUniformBase<T> {
 	protected final ShaderProgram shader;
 	protected T value;
 
-	public ShaderUniformBase(String name, ShaderProgram shader) {
+	public ShaderUniformBase(String name, UniversalShader shader) {
 		this.name = name;
 		this.shader = shader;
 		this.location = shader.getUniformLocation(name);
 		this.value = getDefaultValue();
+
+		shader.addUniform(this);
+
 		reset();
 	}
 
@@ -21,6 +24,10 @@ public abstract class ShaderUniformBase<T> {
 	}
 
 	protected abstract T getDefaultValue();
+
+	protected void uploadValue() {
+		set(value);
+	}
 
 	protected abstract void set(T value);
 

@@ -21,7 +21,11 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import ru.m210projects.Build.Render.TextureHandle.TextureManager;
 
+import java.util.ArrayList;
+
 public abstract class UniversalShader extends ShaderProgram {
+
+	private final ArrayList<ShaderUniformBase> uniforms = new ArrayList<>();
 
 	// can be used from outside
 	public ShaderUniformMatrix4 projTrans = new ShaderUniformMatrix4("u_projTrans", this);
@@ -74,6 +78,10 @@ public abstract class UniversalShader extends ShaderProgram {
 		this.numShades.set(numshades);
 	}
 
+	public void addUniform(ShaderUniformBase uniform) {
+		uniforms.add(uniform);
+	}
+
 	@Override
 	public void bind() {
 		super.bind();
@@ -83,6 +91,15 @@ public abstract class UniversalShader extends ShaderProgram {
 	public void unbind() {
 		Gdx.gl20.glUseProgram(0);
 		isBinded = false;
+	}
+
+
+	public void uploadUniforms() {
+        uniforms.forEach(ShaderUniformBase::uploadValue);
+	}
+
+	public void resetUniforms() {
+        uniforms.forEach(ShaderUniformBase::reset);
 	}
 
 	public boolean isBinded() {
