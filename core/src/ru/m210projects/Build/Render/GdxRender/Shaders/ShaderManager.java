@@ -139,26 +139,42 @@ public class ShaderManager {
         }
     }
 
-    public void fog(boolean enable, float start, float end, float r, float g, float b) {
+    public void fog(boolean enable, float r, float g, float b) {
         switch (getShader()) {
             case RGBWorldShader:
                 texshader32.setUniformi("u_fogEnable", enable ? 1 : 0);
-                texshader32.setUniformf("u_fogStart", start);
-                texshader32.setUniformf("u_fogEnd", end);
                 texshader32.setUniformf("u_fogColor", r, g, b);
                 break;
         }
     }
 
-    public void fog(Shader shader, boolean enable, float start, float end, float r, float g, float b) {
+    public void fog(Shader shader, boolean enable, float r, float g, float b) {
         check(shader);
 
         switch (shader) {
             case RGBWorldShader:
                 texshader32.setUniformi("u_fogEnable", enable ? 1 : 0);
-                texshader32.setUniformf("u_fogStart", start);
-                texshader32.setUniformf("u_fogEnd", end);
                 texshader32.setUniformf("u_fogColor", r, g, b);
+                break;
+        }
+    }
+
+    public void shadeVisibility(int shade, float visibility) {
+        switch (getShader()) {
+            case RGBWorldShader:
+                texshader32.setUniformi("u_shade", shade);
+                texshader32.setUniformf("u_visibility", visibility);
+                break;
+        }
+    }
+
+    public void shadeVisibility(Shader shader, int shade, float visibility) {
+        check(shader);
+
+        switch (shader) {
+            case RGBWorldShader:
+                texshader32.setUniformi("u_shade", shade);
+                texshader32.setUniformf("u_visibility", visibility);
                 break;
         }
     }
@@ -577,7 +593,8 @@ public class ShaderManager {
 
         for (Shader sh : shaders) {
             this.textureParams8(sh, 0, 0, 0, false);
-            this.fog(sh, false, 0, 0, 0, 0, 0);
+            this.fog(sh, false, 0, 0, 0);
+            this.shadeVisibility(0, 0);
             this.viewport(sh, 0, 0, 0, 0);
             this.color(sh, 0, 0, 0, 0);
             this.mirror(sh, false);

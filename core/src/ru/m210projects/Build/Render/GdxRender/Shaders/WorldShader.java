@@ -137,13 +137,15 @@ public class WorldShader {
 			+ "uniform vec4 u_color;\n" //
 			+ "uniform int u_planeClipping;\n" //
 			+ "uniform bool u_fogEnable;\n" //
-			+ "uniform float u_fogEnd;\n" //
-			+ "uniform float u_fogStart;\n" //
 			+ "uniform vec3 u_fogColor;\n" //
+			+ "uniform int u_shade;\n" //
+			+ "uniform float u_visibility;\n" //
 			+ "\n" //
-			+ "float calcFog(float dist) { \n" //
-			+ "	   return clamp(1.0 - (u_fogEnd - dist) / (u_fogEnd - u_fogStart), 0.0, 1.0); \n" //
-			+ "} \n" //
+			+ "float getpalookup(int dashade) {\n" //
+			+ "    float davis = ((-gl_FragCoord.z / gl_FragCoord.w) / 64.0) * u_visibility;\n" //
+			+ "    float shade = (min(max(float(dashade) + davis, 0.0), float(64 - 1)));\n" //
+			+ "    return shade / 64.0;\n" //
+			+ "}\n" //
 			+ "vec4 getPos() {\n" //
 			+ "    vec4 ndc;\n" //
 			+ "	   vec2 xy = gl_FragCoord.xy - vec2(u_viewport.xy);" //
@@ -180,7 +182,7 @@ public class WorldShader {
 //			+ "		   discard;\n" // broke ROR
 			+ "	   vec4 src = u_color * v_color * tex_color;\n" //
 			+ "	   if(u_fogEnable) {\n" //
-			+ "        gl_FragColor = mix(src, vec4(u_fogColor, 1.0), calcFog((gl_FragCoord.z / gl_FragCoord.w) / 64.0));\n" //
+			+ "        gl_FragColor = mix(src, vec4(u_fogColor, 1.0), getpalookup(u_shade));\n" //
 			+ "        gl_FragColor.a = src.a;\n" //
 			+ "    }\n" //
 			+ "    else gl_FragColor = src;\n" //

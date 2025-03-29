@@ -397,7 +397,7 @@ public class SpriteRenderer {
         if (tex.getPixelFormat() == PixelFormat.Pal8) {
             ((IndexedShader) manager.getProgram()).setVisibility((int) (-vis / 64.0f));
         } else {
-            parent.calcFog(pal, shade, vis);
+            parent.calcFog(pal, 0, vis);
         }
 
         boolean xflip = (orientation & 4) != 0;
