@@ -7,12 +7,17 @@ public abstract class ShaderUniformBase<T> {
 	protected final String name;
 	protected final ShaderProgram shader;
 	protected T value;
+	protected int type;
 
 	public ShaderUniformBase(String name, UniversalShader shader) {
 		this.name = name;
 		this.shader = shader;
 		this.location = shader.getUniformLocation(name);
 		this.value = getDefaultValue();
+		this.type = shader.getUniformType(name);
+
+		if (isActive() && this.type != getType())
+			throw new RuntimeException("Uniform " + name + " have different type in shader");
 
 		shader.addUniform(this);
 
@@ -38,4 +43,6 @@ public abstract class ShaderUniformBase<T> {
 	public void reset() {
 		set(getDefaultValue());
 	}
+
+	protected abstract int getType();
 }

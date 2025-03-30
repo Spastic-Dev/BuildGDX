@@ -47,15 +47,15 @@ public abstract class UniversalShader extends ShaderProgram {
 	public ShaderUniformBool paletteFiltering = new ShaderUniformBool("u_paletteFiltering", this);
 	public ShaderUniformBool softShading = new ShaderUniformBool("u_softShading", this);
 	public ShaderUniformBool alphaCut = new ShaderUniformBool("u_alphaCut", this);
-	public ShaderUniformInt visibility = new ShaderUniformInt("u_visibility", this);
+	public ShaderUniformFloat visibility = new ShaderUniformFloat("u_visibility", this);
 
 	// only by setters because need additional logic
 	private ShaderUniformBool fogEnable = new ShaderUniformBool("u_fogenable", this);
 	private ShaderUniformFloat fogStart = new ShaderUniformFloat("u_fogstart", this);
 	private ShaderUniformFloat fogEnd = new ShaderUniformFloat("u_fogend", this);
 	private ShaderUniformFloat3 fogColour = new ShaderUniformFloat3("u_fogcolour", this);
-	private ShaderUniformInt palette = new ShaderUniformInt("u_palette", this);
-	private ShaderUniformInt palLookup = new ShaderUniformInt("u_palookup", this);
+	private ShaderUniformSampler2D palette = new ShaderUniformSampler2D("u_palette", this);
+	private ShaderUniformSampler2D palLookup = new ShaderUniformSampler2D("u_palookup", this);
 	private ShaderUniformInt shade = new ShaderUniformInt("u_shade", this);
 
 	protected final Boolean isPaletted;
@@ -134,6 +134,10 @@ public abstract class UniversalShader extends ShaderProgram {
 	public int getShade() {
 		return this.shade.get();
 	}
+
+	public void bindPalette(int unit) {}
+
+	public void bindPalookup(int unit, int pal) {}
 
 	public void setTextureParams(int pal, int shade) {
 		setTextureParams(shade);

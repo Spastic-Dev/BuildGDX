@@ -1,10 +1,16 @@
 package ru.m210projects.Build.Render.GdxRender.Shaders;
 
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 
 public class ShaderUniformFloat extends ShaderUniformBase<Float> {
 	public ShaderUniformFloat(String name, UniversalShader shader) {
 		super(name, shader);
+	}
+
+	@Override
+	protected int getType() {
+		return GL20.GL_FLOAT;
 	}
 
 	@Override
