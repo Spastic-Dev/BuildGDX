@@ -44,5 +44,9 @@ public abstract class ShaderUniformBase<T> {
 		set(getDefaultValue());
 	}
 
+	public int getLocation() {
+		return location;
+	}
+
 	protected abstract int getType();
 }

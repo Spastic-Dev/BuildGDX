@@ -717,7 +717,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 }
 
                 if (pth.getPixelFormat() == PixelFormat.Pal8) {
-                    ((IndexedShader) manager.getProgram()).setVisibility((int) (-combvis / 64.0f));
+                    manager.visibility(-combvis / 64.0f);
                 } else {
                     calcFog(surf.getPal(), surf.getShade(), combvis);
                 }

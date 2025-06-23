@@ -46,7 +46,6 @@ import ru.m210projects.Build.Render.ModelHandle.Voxel.VoxelGL20;
 import ru.m210projects.Build.Render.ModelHandle.Voxel.VoxelSkin;
 import ru.m210projects.Build.Render.TextureHandle.GLTile;
 import ru.m210projects.Build.Render.TextureHandle.Hicreplctyp;
-import ru.m210projects.Build.Render.TextureHandle.IndexedShader;
 import ru.m210projects.Build.Render.TextureHandle.PixmapTileData;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
@@ -96,7 +95,7 @@ public class GDXModelManager extends ModelManager {
 					parent.manager.softShading(parent.getConfig().getSoftShading());
 					parent.manager.textureTransform(parent.texture_transform.idt(), 0);
 					parent.manager.textureParams8(pal, shade, alpha, true);
-					((IndexedShader) parent.manager.getProgram()).setVisibility((int) (-visibility / 64.0f));
+					parent.manager.visibility(-visibility / 64.0f);
 				} else {
 					parent.manager.color(1.0f, 1.0f, 1.0f, alpha);
 					parent.calcFog(pal, shade, visibility);

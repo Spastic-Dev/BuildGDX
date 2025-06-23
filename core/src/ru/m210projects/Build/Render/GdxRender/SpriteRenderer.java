@@ -26,7 +26,6 @@ import ru.m210projects.Build.EngineUtils;
 import ru.m210projects.Build.Gameutils;
 import ru.m210projects.Build.Render.GdxRender.Shaders.ShaderManager;
 import ru.m210projects.Build.Render.TextureHandle.GLTile;
-import ru.m210projects.Build.Render.TextureHandle.IndexedShader;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
 import ru.m210projects.Build.Types.AnimType;
 import ru.m210projects.Build.Types.QuickSort;
@@ -395,7 +394,7 @@ public class SpriteRenderer {
         }
 
         if (tex.getPixelFormat() == PixelFormat.Pal8) {
-            ((IndexedShader) manager.getProgram()).setVisibility((int) (-vis / 64.0f));
+            manager.visibility(-vis / 64.0f);
         } else {
             parent.calcFog(pal, shade, vis);
         }

@@ -38,7 +38,6 @@ import ru.m210projects.Build.Render.OrphoRenderer;
 import ru.m210projects.Build.Render.TexFilter;
 import ru.m210projects.Build.Render.TextureHandle.DummyTileData;
 import ru.m210projects.Build.Render.TextureHandle.GLTile;
-import ru.m210projects.Build.Render.TextureHandle.IndexedShader;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
 import ru.m210projects.Build.Render.Types.Color;
 import ru.m210projects.Build.Render.Types.Hudtyp;
@@ -1257,11 +1256,8 @@ public class GDXOrtho extends OrphoRenderer {
     }
 
     protected void switchTextureParams(int pal, int shade, float alpha, boolean drawLastIndex) {
-        IndexedShader shader = (IndexedShader) manager.getProgram();
-        if (shader.getDrawLastIndex() == drawLastIndex && shader.getPal() == pal && shader.getShade() == shade
-                && shader.getTransparent() == alpha) {
+        if (manager.isSameTextureParams8(pal, shade, alpha, drawLastIndex))
             return;
-        }
 
         flush();
         manager.textureParams8(pal, shade, alpha, drawLastIndex);

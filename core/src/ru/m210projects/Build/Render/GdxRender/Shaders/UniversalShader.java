@@ -18,6 +18,7 @@ package ru.m210projects.Build.Render.GdxRender.Shaders;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import ru.m210projects.Build.Render.TextureHandle.TextureManager;
 
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 public abstract class UniversalShader extends ShaderProgram {
 
 	private final ArrayList<ShaderUniformBase> uniforms = new ArrayList<>();
+	private final ArrayList<ShaderUniformSampler2D> samplers = new ArrayList<>();
 
 	// can be used from outside
 	public ShaderUniformMatrix4 projTrans = new ShaderUniformMatrix4("u_projTrans", this);
@@ -50,13 +52,15 @@ public abstract class UniversalShader extends ShaderProgram {
 	public ShaderUniformFloat visibility = new ShaderUniformFloat("u_visibility", this);
 
 	// only by setters because need additional logic
-	private ShaderUniformBool fogEnable = new ShaderUniformBool("u_fogenable", this);
-	private ShaderUniformFloat fogStart = new ShaderUniformFloat("u_fogstart", this);
-	private ShaderUniformFloat fogEnd = new ShaderUniformFloat("u_fogend", this);
-	private ShaderUniformFloat3 fogColour = new ShaderUniformFloat3("u_fogcolour", this);
-	private ShaderUniformSampler2D palette = new ShaderUniformSampler2D("u_palette", this);
-	private ShaderUniformSampler2D palLookup = new ShaderUniformSampler2D("u_palookup", this);
-	private ShaderUniformInt shade = new ShaderUniformInt("u_shade", this);
+	private final ShaderUniformBool fogEnable = new ShaderUniformBool("u_fogenable", this);
+	private final ShaderUniformFloat fogStart = new ShaderUniformFloat("u_fogstart", this);
+	private final ShaderUniformFloat fogEnd = new ShaderUniformFloat("u_fogend", this);
+	private final ShaderUniformFloat3 fogColour = new ShaderUniformFloat3("u_fogcolour", this);
+	private final ShaderUniformInt shade = new ShaderUniformInt("u_shade", this);
+
+	private final ShaderUniformSampler2D texture = new ShaderUniformSampler2D("u_texture", this);
+	private final ShaderUniformSampler2D palette = new ShaderUniformSampler2D("u_palette", this);
+	private final ShaderUniformSampler2D palLookup = new ShaderUniformSampler2D("u_palookup", this);
 
 	protected final Boolean isPaletted;
 	protected final int numshades;
@@ -82,9 +86,18 @@ public abstract class UniversalShader extends ShaderProgram {
 		uniforms.add(uniform);
 	}
 
+	public void addSampler(ShaderUniformSampler2D sampler) {
+		samplers.add(sampler);
+		sampler.setTextureChannel(samplers.size() - 1);
+	}
+
 	@Override
 	public void bind() {
 		super.bind();
+
+		for(ShaderUniformBase uniform : uniforms)
+			uniform.reset();
+
 		isBinded = true;
 	}
 
@@ -139,23 +152,54 @@ public abstract class UniversalShader extends ShaderProgram {
 
 	public void bindPalookup(int unit, int pal) {}
 
+//	public void setTextureParams(int pal, int shade) {
+//		setUniformi(numshadesloc, numshades);
+//
+//		bindPalette(GL20.GL_TEXTURE1);
+//		setUniformi(paletteloc, 1);
+//
+//		bindPalookup(GL20.GL_TEXTURE2, pal);
+//		this.lastPal = pal;
+//		setUniformi(palookuploc, 2);
+//
+//		setUniformi(shadeloc, shade);
+//		this.lastShade = shade;
+//		Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+//	}
+
 	public void setTextureParams(int pal, int shade) {
 		setTextureParams(shade);
 
 		// bind necessary textures for palette mode
 		if (isPaletted) {
-			if (this.palette.isActive()) {
-				Gdx.gl.glActiveTexture(GL20.GL_TEXTURE1);
-				palette.set(1);
-				textureCache.getPalette().bind(0);
-			}
+			numShades.set(numshades);
 
+//			bindPalette(GL20.GL_TEXTURE1);
+//			setUniformi(palette, 1);
+//
+//			bindPalookup(GL20.GL_TEXTURE2, pal);
+//			this.lastPal = pal;
+//			setUniformi(palLookup.getLocation(), 2);
+//
+//			setUniformi(shadeloc, shade);
+//			this.lastShade = shade;
+//			Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+			if (this.palette.isActive()) {
+				//Gdx.gl.glActiveTexture(GL20.GL_TEXTURE1);
+				//palette.set(1);
+				//textureCache.getPalette().bind(1);
+				palette.set(textureCache.getPalette().getTextureObjectHandle());
+			}
+//
 			if (this.palLookup.isActive()) {
-				Gdx.gl.glActiveTexture(GL20.GL_TEXTURE2);
-				textureCache.getPalookup(pal).bind(0);
-				palLookup.set(2);
+//				Gdx.gl.glActiveTexture(GL20.GL_TEXTURE2);
+//				textureCache.getPalookup(pal).bind(2);
+//				palLookup.set(2);
+				palLookup.set(textureCache.getPalookup(pal).getTextureObjectHandle());
 			}
 		}
+
+		Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
 	}
 
 //	public void setFogParams(boolean enable, float start, float end, float[] fogcolor) {
