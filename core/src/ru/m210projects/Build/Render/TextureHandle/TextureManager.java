@@ -36,7 +36,9 @@ import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 import ru.m210projects.Build.osd.Console;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static com.badlogic.gdx.graphics.GL20.*;
@@ -526,42 +528,59 @@ public class TextureManager {
 
         byte[] lookupData = new byte[data.length * 3];
 
+        // fill by fallback values without gradients
         for (int i = 0; i < data.length; i++) {
             int index = i * 3;
             lookupData[index] = data[i];
             lookupData[index + 1] = data[i];
-            lookupData[index + 2] = 0;
+            lookupData[index + 2] = (byte)0;
         }
 
         for (int c = 0; c < colorsCount; c++) {
-            int currentShade = shadesCount - 1, nextShade = shadesCount - 1;
-            byte currentColor = data[c + (shadesCount - 1) * colorsCount];
-            byte nextColor = currentColor;
 
-            while (nextShade >= 0) {
-                currentColor = nextColor;
-                currentShade = nextShade;
-
-                // search next color in shades palette
-                for (; nextShade >= 0; nextShade--) {
-                    nextColor = data[c + nextShade * colorsCount];
-                    if (nextColor != currentColor) {
-                        break;
-                    }
+            // search indices where colors are changed
+            List<Integer> changePoints = new ArrayList<>();
+            byte previousColor = data[c];
+            for (int i = 1; i < shadesCount; i++) {
+                byte currentColor = data[c + i * colorsCount];
+                if (currentColor != previousColor) {
+                    changePoints.add(i);
+                    previousColor = currentColor;
                 }
+            }
 
-                if (nextShade < 0)
-                    break;
+            if (changePoints.isEmpty())
+                continue;
 
-                // fill by interpolated values place between two colors
-                for (int i = currentShade; i >= 0 && i >= nextShade; i--) {
-                    float weight = (nextColor == currentColor) ? 1.0f :
-                            (float)(currentShade - i) * 255.0f / (float)(currentShade - nextShade);
+            // place gradients edge indices in middle of segment with same colors
+            List<Integer> gradientsEdgePoints = new ArrayList<>();
+            gradientsEdgePoints.add(0);
+            for (int i = 0; i < changePoints.size(); i++) {
+                boolean isLast = i == changePoints.size() - 1;
+                int gradientEndIndex = isLast ? shadesCount - 1 : (changePoints.get(i) + changePoints.get(i + 1)) / 2;
+                gradientsEdgePoints.add(gradientEndIndex);
+            }
 
-                    int index = (c + i * colorsCount) * 3;
-                    lookupData[index] = currentColor;
-                    lookupData[index + 1] = nextColor;
-                    lookupData[index + 2] = (byte)weight;
+            // fill palette by gradients of colors
+            for (int g = 0; g < gradientsEdgePoints.size() - 1; g++) {
+                int prevShadeIndex = gradientsEdgePoints.get(g);
+                int nextShadeIndex = gradientsEdgePoints.get(g + 1);
+
+                byte prevColor = data[c + prevShadeIndex * colorsCount];
+                byte nextColor = data[c + nextShadeIndex * colorsCount];
+
+                for (int i = prevShadeIndex; i < shadesCount - 1 && i <= nextShadeIndex; i++) {
+                    float weight = (float) (i - prevShadeIndex) * 255.0f / (float) (nextShadeIndex - prevShadeIndex);
+
+                    int lookupIndex = (c + i * colorsCount) * 3;
+
+                    if (lookupData[lookupIndex] == prevColor) {
+                        lookupData[lookupIndex + 1] = nextColor;
+                        lookupData[lookupIndex + 2] = (byte) weight;
+                    } else {
+                        lookupData[lookupIndex + 1] = prevColor;
+                        lookupData[lookupIndex + 2] = (byte) (255.0f - weight);
+                    }
                 }
             }
         }
