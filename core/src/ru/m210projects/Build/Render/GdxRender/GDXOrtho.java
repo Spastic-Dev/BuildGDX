@@ -1279,7 +1279,7 @@ public class GDXOrtho extends OrphoRenderer {
 
         manager.textureSize(texture.getWidth(), texture.getHeight());
         manager.paletteFiltered(parent.getConfig().getPaletteFiltered());
-        manager.softShading(parent.getConfig().getSoftShading());
+        manager.softShading(false);
     }
 
     protected void setColor(float r, float g, float b, float a) {
