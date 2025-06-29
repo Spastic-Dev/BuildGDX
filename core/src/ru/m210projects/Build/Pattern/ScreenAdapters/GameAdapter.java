@@ -161,7 +161,7 @@ public abstract class GameAdapter extends ScreenAdapter implements InputListener
 	@Override
 	public synchronized void render(float delta) {
 		if (numplayers > 1) {
-			// pEngine.faketimerhandler();
+			pEngine.faketimerhandler();
 
 			pNet.GetPackets();
 			while (pNet.gPredictTail < pNet.gNetFifoHead[myconnectindex] && !game.gPaused) {
@@ -199,7 +199,7 @@ public abstract class GameAdapter extends ScreenAdapter implements InputListener
 			}
 		}
 
-		game.pInt.dointerpolations(smoothratio);
+		game.dointerpolations(smoothratio);
 		DrawWorld(smoothratio); // smooth sprites
 
 		if (gScreenCapture != null) {
@@ -208,7 +208,6 @@ public abstract class GameAdapter extends ScreenAdapter implements InputListener
 		}
 
 		DrawHud(smoothratio);
-		game.pInt.restoreinterpolations();
 
 		if (pMenu.gShowMenu) {
 			pMenu.mDrawMenu();

@@ -129,8 +129,8 @@ public class RayCaster {
         return 1;
     };
 
-    public RayCaster(BoardService boardService) {
-        this.boardService = boardService;
+    public RayCaster(BoardService service) {
+        this.boardService = service;
     }
 
     public void init(BuildCamera camera, boolean globalcheck) {

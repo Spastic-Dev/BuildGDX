@@ -9,6 +9,7 @@
 
 package ru.m210projects.Build.Types;
 
+import com.badlogic.gdx.utils.Array;
 import ru.m210projects.Build.EngineUtils;
 import ru.m210projects.Build.Types.collections.ListNode;
 import ru.m210projects.Build.filehandle.StreamUtils;
@@ -38,7 +39,10 @@ public class Wall {
     private short lotag;
     private short hitag;
     private short extra; //6
-    private Wall wall2;
+
+    protected transient int index = -1; // #GDX 05.04.2025
+    protected transient WallGetter wallGetter;
+    protected final transient Array<WallListener> listeners = new Array<>(); // #GDX 05.04.2025
 
     public Wall() {
     }
@@ -92,7 +96,7 @@ public class Wall {
         StreamUtils.writeShort(os, getExtra());
     }
 
-    public void set(Wall src) {
+    public Wall set(Wall src) {
         setX(src.getX());
         setY(src.getY());
         setPoint2(src.getPoint2());
@@ -110,6 +114,10 @@ public class Wall {
         setLotag(src.getLotag());
         setHitag(src.getHitag());
         setExtra(src.getExtra());
+        this.index = src.index;
+        this.wallGetter = src.wallGetter;
+
+        return this;
     }
 
     public boolean isSwapped() {
@@ -171,16 +179,22 @@ public class Wall {
         return x;
     }
 
-    public void setX(int x) {
-        this.x = x;
-    }
-
     public int getY() {
         return y;
     }
 
-    public void setY(int y) {
-        this.y = y;
+    public void setX(int newX) {
+        if (this.x != newX) {
+            this.x = newX;
+            notifyListeners();
+        }
+    }
+
+    public void setY(int newY) {
+        if (this.y != newY) {
+            this.y = newY;
+            notifyListeners();
+        }
     }
 
     public short getPoint2() {
@@ -307,35 +321,57 @@ public class Wall {
      * Get point2 wall object
      */
     public Wall getWall2() {
-        return wall2;
+        return wallGetter.get(point2);
     }
 
-    /**
-     * Set point2 wall object
-     */
-    public void setWall2(Wall wall2) {
-        this.wall2 = wall2;
+    public Wall getNextWall() {
+        return wallGetter.get(nextwall);
+    }
+
+    public void setWallGetter(WallGetter wallGetter) {
+        this.wallGetter = wallGetter;
     }
 
     public int getWallAngle() {
-        return EngineUtils.getAngle(wall2.getX() - this.getX(), wall2.getY() - this.getY());
+        return EngineUtils.getAngle(getWall2().getX() - this.getX(), getWall2().getY() - this.getY());
+    }
+
+    public int getIndex() {
+        return index;
+    }
+
+    public void setIndex(int index) {
+        this.index = index;
+    }
+
+    public void addListener(WallListener listener) {
+        listeners.add(listener);
+    }
+
+    public void removeListener(WallListener listener) {
+        listeners.removeValue(listener, false);
+    }
+
+    protected void notifyListeners() {
+        for (WallListener listener : listeners) {
+            listener.onWallChanged(this);
+        }
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Wall wall = (Wall) o;
-        return x == wall.x && y == wall.y && point2 == wall.point2 && nextwall == wall.nextwall && nextsector == wall.nextsector && cstat == wall.cstat && picnum == wall.picnum && overpicnum == wall.overpicnum && shade == wall.shade && pal == wall.pal && xrepeat == wall.xrepeat && yrepeat == wall.yrepeat && xpanning == wall.xpanning && ypanning == wall.ypanning && lotag == wall.lotag && hitag == wall.hitag && extra == wall.extra && Objects.equals(wall2, wall.wall2);
+        return x == wall.x && y == wall.y && point2 == wall.point2 && nextwall == wall.nextwall && nextsector == wall.nextsector && cstat == wall.cstat && picnum == wall.picnum && overpicnum == wall.overpicnum && shade == wall.shade && pal == wall.pal && xrepeat == wall.xrepeat && yrepeat == wall.yrepeat && xpanning == wall.xpanning && ypanning == wall.ypanning && lotag == wall.lotag && hitag == wall.hitag && extra == wall.extra && index == wall.index;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(x, y, point2, nextwall, nextsector, cstat, picnum, overpicnum, shade, pal, xrepeat, yrepeat, xpanning, ypanning, lotag, hitag, extra, wall2);
+        return Objects.hash(x, y, point2, nextwall, nextsector, cstat, picnum, overpicnum, shade, pal, xrepeat, yrepeat, xpanning, ypanning, lotag, hitag, extra, index);
     }
 
-    public Node buildNode(int i) {
-        return new Node(i);
+    public Node buildNode() {
+        return new Node(index);
     }
 
     public class Node extends ListNode<Wall> {
@@ -345,7 +381,7 @@ public class Wall {
 
         @Override
         public Wall get() {
-            return Wall.this;
+            return wallGetter.get(index);
         }
     }
 }

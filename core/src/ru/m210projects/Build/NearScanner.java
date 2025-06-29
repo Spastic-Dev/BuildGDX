@@ -81,7 +81,7 @@ public class NearScanner {
 
             for (ListNode<Wall> wn = sec.getWallNode(); wn != null; wn = wn.getNext()) {
                 Wall wal = wn.get();
-                Wall wal2 = service.getNextWall(wal);
+                Wall wal2 = wal.getWall2();
                 if (wal2 == null) {
                     continue;
                 }

@@ -53,7 +53,7 @@ public class EngineService {
             return 0;
         }
 
-        Wall wal2 = service.getNextWall(wal);
+        Wall wal2 = wal.getWall2();
         return clipInsideBoxLine(x, y, wal.getX(), wal.getY(), wal2.getX(), wal2.getY(), walldist);
     }
 
@@ -111,7 +111,7 @@ public class EngineService {
 
             for (ListNode<Wall> wn = sec.getWallNode(); wn != null; wn = wn.getNext()) {
                 Wall wal = wn.get();
-                Wall wal2 = service.getNextWall(wal);
+                Wall wal2 = wal.getWall2();
                 if (wal2 == null) {
                     continue;
                 }

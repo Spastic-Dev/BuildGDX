@@ -19,6 +19,7 @@ package ru.m210projects.Build.Render.GdxRender.Scanner;
 import ru.m210projects.Build.BoardService;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Gameutils;
+import ru.m210projects.Build.Render.AbstractRenderer;
 import ru.m210projects.Build.Render.GdxRender.BuildCamera;
 import ru.m210projects.Build.Render.GdxRender.WorldMesh;
 import ru.m210projects.Build.Render.GdxRender.WorldMesh.Heinum;
@@ -42,22 +43,20 @@ public class PotentiallyVisibleSet {
     private int pqhead, pqtail;
     private int[] sectorqueue;
     private int secindex = 0;
-    private Engine engine;
+    protected final BoardService boardService;
 
-    public PotentiallyVisibleSet(Engine engine) {
-        this.engine = engine;
-        this.ray = new RayCaster(engine.getBoardService());
+    public PotentiallyVisibleSet(BoardService boardService) {
+        this.boardService = boardService;
+        this.ray = new RayCaster(boardService);
         portqueue = new WallFrustum2d[512];
         queuemask = portqueue.length - 1;
         gotviewport = new WallFrustum2d[MAXSECTORS];
-        sectorqueue = new int[MAXSECTORS];
         handled = new byte[MAXSECTORS >> 3];
         gotwall = new byte[MAXWALLS >> 3];
         sectorqueue = new int[MAXSECTORS];
     }
 
-    public void process(BuildCamera cam, WorldMesh mesh, int sectnum) {
-        BoardService boardService = engine.getBoardService();
+    public void process(BuildCamera cam, int sectnum) {
         if (!boardService.isValidSector(sectnum)) {
             return;
         }
@@ -107,7 +106,7 @@ public class PotentiallyVisibleSet {
                         continue;
                     }
 
-                    if (!cam.polyInCamera(mesh.getPoints(Heinum.Max, sectnum, z))) {
+                    if (!cam.polyInCamera(WorldMesh.getPoints(boardService, Heinum.Max, sectnum, z))) {
                         continue;
                     }
 
@@ -221,10 +220,20 @@ public class PotentiallyVisibleSet {
     }
 
     private boolean WallFacingCheck(float cameraX, float cameraY, Wall wal) {
+        if (wal == null){
+            return false;
+        }
+
         float x1 = wal.getX() - cameraX;
         float y1 = wal.getY() - cameraY;
-        float x2 = wal.getWall2().getX() - cameraX;
-        float y2 = wal.getWall2().getY() - cameraY;
+
+        Wall wal2 = boardService.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return false;
+        }
+
+        float x2 = wal2.getX() - cameraX;
+        float y2 = wal2.getY() - cameraY;
 
         return (x1 * y2 - y1 * x2) >= 0;
     }

@@ -29,6 +29,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
+import static ru.m210projects.Build.filehandle.Cache.FILE_ACCESSES_COUNT;
+
 public interface Entry extends Comparable<Entry> {
 
     InputStream getInputStream() throws IOException;
@@ -88,6 +90,7 @@ public interface Entry extends Comparable<Entry> {
         if (exists() && getSize() > 0) {
 //            long start = System.currentTimeMillis();
             try (InputStream is = getInputStream()) {
+                FILE_ACCESSES_COUNT++;
                 loader.loadEntry(is);
                 return true;
             } catch (Exception e) {

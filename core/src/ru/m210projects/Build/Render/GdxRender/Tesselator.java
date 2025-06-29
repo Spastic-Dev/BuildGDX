@@ -23,6 +23,7 @@ package ru.m210projects.Build.Render.GdxRender;
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.VertexAttributes.Usage;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.IntArray;
 import com.badlogic.gdx.utils.NumberUtils;
@@ -31,7 +32,6 @@ import ru.m210projects.Build.Render.GLInfo;
 import ru.m210projects.Build.Render.GdxRender.WorldMesh.Heinum;
 import ru.m210projects.Build.Types.Sector;
 import ru.m210projects.Build.Types.Wall;
-import ru.m210projects.Build.Types.collections.LinkedList;
 import ru.m210projects.Build.Types.collections.Pool;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
 import ru.m210projects.Build.osd.Console;
@@ -44,7 +44,7 @@ import static java.lang.Math.sqrt;
 
 public class Tesselator {
 
-    public final List<Zoid_t> zoids = new ArrayList<Zoid_t>();
+    private final Array<Zoid_t> zoids = new Array<>(Zoid_t.class);
     protected final VertexAttribute[] attributes;
     private final Pool<Zoid_t> pZoidsPool = new Pool<>(Zoid_t::new);
     private final Engine engine;
@@ -55,8 +55,8 @@ public class Tesselator {
     private final Vector3 norm = new Vector3();
     private final Vertex[] vertex = new Vertex[3];
     private final IntArray secy = new IntArray();
-    private final ArrayList<Float> trapx0 = new ArrayList<Float>();
-    private final ArrayList<Float> trapx1 = new ArrayList<Float>();
+    private final FloatArray trapx0 = new FloatArray();
+    private final FloatArray trapx1 = new FloatArray();
     private final WorldMesh mesh;
     private int sectnum = -1;
 
@@ -66,9 +66,9 @@ public class Tesselator {
         this.attributes = attributes;
 
         int size = 0;
-        for (int i = 0; i < attributes.length; i++) {
-            if (!attributes[i].equals(VertexAttribute.ColorPacked())) {
-                size += attributes[i].numComponents;
+        for (VertexAttribute attribute : attributes) {
+            if (!attribute.equals(VertexAttribute.ColorPacked())) {
+                size += attribute.numComponents;
             } else {
                 size++;
             }
@@ -95,6 +95,10 @@ public class Tesselator {
 
     private void initZoids(final int sectnum) {
         final Sector sec = mesh.getSector(sectnum);
+        if (sec == null) {
+            return;
+        }
+
         final int n = sec.getWallnum();
 
         zoids.clear();
@@ -106,17 +110,19 @@ public class Tesselator {
         }
 
         float f, x0, y0, x1, y1, sy0, sy1;
-        int g, s, secn, ntrap, cury;
+        int g, s, secn = 0, ntrap, cury = Integer.MIN_VALUE;
 
         int startwall = sec.getWallptr();
         int endwall = startwall + sec.getWallnum() - 1;
-        int i = 0;
         for (int w = startwall; w <= endwall; w++) {
-            secy.add(mesh.getWall(w).getY());
+            Wall wal = mesh.getWall(w);
+            if (wal != null) {
+                secy.add(wal.getY());
+            }
         }
 
         secy.sort();
-        for (i = 0, secn = 0, cury = Integer.MIN_VALUE; i < n; i++) {// remove dups
+        for (int i = 0; i < n; i++) {// remove dups
             int val = secy.get(i);
             if (val > cury) {
                 secy.set(secn++, (cury = val));
@@ -135,7 +141,13 @@ public class Tesselator {
             endwall = startwall + sec.getWallnum() - 1;
             for (int w = startwall; w <= endwall; w++) {
                 Wall wal = mesh.getWall(w);
+                if (wal == null) {
+                    continue;
+                }
                 Wall wal2 = mesh.getWall(wal.getPoint2());
+                if (wal2 == null) {
+                    continue;
+                }
 
                 x0 = wal.getX();
                 y0 = wal.getY();
@@ -167,7 +179,7 @@ public class Tesselator {
 
             int j;
             for (g = (ntrap >> 1); g != 0; g >>= 1) {
-                for (i = 0; i < ntrap - g; i++) {
+                for (int i = 0; i < ntrap - g; i++) {
                     for (j = i; j >= 0; j -= g) {
 
                         if (trapx0.get(j) + trapx1.get(j) <= trapx0.get(j + g) + trapx1.get(j + g)) {
@@ -188,10 +200,10 @@ public class Tesselator {
                 continue;
             }
 
-            for (i = 0; i < ntrap; i = j + 1) {
+            for (int i = 0; i < ntrap; i = j + 1) {
                 j = i + 1;
 
-                if (i >= trapx0.size() || j >= trapx0.size()) {
+                if (i >= trapx0.size || j >= trapx0.size) {
                     Console.out.println(String.format("Sector %d is corrupt", sectnum), OsdColor.RED);
                     sec.setAsBroken();
                     zoids.clear();
@@ -222,8 +234,13 @@ public class Tesselator {
     }
 
     public int getMaxVertices() {
-        int vertices = 2 * zoids.size() * 6; // ceiling and floor
-        vertices += 30 * mesh.getSector(sectnum).getWallnum(); // (6 - top, 6 - middle, 6 bottom, 12 sky)
+        Sector sec = mesh.getSector(sectnum);
+        if (sec == null) {
+            return 0;
+        }
+
+        int vertices = 2 * zoids.size * 6; // ceiling and floor
+        vertices += 30 * sec.getWallnum(); // (6 - top, 6 - middle, 6 bottom, 12 sky)
         return 2 * vertices;
     }
 
@@ -235,7 +252,7 @@ public class Tesselator {
             case Quad: {
                 float SIZEX = 1.0f / 2;
                 float SIZEY = 1.0f / 2;
-                ArrayList<Vertex> pol = new ArrayList<Vertex>();
+                ArrayList<Vertex> pol = new ArrayList<>();
                 pol.add((Vertex) new Vertex(1, 1).set(-SIZEX, SIZEY, 0));
                 pol.add((Vertex) new Vertex(0, 1).set(SIZEX, SIZEY, 0));
                 pol.add((Vertex) new Vertex(0, 0).set(SIZEX, -SIZEY, 0));
@@ -246,19 +263,19 @@ public class Tesselator {
                     for (int a = 0; a < attributes.length; a++) {
                         switch (attributes[a].usage) {
                             case Usage.Position:
-                                vertices.addAll(vx.x, vx.y, vx.z);
+                                vertices.add(vx.x, vx.y, vx.z);
                                 break;
                             case Usage.TextureCoordinates:
-                                vertices.addAll(vx.u, vx.v);
+                                vertices.add(vx.u, vx.v);
                                 break;
                             case Usage.ColorUnpacked:
-                                vertices.addAll(1, 1, 1, 1);
+                                vertices.add(1, 1, 1, 1);
                                 break;
                             case Usage.ColorPacked:
                                 vertices.add(NumberUtils.intToFloatColor(-1));
                                 break;
                             case Usage.Normal:
-                                vertices.addAll(norm.x, norm.y, norm.z);
+                                vertices.add(norm.x, norm.y, norm.z);
                                 break;
                         }
                     }
@@ -269,22 +286,26 @@ public class Tesselator {
             case Floor:
             case Ceiling: {
                 Sector sec = mesh.getSector(num);
+                if (sec == null) {
+                    return null;
+                }
                 surf.picnum = type == Type.Floor ? sec.getFloorpicnum() : sec.getCeilingpicnum();
-                surf.obj = sec;
+                surf.index = num;
 //			surf.shade = type == Type.Floor ? sec.floorshade : sec.ceilingshade;
 //			surf.pal = type == Type.Floor ? sec.floorpal : sec.ceilingpal;
                 ArtEntry pic = engine.getTile(surf.picnum);
 
-                int n = 0, j = 0;
-                for (int i = 0; i < zoids.size(); i++) {
+                int n, j;
+                for (int i = 0; i < zoids.size; i++) {
                     for (j = 0, n = 0; j < 4; j++) {
-                        pol[n].x = zoids.get(i).x[j];
-                        pol[n].y = zoids.get(i).y[j >> 1];
+                        Zoid_t zoidT = zoids.items[i];
+                        pol[n].x = zoidT.x[j];
+                        pol[n].y = zoidT.y[j >> 1];
 
                         if ((n == 0) || (pol[n].x != pol[n - 1].x) || (pol[n].y != pol[n - 1].y)) {
                             pol[n].z = (type == Type.Floor)
-                                    ? engine.getflorzofslope((short) num, (int) (pol[n].x), (int) (pol[n].y))
-                                    : engine.getceilzofslope((short) num, (int) (pol[n].x), (int) (pol[n].y));
+                                    ? mesh.boardService.getflorzofslope(sec, (int) (pol[n].x), (int) (pol[n].y))
+                                    : mesh.boardService.getceilzofslope(sec, (int) (pol[n].x), (int) (pol[n].y));
                             n++;
                         }
                     }
@@ -314,20 +335,27 @@ public class Tesselator {
                             for (int a = 0; a < attributes.length; a++) {
                                 switch (attributes[a].usage) {
                                     case Usage.Position:
-                                        vertices.addAll(vx.x / mesh.scalexy, vx.y / mesh.scalexy, vx.z / mesh.scalez);
+                                        vertices.add(vx.x / mesh.scalexy, vx.y / mesh.scalexy, vx.z / mesh.scalez);
                                         break;
                                     case Usage.TextureCoordinates:
                                         float uptr = vx.x;
                                         float vptr = vx.y;
                                         if (!pic.hasSize()) {
-                                            vertices.addAll(0.0f, 0.0f);
+                                            vertices.add(0.0f, 0.0f);
                                             break;
                                         }
 
                                         // Texture Relativity
                                         if ((type == Type.Floor) ? sec.isRelativeTexFloor() : sec.isRelativeTexCeiling()) {
                                             Wall wal = mesh.getWall(sec.getWallptr());
+                                            if (wal == null) {
+                                                break;
+                                            }
+
                                             Wall wal2 = mesh.getWall(wal.getPoint2());
+                                            if (wal2 == null) {
+                                                break;
+                                            }
 
                                             float vecx = wal.getX() - wal2.getX();
                                             float vecy = wal.getY() - wal2.getY();
@@ -343,9 +371,9 @@ public class Tesselator {
 
                                             // Hack for slopes w/ relative alignment
                                             if ((type == Type.Floor) ? sec.isFloorSlope() : sec.isCeilingSlope()) {
-                                                double r = ((type == Type.Floor) ? sec.getFloorheinum() : sec.getCeilingheinum())
-                                                        / 4096.0;
-                                                r = sqrt(r * r + 1);
+                                                float r = ((type == Type.Floor) ? sec.getFloorheinum() : sec.getCeilingheinum())
+                                                        / 4096.0f;
+                                                r = (float) sqrt(r * r + 1);
                                                 if ((type == Type.Floor) ? !sec.isTexSwapedFloor() : !sec.isTexSwapedCeiling()) {
                                                     vptr *= r;
                                                 } else {
@@ -385,16 +413,16 @@ public class Tesselator {
                                         float vPanning = ((type == Type.Floor) ? sec.getFloorypanning() : sec.getCeilingypanning())
                                                 / 255.0f;
 
-                                        vertices.addAll(uptr / uCoff + uPanning, vptr / vCoff + vPanning);
+                                        vertices.add(uptr / uCoff + uPanning, vptr / vCoff + vPanning);
                                         break;
                                     case Usage.ColorUnpacked:
-                                        vertices.addAll(1, 1, 1, 1);
+                                        vertices.add(1, 1, 1, 1);
                                         break;
                                     case Usage.ColorPacked:
                                         vertices.add(NumberUtils.intToFloatColor(-1));
                                         break;
                                     case Usage.Normal:
-                                        vertices.addAll(norm.x, norm.y, norm.z);
+                                        vertices.add(norm.x, norm.y, norm.z);
                                         break;
                                 }
                             }
@@ -407,10 +435,13 @@ public class Tesselator {
             case Wall:
             case Sky: {
                 Wall wal = mesh.getWall(num);
-                Heinum heinum = type.getHeinum();
+                if (wal == null) {
+                    return null;
+                }
 
-                ArrayList<Vertex> pol;
-                if ((pol = mesh.getPoints(type.getHeinum(), sectnum, num)) == null || pol.size() < 3) {
+                Heinum heinum = type.getHeinum();
+                List<Vertex> pol;
+                if ((pol = WorldMesh.getPoints(engine.getBoardService(), type.getHeinum(), sectnum, num)) == null || pol.size() < 3) {
                     return null;
                 }
 
@@ -424,14 +455,15 @@ public class Tesselator {
                     }
 
                     Wall ptr = wal;
-                    if (k == 1 && wal.getNextsector() != -1 && wal.isSwapped()) {
-                        ptr = mesh.getWall(wal.getNextwall());
+                    Wall nextwall = mesh.getWall(wal.getNextwall());
+                    if (k == 1 && nextwall != null && wal.isSwapped()) {
+                        ptr = nextwall;
                     }
                     vOffs = getVCoord(wal, sectnum, k);
 
                     int picnum = (k == -1 ? ptr.getOverpicnum() : ptr.getPicnum());
                     surf.picnum = picnum;
-                    surf.obj = ptr;
+                    surf.index = ptr.getIndex();
 
                     ArtEntry pic = engine.getTile(picnum);
                     if (pic.hasSize()) {
@@ -451,8 +483,11 @@ public class Tesselator {
                         }
                     }
                 } else {
-                    surf.picnum = heinum == Heinum.SkyLower ? mesh.getSector(sectnum).getFloorpicnum() : mesh.getSector(sectnum).getCeilingpicnum();
-                    surf.obj = mesh.getSector(sectnum);
+                    Sector sec = mesh.getSector(sectnum);
+                    if (sec != null) {
+                        surf.picnum = heinum == Heinum.SkyLower ? sec.getFloorpicnum() : sec.getCeilingpicnum();
+                        surf.index = sectnum;
+                    }
                 }
 
                 vertex[0] = pol.get(0);
@@ -471,24 +506,24 @@ public class Tesselator {
                         for (int a = 0; a < attributes.length; a++) {
                             switch (attributes[a].usage) {
                                 case Usage.Position:
-                                    vertices.addAll(ver.x / mesh.scalexy, ver.y / mesh.scalexy, ver.z / mesh.scalez);
+                                    vertices.add(ver.x / mesh.scalexy, ver.y / mesh.scalexy, ver.z / mesh.scalez);
                                     break;
                                 case Usage.TextureCoordinates:
                                     if (type != Type.Sky) {
-                                        vertices.addAll(uCoff * ver.u + uPanning,
+                                        vertices.add(uCoff * ver.u + uPanning,
                                                 (vCoff * (vOffs - ver.z) / mesh.scalez) + vPanning);
                                     } else {
-                                        vertices.addAll(ver.u, ver.v);
+                                        vertices.add(ver.u, ver.v);
                                     }
                                     break;
                                 case Usage.ColorUnpacked:
-                                    vertices.addAll(1, 1, 1, 1);
+                                    vertices.add(1, 1, 1, 1);
                                     break;
                                 case Usage.ColorPacked:
                                     vertices.add(NumberUtils.intToFloatColor(-1));
                                     break;
                                 case Usage.Normal:
-                                    vertices.addAll(norm.x, norm.y, norm.z);
+                                    vertices.add(norm.x, norm.y, norm.z);
                                     break;
                             }
                         }
@@ -522,23 +557,29 @@ public class Tesselator {
         return surf;
     }
 
-    private int getVCoord(Wall wal, int sectnum, int k) {
+    private float getVCoord(Wall wal, int sectnum, int k) {
         short nextsectnum = wal.getNextsector();
-        int s3 = sectnum;
+        Sector sec = mesh.getSector(sectnum);
+        Sector nsec = mesh.getSector(nextsectnum);
+        if (sec == null) {
+            return 0;
+        }
+
+        Sector s = sec;
         int align = 0;
 
-        if (nextsectnum != -1) {
+        if (nsec != null) {
             if (k == -1) { // masked wall
                 if (wal.isOneWay()) {
                     if (!wal.isBottomAligned()) {
-                        s3 = nextsectnum;
+                        s = nsec;
                     }
                 } else {
                     align = wal.isBottomAligned() ? 1 : 0;
                     if (wal.isBottomAligned()) {
-                        s3 = (mesh.getSector(sectnum).getFloorz() < mesh.getSector(nextsectnum).getFloorz()) ? sectnum : nextsectnum;
+                        s = (sec.getFloorz() < nsec.getFloorz()) ? sec : nsec;
                     } else {
-                        s3 = (mesh.getSector(sectnum).getCeilingz() < mesh.getSector(nextsectnum).getCeilingz()) ? nextsectnum : sectnum;
+                        s = (sec.getCeilingz() < nsec.getCeilingz()) ? nsec : sec;
                     }
                 }
             } else {
@@ -546,22 +587,30 @@ public class Tesselator {
                     if (wal.isSwapped()) {
                         wal = mesh.getWall(wal.getNextwall());
                     }
-                    align = wal.isBottomAligned() ? 0 : 1;
+                    align = wal != null && wal.isBottomAligned() ? 0 : 1;
                 }
 
-                if (!wal.isBottomAligned()) {
-                    s3 = nextsectnum;
+                if (wal != null && !wal.isBottomAligned()) {
+                    s = nsec;
                 }
             }
         } else {
             align = wal.isBottomAligned() ? 1 : 0;
         }
 
-        Wall ptr = mesh.getWall(mesh.getSector(s3).getWallptr());
-        if (align == 0) {
-            return engine.getceilzofslope((short) s3, ptr.getX(), ptr.getY());
+        Wall ptr = mesh.getWall(s.getWallptr());
+        if (ptr == null) {
+            return 0;
         }
-        return engine.getflorzofslope((short) s3, ptr.getX(), ptr.getY());
+
+        if (align == 0) {
+            return mesh.boardService.getceilzofslope(s, ptr.getX(), ptr.getY());
+        }
+        return mesh.boardService.getflorzofslope(s, ptr.getX(), ptr.getY());
+    }
+
+    public boolean isEmptyResult() {
+        return zoids.isEmpty();
     }
 
     public enum Type {
@@ -595,14 +644,14 @@ public class Tesselator {
         }
     }
 
-    protected static class SurfaceInfo {
+    public static class SurfaceInfo {
         public int picnum;
-        public Object obj;
+        public int index;
         public int size, limit;
 
         protected void clear() {
             picnum = -1;
-            obj = null;
+            index = -1;
             size = 0;
             limit = 0;
         }

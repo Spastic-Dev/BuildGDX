@@ -381,7 +381,7 @@ public class BoardService {
         int cnt = 0;
         for (ListNode<Wall> wn = sector.getWallNode(); wn != null; wn = wn.getNext()) {
             Wall wal = wn.get();
-            Wall wal2 = getNextWall(wal);
+            Wall wal2 = wal.getWall2();
             int y1 = wal.getY() - y;
             int y2 = wal2.getY() - y;
 
@@ -467,34 +467,30 @@ public class BoardService {
     }
 
     public boolean isValidSector(int index) {
-        return board.isValidSector(index);
+        return getSector(index) != null;
     }
 
     public boolean isValidWall(int index) {
-        return board.isValidWall(index);
+        return getWall(index) != null;
     }
 
     public boolean isValidSprite(int index) {
-        return board.isValidSprite(index);
+        return getSprite(index) != null;
     }
 
     @Nullable
-    public Sector getSector(int index) {
+    public final Sector getSector(int index) {
         return board.getSector(index);
     }
 
     @Nullable
-    public Wall getWall(int index) {
+    public final Wall getWall(int index) {
         return board.getWall(index);
     }
 
     @Nullable
-    public Sprite getSprite(int index) {
+    public final Sprite getSprite(int index) {
         return board.getSprite(index);
-    }
-
-    public Wall getNextWall(Wall wall) {
-        return board.getWall(wall.getPoint2());
     }
 
     public int getSectorCount() {

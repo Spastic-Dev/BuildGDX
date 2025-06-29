@@ -15,6 +15,8 @@ import ru.m210projects.Build.Pattern.BuildNet;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.exceptions.WarningException;
+import ru.m210projects.Build.osd.CommandResponse;
+import ru.m210projects.Build.osd.commands.OsdCommand;
 import ru.m210projects.Build.settings.GameConfig;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.filehandle.Entry;
@@ -23,6 +25,8 @@ import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 import ru.m210projects.Build.osd.Console;
 
 import java.util.concurrent.atomic.AtomicInteger;
+
+import static ru.m210projects.Build.filehandle.Cache.FILE_ACCESSES_COUNT;
 import static ru.m210projects.Build.net.Mmulti.*;
 
 public class Engine {
@@ -33,6 +37,8 @@ public class Engine {
      *      Infinity tiles support (got rid of MAXTILES arrays)
      * BloodGDX:
      *      DeliriumTilt effect in Software renderer fixed
+     *      Fixed multiplayer disconnecting when exit button pressed
+     *      Storing keys in multiplayer fixed
      * TekwarGDX:
      *      Fix crash when disable noclip cheat and player not in a sector
      * RedneckGDX:
@@ -191,6 +197,22 @@ public class Engine {
         parallaxvisibility = 512;
 
         randomseed = 1; // random for voxels
+
+        Console.out.registerCommand(new OsdCommand("timerspeed", "timerspeed (default 120)") {
+            @Override
+            public CommandResponse execute(String[] argv) {
+                if (argv.length != 1) {
+                    return CommandResponse.DESCRIPTION_RESPONSE;
+                }
+
+                try {
+                    inittimer(game.pCfg.isLegacyTimer(), Integer.parseInt(argv[0]), timer.frameTicks);
+                } catch (Exception e) {
+                    return CommandResponse.BAD_ARGUMENT_RESPONSE;
+                }
+                return CommandResponse.OK_RESPONSE;
+            }
+        });
     }
 
     public GameConfig getConfig() {
@@ -261,16 +283,29 @@ public class Engine {
         return boardService.nextSectorNeighborZ(sectnum, thez, topbottom, direction);
     }
 
+    public ValueChart fileAccessChart;
+
     public void nextpage(float delta) { // gdxBuild
+        if (boardService.getBoard() != null) {
+            boardService.getBoard().setInterpolation(null);
+        }
+
         timer.update(delta, game.pCfg.isVSync());
         faketimerhandler();
         Console.out.draw();
 
 
-//        int chartY = 0;
-//        timer.smoothRate.render(game.getRenderer(), 0, chartY);
+        int chartY = 0;
+        if (fileAccessChart == null) {
+            fileAccessChart = new ValueChart("file accesses",300, 50, 7, "pcs").setPointsCount(3000).setShowAverage(false);
+        }
+        fileAccessChart.addValue(FILE_ACCESSES_COUNT);
+        fileAccessChart.render(game.getRenderer(), 0, chartY);
+        FILE_ACCESSES_COUNT = 0;
+
 //        chartY += timer.smoothRate.getHeight() + 20;
 //        timer.timerCount.render(game.getRenderer(), 0, chartY);
+
     }
 
     public int neartag(int xs, int ys, int zs, int sectnum, int ange, Neartag near, int neartagrange, int tagsearch) { // jfBuild

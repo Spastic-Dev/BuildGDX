@@ -18,13 +18,14 @@ package ru.m210projects.Build.Render;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Pixmap;
-import ru.m210projects.Build.BoardService;
-import ru.m210projects.Build.CRC32;
-import ru.m210projects.Build.Engine;
-import ru.m210projects.Build.EngineUtils;
+import ru.m210projects.Build.*;
+import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.TextureHandle.PixmapOutputStream;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
 import ru.m210projects.Build.Render.Types.DefaultScreenFade;
+import ru.m210projects.Build.Render.listeners.PaletteListener;
+import ru.m210projects.Build.Render.listeners.TileListener;
+import ru.m210projects.Build.Render.listeners.WorldListener;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.TextAlign;
@@ -47,7 +48,7 @@ import static ru.m210projects.Build.Pragmas.*;
 import static ru.m210projects.Build.Pragmas.divscale;
 import static ru.m210projects.Build.Strhandler.buildString;
 
-public abstract class AbstractRenderer implements Renderer {
+public abstract class AbstractRenderer implements Renderer, PaletteListener, WorldListener, TileListener {
 
     public static DefaultScreenFade DEFAULT_SCREEN_FADE = new DefaultScreenFade("Default");
 
@@ -88,9 +89,10 @@ public abstract class AbstractRenderer implements Renderer {
     public int beforedrawrooms = 1;
     public boolean inpreparemirror = false;
     /**
-     * Engine object. Should be set in {@link #init(Engine)}
+     * Engine object. Should be set in {@link #init(BuildGame)}
      */
     protected Engine engine;
+
     /**
      * Renderer dimensions (width, height)
      */
@@ -119,6 +121,13 @@ public abstract class AbstractRenderer implements Renderer {
 
         parallaxyoffs = 0;
         parallaxyscale = 65536;
+    }
+
+    /**
+     * @return BoardService with interpolation support (used in renderer only)
+     */
+    public BoardService getBoardService() {
+        return boardService;
     }
 
     public GameConfig getConfig() {
@@ -161,14 +170,14 @@ public abstract class AbstractRenderer implements Renderer {
 
     /**
      * Renderer initialization method (attach it to the game)
-     * @param engine {@link Engine} object
+     * @param game {@link BuildGame} object
      */
     @Override
-    public void init(Engine engine) {
-        this.engine = engine;
+    public void init(BuildGame game) {
+        this.engine = game.pEngine;
         this.tileManager = engine.getTileManager();
         this.paletteManager = engine.getPaletteManager();
-        this.boardService = engine.getBoardService();
+        this.boardService = game.pEngine.getBoardService(); //new BoardServiceWrapper(game);
 
         byte[] pal = paletteManager.getBasePalette();
         fpscol = 0;
@@ -181,6 +190,11 @@ public abstract class AbstractRenderer implements Renderer {
             }
         }
         this.backBufferScale = Gdx.graphics.getBackBufferScale();
+        // palette / palookup listener
+        this.paletteManager.setListener(this);
+        this.tileManager.setTileListener(this);
+        // new board, add / remove sprite listener
+        engine.getBoardService().setListener(this);
     }
 
     @Override
@@ -334,7 +348,6 @@ public abstract class AbstractRenderer implements Renderer {
 
     @Override
     public Mirror preparemirror(int dax, int day, int daz, float daang, float dahoriz, int dawall, int dasector) { // jfBuild
-        BoardService boardService = engine.getBoardService();
         Wall wal = boardService.getWall(dawall);
         if (wal == null) {
             return mirror;

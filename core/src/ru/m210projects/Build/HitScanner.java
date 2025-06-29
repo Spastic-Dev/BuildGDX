@@ -83,7 +83,7 @@ public class HitScanner {
             int x1 = Integer.MAX_VALUE;
             if (sec.isCeilingSlope()) {
                 Wall wal = wn.get();
-                Wall wal2 = service.getNextWall(wal);
+                Wall wal2 = wal.getWall2();
                 if (wal2 == null) {
                     continue;
                 }
@@ -127,7 +127,7 @@ public class HitScanner {
             x1 = Integer.MAX_VALUE;
             if (sec.isFloorSlope()) {
                 Wall wal = wn.get();
-                Wall wal2 = service.getNextWall(wal);
+                Wall wal2 = wal.getWall2();
                 if (wal2 == null) {
                     continue;
                 }
@@ -171,7 +171,7 @@ public class HitScanner {
 
             for (ListNode<Wall> node = sec.getWallNode(); node != null; node = node.getNext()) {
                 Wall wal = node.get();
-                Wall wal2 = service.getNextWall(wal);
+                Wall wal2 = wal.getWall2();
                 if (wal2 == null) {
                     continue;
                 }

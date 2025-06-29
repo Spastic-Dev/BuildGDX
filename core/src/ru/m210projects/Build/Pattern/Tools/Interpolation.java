@@ -16,215 +16,86 @@
 
 package ru.m210projects.Build.Pattern.Tools;
 
-import static ru.m210projects.Build.Engine.*;
-import static ru.m210projects.Build.Pragmas.mulscale;
-
-import java.util.Arrays;
-
 import com.badlogic.gdx.utils.Array;
-import ru.m210projects.Build.Types.collections.BitMap;
-import ru.m210projects.Build.Types.collections.DynamicArray;
-import ru.m210projects.Build.Types.collections.Pool;
-import ru.m210projects.Build.osd.Console;import ru.m210projects.Build.Types.Sector;
-import ru.m210projects.Build.Types.Sprite;
-import ru.m210projects.Build.Types.Wall;
-import ru.m210projects.Build.osd.OsdColor;
+import com.badlogic.gdx.utils.IntMap;
+import ru.m210projects.Build.Types.*;
+import ru.m210projects.Build.Types.collections.*;
 
 public class Interpolation {
 
-	public enum InterpolationType {
-		WallX, WallY, FloorZ, CeilZ, FloorH, CeilH
-	}
-
-	public static class IData {
-		public Object ptr;
-		public InterpolationType type;
-		public int oldpos;
-		public int bakpos;
-	}
-
-	public static class ILoc {
+    public static class ILoc {
 		public int x, y, z;
 		public short ang;
 	}
 
-	protected final int MAXINTERPOLATIONS = 4096;
-	protected Array<ILoc> gOldSpriteLoc = new DynamicArray<>(MAXSPRITESV7, ILoc.class);
-	protected int InterpolationCount = 0;
-	protected IData[] gInterpolationData = new IData[MAXINTERPOLATIONS];
+	protected Array<IData> gInterpolationData = new Array<>(false, 16, IData.class);
 
-	protected BitMap gWallLoc = new BitMap(MAXWALLSV7);
-	protected int[] gFloorHeinumLoc = new int[MAXSECTORS >> 3];
-	protected int[] gFloorLoc = new int[MAXSECTORS >> 3];
-	protected int[] gCeilLoc = new int[MAXSECTORS >> 3];
-	protected int[] gCeilHeinumLoc = new int[MAXSECTORS >> 3];
-	protected BitMap gSpriteLoc = new BitMap(MAXSPRITESV7);
+	protected IntMap<IWall> gWallMap = new IntMap<>();
+	protected IntMap<ISector> gSectorMap = new IntMap<>();
+	protected IntMap<ISprite> gSpriteMap = new IntMap<>();
+	protected Pool<IWall> gWallPool = new Pool<>(IWall::new);
+	protected Pool<ISector> gSectorPool = new Pool<>(ISector::new);
+	protected Pool<ISprite> gSpritePool = new Pool<>(ISprite::new);
 
-	public Interpolation() {
-		for (int i = 0; i < MAXINTERPOLATIONS; i++) {
-			gInterpolationData[i] = new IData();
-		}
-	}
+	// COMMON METHODS
 
-	protected void setinterpolation(Object obj, InterpolationType type) {
-		if (InterpolationCount == MAXINTERPOLATIONS) {
-			Console.out.println("Too many interpolations", OsdColor.RED);
-			return;
-		}
-
-		IData data = gInterpolationData[InterpolationCount++];
-
-		data.ptr = obj;
-		data.type = type;
-
-		switch (type) {
-		case WallX:
-			data.oldpos = ((Wall) obj).getX();
-			break;
-		case WallY:
-			data.oldpos = ((Wall) obj).getY();
-			break;
-		case FloorZ:
-			data.oldpos = ((Sector) obj).getFloorz();
-			break;
-		case CeilZ:
-			data.oldpos = ((Sector) obj).getCeilingz();
-			break;
-		case FloorH:
-			data.oldpos = ((Sector) obj).getFloorheinum();
-			break;
-		case CeilH:
-			data.oldpos = ((Sector) obj).getCeilingheinum();
-			break;
-		}
-	}
-
-	protected void stopinterpolation(Object obj, InterpolationType type) {
-		for (int i = InterpolationCount - 1; i >= 0; i--) {
-			IData data = gInterpolationData[i];
-			if (obj == data.ptr && data.type == type) {
-				InterpolationCount--;
-				gInterpolationData[i] = gInterpolationData[InterpolationCount];
-			}
+	public void dointerpolations(float smoothratio) {
+		smoothratio /= 65536.0f;
+		int size = gInterpolationData.size;
+		for (int i = 0; i < size; i++) {
+			gInterpolationData.get(i).dointerpolation(smoothratio);
 		}
 	}
 
 	public void clearinterpolations() {
-		InterpolationCount = 0;
-		gWallLoc.clear();
-		Arrays.fill(gFloorHeinumLoc, 0);
-		Arrays.fill(gCeilHeinumLoc, 0);
-		Arrays.fill(gFloorLoc, 0);
-		Arrays.fill(gCeilLoc, 0);
-		gSpriteLoc.clear();
+		gInterpolationData.clear();
+		gWallMap.clear();
+		gSectorMap.clear();
+		gSpriteMap.clear();
+		gWallPool.reset();
+		gSectorPool.reset();
+		gSpritePool.reset();
 	}
 
-	public void dospriteinterp(Sprite tsp, int smoothratio) {
-		ILoc oldLoc = getsprinterpolate(tsp.getOwner());
-		if (oldLoc != null) {
-			int x = oldLoc.x;
-			int y = oldLoc.y;
-			int z = oldLoc.z;
-			short nAngle = oldLoc.ang;
-
-			// interpolate sprite position
-			x += mulscale(tsp.getX() - oldLoc.x, smoothratio, 16);
-			y += mulscale(tsp.getY() - oldLoc.y, smoothratio, 16);
-			z += mulscale(tsp.getZ() - oldLoc.z, smoothratio, 16);
-			nAngle += mulscale(((tsp.getAng() - oldLoc.ang + 1024) & 0x7FF) - 1024, smoothratio, 16);
-
-			tsp.setX(x);
-			tsp.setY(y);
-			tsp.setZ(z);
-			tsp.setAng(nAngle);
-		}
-	}
-
-	public int getValue(IData obj) {
-		switch (obj.type) {
-		case WallX:
-			return ((Wall) obj.ptr).getX();
-		case WallY:
-			return ((Wall) obj.ptr).getY();
-		case FloorZ:
-			return ((Sector) obj.ptr).getFloorz();
-		case CeilZ:
-			return ((Sector) obj.ptr).getCeilingz();
-		case FloorH:
-			return ((Sector) obj.ptr).getFloorheinum();
-		case CeilH:
-			return ((Sector) obj.ptr).getCeilingheinum();
-		}
-
-		return 0;
-	}
-
-	public void dointerpolations(float smoothratio) {
-		for (int i = 0; i < InterpolationCount; i++) {
-			IData gInt = gInterpolationData[i];
-			Object obj = gInt.ptr;
-
-			int value = gInt.bakpos = getValue(gInt);
-			value = (int) (gInt.oldpos + ((value - gInt.oldpos) * smoothratio / 65536.0f));
-
-			switch (gInt.type) {
-			case WallX:
-				((Wall) obj).setX(value);
-				break;
-			case WallY:
-				((Wall) obj).setY(value);
-				break;
-			case FloorZ:
-				((Sector) obj).setFloorz(value);
-				break;
-			case CeilZ:
-				((Sector) obj).setCeilingz(value);
-				break;
-			case FloorH:
-				((Sector) obj).setFloorheinum((short) value);
-				break;
-			case CeilH:
-				((Sector) obj).setCeilingheinum((short) value);
-				break;
+	protected void stopinterpolation(Object obj) {
+		int size = gInterpolationData.size;
+		for (int i = size - 1; i >= 0; i--) {
+			IData data = gInterpolationData.get(i);
+			if (data.isEqualsPointer(obj)) {
+				gInterpolationData.removeIndex(i);
 			}
 		}
 	}
 
-	public void restoreinterpolations() {
-		for (int i = 0; i < InterpolationCount; i++) {
-			IData gInt = gInterpolationData[i];
-			Object obj = gInt.ptr;
-			switch (gInt.type) {
-			case WallX:
-				((Wall) obj).setX(gInt.bakpos);
-				break;
-			case WallY:
-				((Wall) obj).setY(gInt.bakpos);
-				break;
-			case FloorZ:
-				((Sector) obj).setFloorz(gInt.bakpos);
-				break;
-			case CeilZ:
-				((Sector) obj).setCeilingz(gInt.bakpos);
-				break;
-			case FloorH:
-				((Sector) obj).setFloorheinum((short) gInt.bakpos);
-				break;
-			case CeilH:
-				((Sector) obj).setCeilingheinum((short) gInt.bakpos);
-				break;
-			}
-		}
+	// SPRITE INTERPOLATION
+
+	public Sprite getSprite(int index) {
+		return gSpriteMap.get(index);
+	}
+
+	@Deprecated
+	public ILoc getsprinterpolate(int nSprite) {
+//		if (gSpriteMap.containsKey(nSprite)) {
+//			ISprite sprite = gSpriteMap.get(nSprite);
+//			if (sprite != null) {
+//				ILoc loc = new ILoc();
+//				loc.x = sprite.oldx;
+//				loc.y = sprite.oldy;
+//				loc.z = sprite.oldz;
+//				loc.ang = (short) sprite.oldang;
+//				return loc;
+//			}
+//		}
+
+		return null;
 	}
 
 	public boolean setsprinterpolate(int nSprite, Sprite pSprite) {
-		if (!gSpriteLoc.getBit(nSprite)) {
-			ILoc pLocation = gOldSpriteLoc.get(nSprite);
-			pLocation.x = pSprite.getX();
-			pLocation.y = pSprite.getY();
-			pLocation.z = pSprite.getZ();
-			pLocation.ang = pSprite.getAng();
-			gSpriteLoc.setBit(nSprite);
+		if (!gSpriteMap.containsKey(nSprite)) {
+			ISprite sprite = gSpritePool.obtain().set(pSprite);
+			gInterpolationData.add(sprite);
+			gSpriteMap.put(nSprite, sprite);
+
 			return true;
 		}
 
@@ -232,90 +103,230 @@ public class Interpolation {
 	}
 
 	public void clearspriteinterpolate(int nSprite) {
-		gSpriteLoc.clearBit(nSprite);
+		if (gSpriteMap.containsKey(nSprite)) {
+			stopinterpolation(nSprite);
+			gSpriteMap.remove(nSprite);
+		}
 	}
 
-	public ILoc getsprinterpolate(int nSprite) {
-		if (gSpriteLoc.getBit(nSprite)) {
-			return gOldSpriteLoc.get(nSprite);
-		}
-		return null;
+	// WALL INTERPOLATION
+
+	public IWall getWall(int nWall) {
+		return gWallMap.get(nWall);
 	}
 
 	public void setwallinterpolate(int nWall, Wall pWall) {
-		if (!gWallLoc.getBit(nWall)) {
-			setinterpolation(pWall, InterpolationType.WallX);
-			setinterpolation(pWall, InterpolationType.WallY);
-			gWallLoc.setBit(nWall);
+		if (!gWallMap.containsKey(nWall)) {
+			IWall iwall = gWallPool.obtain().set(pWall);
+			gInterpolationData.add(iwall);
+			gWallMap.put(nWall, iwall);
 		}
 	}
 
 	public void clearwallinterpolate(int nWall, Wall pWall) {
-		if (gWallLoc.getBit(nWall)) {
-			stopinterpolation(pWall, InterpolationType.WallX);
-			stopinterpolation(pWall, InterpolationType.WallY);
-			gWallLoc.clearBit(nWall);
+		if (gWallMap.containsKey(nWall)) {
+			stopinterpolation(pWall);
+			gWallMap.remove(nWall);
 		}
 	}
 
-	public void setfheinuminterpolate(int nSector, Sector pSector) {
-		if ((gFloorHeinumLoc[nSector >> 3] & pow2char[nSector & 7]) == 0) {
-			setinterpolation(pSector, InterpolationType.FloorH);
-			gFloorHeinumLoc[nSector >> 3] |= pow2char[nSector & 7];
+	// SECTOR INTERPOLATION
+
+	public ISector getSector(int index) {
+		return gSectorMap.get(index);
+	}
+
+	public void setsectorinterpolate(int nSector, Sector pSector) {
+		if (!gSectorMap.containsKey(nSector)) {
+			ISector data = gSectorPool.obtain();
+			data.set(pSector);
+
+			gInterpolationData.add(data);
+			gSectorMap.put(nSector, data);
 		}
 	}
 
-	public void clearfheinuminterpolate(int nSector, Sector pSector) {
-		if ((gFloorHeinumLoc[nSector >> 3] & pow2char[nSector & 7]) != 0) {
-			stopinterpolation(pSector, InterpolationType.FloorH);
-			gFloorHeinumLoc[nSector >> 3] &= ~pow2char[nSector & 7];
+	public void clearsectorinterpolate(int nSector, Sector pSector) {
+		if (gSectorMap.containsKey(nSector)) {
+			stopinterpolation(pSector);
+			gSectorMap.remove(nSector);
 		}
 	}
 
+	// DEPRECATED
+
+	@Deprecated
+	public void setceilinterpolate(int nSector, Sector pSector) {
+		setsectorinterpolate(nSector, pSector);
+	}
+
+	@Deprecated
+	public void setfloorinterpolate(int nSector, Sector pSector) {
+		setsectorinterpolate(nSector, pSector);
+	}
+
+	@Deprecated
 	public void setcheinuminterpolate(int nSector, Sector pSector) {
-		if ((gCeilHeinumLoc[nSector >> 3] & pow2char[nSector & 7]) == 0) {
-			setinterpolation(pSector, InterpolationType.CeilH);
-			gCeilHeinumLoc[nSector >> 3] |= pow2char[nSector & 7];
+		setsectorinterpolate(nSector, pSector);
+	}
+
+	@Deprecated
+	public void setfheinuminterpolate(int nSector, Sector pSector) {
+		setsectorinterpolate(nSector, pSector);
+	}
+
+	public interface IData {
+
+		void dointerpolation(float smoothratio);
+
+		boolean isEqualsPointer(Object obj);
+
+	}
+
+	public static class IWall extends Wall implements Interpolation.IData, Pool.Poolable {
+
+		Wall ptr;
+		int oldposx, oldposy;
+
+		@Override
+		public IWall set(Wall src) {
+			super.set(src);
+
+			this.ptr = src;
+			this.oldposx = src.getX();
+			this.oldposy = src.getY();
+
+			return this;
+		}
+
+		@Override
+		public void dointerpolation(float smoothratio) {
+			this.setX((int) (oldposx + (ptr.getX() - oldposx) * smoothratio));
+			this.setY((int) (oldposy + (ptr.getY() - oldposy) * smoothratio));
+		}
+
+		@Override
+		protected void notifyListeners() {
+		}
+
+		@Override
+		public boolean isEqualsPointer(Object obj) {
+			if (obj instanceof Wall) {
+				return obj == ptr;
+			}
+			return false;
+		}
+
+		@Override
+		public void reset() {
+			this.ptr = null;
+			this.index = -1;
+
+			this.oldposx = 0;
+			this.oldposy = 0;
 		}
 	}
 
-	public void clearcheinuminterpolate(int nSector, Sector pSector) {
-		if ((gCeilHeinumLoc[nSector >> 3] & pow2char[nSector & 7]) != 0) {
-			stopinterpolation(pSector, InterpolationType.CeilH);
-			gCeilHeinumLoc[nSector >> 3] &= ~pow2char[nSector & 7];
+	public static class ISprite extends Sprite implements Interpolation.IData, Pool.Poolable {
+
+		Sprite ptr;
+		int oldx, oldy, oldz;
+		int oldang;
+
+		@Override
+		public ISprite set(Sprite src) {
+			super.set(src);
+
+			this.ptr = src;
+			this.oldx = src.getX();
+			this.oldy = src.getY();
+			this.oldz = src.getZ();
+			this.oldang = src.getAng();
+
+			return this;
+		}
+
+		@Override
+		public void reset() {
+			this.ptr = null;
+			this.oldx = 0;
+			this.oldy = 0;
+			this.oldz = 0;
+			this.oldang = 0;
+		}
+
+		@Override
+		public void dointerpolation(float smoothratio) {
+			this.setX((int) (oldx + (ptr.getX() - oldx) * smoothratio));
+			this.setY((int) (oldy + (ptr.getY() - oldy) * smoothratio));
+			this.setZ((int) (oldz + (ptr.getZ() - oldz) * smoothratio));
+			this.setAng((int) (oldang + (((ptr.getAng() - oldang + 1024) & 0x7FF) - 1024) * smoothratio));
+		}
+
+		@Override
+		public boolean isEqualsPointer(Object obj) {
+			if (obj instanceof Sprite) {
+				return obj == ptr;
+			}
+			return false;
 		}
 	}
 
-	public boolean setfloorinterpolate(int nSector, Sector pSector) {
-		if ((gFloorLoc[nSector >> 3] & pow2char[nSector & 7]) == 0) {
-			setinterpolation(pSector, InterpolationType.FloorZ);
-			gFloorLoc[nSector >> 3] |= pow2char[nSector & 7];
-			return true;
-		}
-		return false;
-	}
+	public static class ISector extends Sector implements Interpolation.IData, Pool.Poolable {
 
-	public void clearfloorinterpolate(int nSector, Sector pSector) {
-		if ((gFloorLoc[nSector >> 3] & pow2char[nSector & 7]) != 0) {
-			stopinterpolation(pSector, InterpolationType.FloorZ);
-			gFloorLoc[nSector >> 3] &= ~pow2char[nSector & 7];
+		Sector ptr;
+		int oldfloorz, oldceilz;
+		int oldfloorheinum, oldceilingheinum;
+
+		public void set(Sector src) {
+			super.set(src);
+
+			this.ptr = src;
+			this.oldfloorz = src.getFloorz();
+			this.oldfloorheinum = src.getFloorheinum();
+			this.oldceilz = src.getCeilingz();
+			this.oldceilingheinum = src.getCeilingheinum();
+		}
+
+		@Override
+		public void dointerpolation(float smoothratio) {
+			if (oldfloorz != ptr.getFloorz()) {
+				this.setFloorz((int) (oldfloorz + (ptr.getFloorz() - oldfloorz) * smoothratio));
+			}
+
+			if (oldfloorheinum != ptr.getFloorheinum()) {
+				this.setFloorheinum((int) (oldfloorheinum + (ptr.getFloorheinum() - oldfloorheinum) * smoothratio));
+			}
+
+			if (oldceilz != ptr.getCeilingz()) {
+				this.setCeilingz((int) (oldceilz + (ptr.getCeilingz() - oldceilz) * smoothratio));
+			}
+
+			if (oldceilingheinum != ptr.getCeilingheinum()) {
+				this.setCeilingheinum((int) (oldceilingheinum + (ptr.getCeilingheinum() - oldceilingheinum) * smoothratio));
+			}
+		}
+
+		@Override
+		public void setAsBroken() {
+		}
+
+		@Override
+		public boolean isEqualsPointer(Object obj) {
+			if (obj instanceof Sector) {
+				return obj == ptr;
+			}
+			return false;
+		}
+
+		@Override
+		public void reset() {
+			index = -1;
+
+			this.oldfloorz = 0;
+			this.oldfloorheinum = 0;
+			this.oldceilz = 0;
+			this.oldceilingheinum = 0;
 		}
 	}
-
-	public boolean setceilinterpolate(int nSector, Sector pSector) {
-		if ((gCeilLoc[nSector >> 3] & pow2char[nSector & 7]) == 0) {
-			setinterpolation(pSector, InterpolationType.CeilZ);
-			gCeilLoc[nSector >> 3] |= pow2char[nSector & 7];
-			return true;
-		}
-		return false;
-	}
-
-	public void clearceilinterpolate(int nSector, Sector pSector) {
-		if ((gCeilLoc[nSector >> 3] & pow2char[nSector & 7]) != 0) {
-			stopinterpolation(pSector, InterpolationType.CeilZ);
-			gCeilLoc[nSector >> 3] &= ~pow2char[nSector & 7];
-		}
-	}
-
 }

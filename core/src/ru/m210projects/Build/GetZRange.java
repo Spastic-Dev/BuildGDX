@@ -79,7 +79,7 @@ public class GetZRange {
                 Wall wal = wn.get();
                 int k = wal.getNextsector();
                 if (k >= 0) {
-                    Wall wal2 = service.getNextWall(wal);
+                    Wall wal2 = wal.getWall2();
                     int x1 = wal.getX();
                     int x2 = wal2.getX();
                     if ((x1 < xmin) && (x2 < xmin)) {

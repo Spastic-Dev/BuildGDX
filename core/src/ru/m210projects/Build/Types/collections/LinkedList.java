@@ -89,6 +89,12 @@ public class LinkedList<T> {
         return false;
     }
 
+    public void clear() {
+        this.first = null;
+        this.last = null;
+        this.size = 0;
+    }
+
     public int getSize() {
         return size;
     }
@@ -159,6 +165,10 @@ public class LinkedList<T> {
 
         @Override
         public void addLast(ListNode<T> newNode) {
+            throw new UnsupportedOperationException();
+        }
+
+        public void clear() {
             throw new UnsupportedOperationException();
         }
 

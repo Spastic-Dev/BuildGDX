@@ -167,8 +167,13 @@ public class Polymost2D extends OrphoRenderer {
                     // Collect floor sprites to draw
                     for (ListNode<Sprite> node = boardService.getSectNode(s); node != null; node = node.getNext()) {
                         int j1 = node.getIndex();
-                        if ((node.get().getCstat() & 48) == 32) {
-                            if ((node.get().getCstat() & (64 + 8)) == (64 + 8)
+                        Sprite spr = boardService.getSprite(j1);
+                        if (spr == null) {
+                            continue;
+                        }
+
+                        if ((spr.getCstat() & 48) == 32) {
+                            if ((spr.getCstat() & (64 + 8)) == (64 + 8)
                                     || !mapSettings.isSpriteVisible(MapView.Polygons, j1)) {
                                 continue;
                             }
