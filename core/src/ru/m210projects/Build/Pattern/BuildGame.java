@@ -110,6 +110,7 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
         this.date = new Date("MMM dd, yyyy HH:mm:ss");
         this.controller = createGameProcessor();
         this.renderer = DUMMY_RENDERER;
+        this.pInt = new Interpolation();
 
         initCache(new Directory.Game(cfg.getGamePath()), new Directory(cfg.getCfgPath().getParent(), true));
         try {
@@ -206,6 +207,11 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
     public abstract DefaultPrecacheScreen getPrecacheScreen(Runnable readyCallback, PrecacheListener listener);
 
     public abstract LogSender getLogSender();
+
+    public void dointerpolations(float smoothratio) {
+        pInt.dointerpolations(smoothratio);
+        pEngine.getBoardService().getBoard().setInterpolation(pInt);
+    }
 
     @Override
     public void dispose() {
@@ -464,7 +470,7 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
         Gdx.input.setInputProcessor(processor);
         pCfg.setRawInput(pCfg.isRawInput());
 
-        renderer.init(pEngine);
+        renderer.init(this);
         pEngine.setbrightness(pEngine.getPaletteManager().getPaletteGamma(), pEngine.getPaletteManager().getBasePalette());
         if (!renderer.isInited()) {
             throw new RendererException("Renderer initialization failed");
@@ -489,6 +495,7 @@ public abstract class BuildGame extends Game implements Thread.UncaughtException
     }
 
     public void doPrecache(Runnable readyCallback) {
+        pInt.clearinterpolations(); // #GDX 06.04.2025
         PrecacheListener listener = PrecacheListener.DUMMY_PRECACHE_LISTENER;
         if (renderer instanceof PrecacheListener) {
             listener = (PrecacheListener) renderer;

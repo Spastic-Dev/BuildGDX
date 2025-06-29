@@ -11,9 +11,8 @@
 
 package ru.m210projects.Build.Render.Software;
 
-import ru.m210projects.Build.BoardService;
-import ru.m210projects.Build.Engine;
-import ru.m210projects.Build.EngineUtils;
+import ru.m210projects.Build.*;
+import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.AbstractRenderer;
 import ru.m210projects.Build.Render.DefaultMapSettings;
 import ru.m210projects.Build.Render.ModelHandle.Voxel.VoxelData;
@@ -27,7 +26,6 @@ import ru.m210projects.Build.Render.listeners.PrecacheListener;
 import ru.m210projects.Build.Render.listeners.TileListener;
 import ru.m210projects.Build.Render.listeners.WorldListener;
 import ru.m210projects.Build.Script.DefScript;
-import ru.m210projects.Build.Tables;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.Types.collections.ListNode;
 import ru.m210projects.Build.Types.font.Font;
@@ -170,10 +168,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     }
 
     @Override
-    public void init(Engine engine) {
-        super.init(engine);
-        this.paletteManager.setListener(this);
-        this.tileManager.setTileListener(this);
+    public void init(BuildGame game) {
+        super.init(game);
         changepalette(paletteManager.getCurrentPalette().getBytes());
 
         try {
@@ -369,7 +365,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     public void uninit() {
         isInited = false;
         paletteManager.setListener(PaletteListener.DUMMY_PALETTE_CHANGE_LISTENER);
-        boardService.setListener(WorldListener.DUMMY_LISTENER);
+        engine.getBoardService().setListener(WorldListener.DUMMY_LISTENER);
         tileManager.setTileListener(TileListener.DUMMY_LISTENER);
     }
 
@@ -592,9 +588,14 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             }
         }
 
+        Sector camsec = boardService.getSector(globalcursectnum);
+        if (camsec == null) {
+            return;
+        }
+
         globparaceilclip = 1;
         globparaflorclip = 1;
-        engine.getzsofslope(globalcursectnum, globalposx, globalposy, floorz, ceilz);
+        boardService.getzsofslope(camsec, globalposx, globalposy, floorz, ceilz);
 
         if (globalposz < ceilz.get()) {
             globparaceilclip = 0;
@@ -610,9 +611,11 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             mirrorsx1 = xdimen - 1;
             mirrorsx2 = 0;
             for (i = numscans - 1; i >= 0; i--) {
-                if (boardService.getWall(thewall[i]).getNextsector() < 0) {
+                Wall wal = boardService.getWall(thewall[i]);
+                if (wal == null || wal.getNextsector() < 0) {
                     continue;
                 }
+
                 if (xb1[i] < mirrorsx1) {
                     mirrorsx1 = xb1[i];
                 }
@@ -734,21 +737,24 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         int z = bunchfirst[bunch];
         int sectnum = thesector[z];
         Sector sec = boardService.getSector(sectnum);
+        if (sec == null) {
+            return;
+        }
 
         int andwstat1 = 0xff;
         int andwstat2 = 0xff;
         for (; z >= 0; z = p2[z]) // uplc/dplc calculation
         {
-            andwstat1 &= wallmost(uplc, z, sectnum, 0);
-            andwstat2 &= wallmost(dplc, z, sectnum, 1);
+            andwstat1 &= wallmost(uplc, z, sec, 0);
+            andwstat2 &= wallmost(dplc, z, sec, 1);
         }
 
         if ((andwstat1 & 3) != 3) // draw ceilings
         {
             if ((sec.getCeilingstat() & 3) == 2) {
-                grouscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sectnum, 0);
+                grouscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sec, 0);
             } else if ((sec.getCeilingstat() & 1) == 0) {
-                ceilscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sectnum);
+                ceilscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sec);
             } else {
                 parascan(/*xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], */0, bunch);
             }
@@ -757,10 +763,10 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         {
             if ((sec.getFloorstat() & 3) == 2) // slopes
             {
-                grouscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sectnum, 1);
+                grouscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sec, 1);
             } else if ((sec.getFloorstat() & 1) == 0) // solid
             {
-                florscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sectnum);
+                florscan(xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], sec);
             } else // background
             {
                 parascan(/*xb1[bunchfirst[bunch]], xb2[bunchlast[bunch]], */1, bunch);
@@ -787,21 +793,27 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
             int wallnum = thewall[z];
             Wall wal = boardService.getWall(wallnum);
-            short nextsectnum = wal.getNextsector();
-            Sector nextsec = null;
+            if (wal == null) {
+                continue;
+            }
 
             int gotswall = 0;
-
+            short nextsectnum = wal.getNextsector();
             int startsmostwallcnt = smostwallcnt;
             int startsmostcnt = smostcnt;
 
-            if (nextsectnum >= 0) {
-                nextsec = boardService.getSector(nextsectnum);
-                engine.getzsofslope(sectnum, wal.getX(), wal.getY(), fz[0], cz[0]);
-                engine.getzsofslope(sectnum, boardService.getWall(wal.getPoint2()).getX(), boardService.getWall(wal.getPoint2()).getY(), fz[1], cz[1]);
-                engine.getzsofslope(nextsectnum, wal.getX(), wal.getY(), fz[2], cz[2]);
-                engine.getzsofslope(nextsectnum, boardService.getWall(wal.getPoint2()).getX(), boardService.getWall(wal.getPoint2()).getY(), fz[3], cz[3]);
-                engine.getzsofslope(nextsectnum, globalposx, globalposy, fz[4], cz[4]);
+            Sector nextsec = boardService.getSector(nextsectnum);
+            if (nextsec != null) {
+                Wall wal2 = boardService.getWall(wal.getPoint2());
+                if (wal2 == null) {
+                    continue;
+                }
+
+                boardService.getzsofslope(sec, wal.getX(), wal.getY(), fz[0], cz[0]);
+                boardService.getzsofslope(sec, wal2.getX(), wal2.getY(), fz[1], cz[1]);
+                boardService.getzsofslope(nextsec, wal.getX(), wal.getY(), fz[2], cz[2]);
+                boardService.getzsofslope(nextsec, wal2.getX(), wal2.getY(), fz[3], cz[3]);
+                boardService.getzsofslope(nextsec, globalposx, globalposy, fz[4], cz[4]);
 
                 if ((wal.getCstat() & 48) == 16) {
                     maskwall[maskwallcnt++] = z;
@@ -822,7 +834,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                             }
                         }
                     } else {
-                        wallmost(dwall, z, nextsectnum, (char) 0);
+                        wallmost(dwall, z, nextsec, (char) 0);
                         if ((cz[2].get() > fz[0].get()) || (cz[3].get() > fz[1].get())) {
                             for (int i = x1; i <= x2; i++) {
                                 if (dwall[i] > dplc[i]) {
@@ -866,8 +878,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                         }
 
                         //if (gotswall == 0) { always true
-                            gotswall = 1;
-                            prepwall(z, wal);
+                        gotswall = 1;
+                        prepwall(z, wal);
                         //}
                         wallscan(pic, x1, x2, uplc, dwall, swall, lwall);
 
@@ -923,7 +935,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                             }
                         }
                     } else {
-                        wallmost(uwall, z, nextsectnum, (char) 1);
+                        wallmost(uwall, z, nextsec, (char) 1);
                         if ((fz[2].get() < cz[0].get()) || (fz[3].get() < cz[1].get())) {
                             for (int i = x1; i <= x2; i++) {
                                 if (uwall[i] < uplc[i]) {
@@ -936,6 +948,10 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                         if ((wal.getCstat() & 2) > 0) {
                             wallnum = wal.getNextwall();
                             wal = boardService.getWall(wallnum);
+                            if (wal == null) {
+                                continue;
+                            }
+
                             globalorientation = wal.getCstat();
                             art = getAnimatedTile(getTile(wal.getPicnum()), wallnum + 16384);
                             globalxpanning = wal.getXpanning() & 0xFF;
@@ -943,8 +959,12 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
                             globalshade = wal.getShade();
                             globalpal = wal.getPal();
+
                             wallnum = thewall[z];
                             wal = boardService.getWall(wallnum);
+                            if (wal == null) {
+                                continue;
+                            }
                         } else {
                             globalorientation = wal.getCstat();
                             art = getAnimatedTile(getTile(wal.getPicnum()), wallnum + 16384);
@@ -1076,7 +1096,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 }
                 globalshiftval = (short) (32 - globalshiftval);
                 globalyscale = (wal.getYrepeat() << (globalshiftval - 19));
-                if (nextsectnum >= 0) {
+                if (nextsec != null) {
                     if ((globalorientation & 4) == 0) {
                         globalzd = globalposz - nextsec.getCeilingz();
                     } else {
@@ -1096,7 +1116,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 }
 
                 if (gotswall == 0) {
-                    gotswall = 1;
                     prepwall(z, wal);
                 }
 
@@ -1149,8 +1168,12 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             }
         }
 
-        short sectnum = tspr.getSectnum();
-        Sector sec = boardService.getSector(sectnum);
+        // int sectnum = tspr.getSectnum();
+        Sector sec = boardService.getSector(tspr.getSectnum());
+        if (sec == null) {
+            return;
+        }
+
         globalpal = tspr.getPal();
         if (!engine.getPaletteManager().isValidPalette(globalpal)) {
             globalpal = 0; // JBF: fixes null-pointer crash
@@ -1184,8 +1207,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
                 xspan = pic.getWidth();
                 yspan = pic.getHeight();
-                xsiz = mulscale(siz, xv * xspan, 30);
-                ysiz = mulscale(siz, tspr.getYrepeat() * yspan, 14);
+                xsiz = mulscale(siz, (long) xv * xspan, 30);
+                ysiz = mulscale(siz, (long) tspr.getYrepeat() * yspan, 14);
 
                 if (((xspan >> 11) >= xsiz) || (yspan >= (ysiz >> 1))) {
                     return; // Watch out for divscale overflow
@@ -1195,7 +1218,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 if ((xspan & 1) != 0) {
                     x1 += mulscale(siz, xv, 31); // Odd xspans
                 }
-                i = mulscale(siz, xv * xoff, 30);
+                i = mulscale(siz, (long) xv * xoff, 30);
                 if ((cstat & 4) == 0) {
                     x1 -= i;
                 } else {
@@ -1589,11 +1612,21 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                             x = 0x80000000;
                         } else {
                             x = thewall[j];
-                            xp1 = boardService.getWall(x).getX();
-                            yp1 = boardService.getWall(x).getY();
-                            x = boardService.getWall(x).getPoint2();
-                            xp2 = boardService.getWall(x).getX();
-                            yp2 = boardService.getWall(x).getY();
+                            Wall wal = boardService.getWall(x);
+                            if (wal == null) {
+                                continue;
+                            }
+
+                            xp1 = wal.getX();
+                            yp1 = wal.getY();
+                            x = wal.getPoint2();
+                            Wall wal2 = boardService.getWall(x);
+                            if (wal2 == null) {
+                                continue;
+                            }
+
+                            xp2 = wal2.getX();
+                            yp2 = wal2.getY();
 
                             z1 = (xp2 - xp1) * (y1 - yp1) - (yp2 - yp1) * (x1 - xp1);
                             z2 = (xp2 - xp1) * (y2 - yp1) - (yp2 - yp1) * (x2 - xp1);
@@ -1607,7 +1640,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                                     x = -(z1 + z2);
                                 } else {
                                     if ((xp2 - xp1) * (tspr.getY() - yp1) == (tspr.getX() - xp1) * (yp2 - yp1)) {
-                                        if (boardService.getWall(thewall[j]).getNextsector() == tspr.getSectnum()) {
+                                        if (wal.getNextsector() == tspr.getSectnum()) {
                                             x = 0x80000000;
                                         } else {
                                             x = 0x7fffffff;
@@ -1909,8 +1942,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                     if (rzi[z] == 0) {
                         continue;
                     }
-                    xsi[z] = scale(rxi[z], xdimen << 15, rzi[z]) + (xdimen << 15);
-                    ysi[z] = scale(ryi[z], xdimen << 15, rzi[z]) + ((int) globalhoriz << 16);
+                    xsi[z] = scale(rxi[z], (long) xdimen << 15, rzi[z]) + (xdimen << 15);
+                    ysi[z] = scale(ryi[z], (long) xdimen << 15, rzi[z]) + ((int) globalhoriz << 16);
                     if (xsi[z] < 0) {
                         xsi[z] = 0;
                     }
@@ -1984,16 +2017,26 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
                     // if (spritewallfront(tspr,thewall[j]) == 0)
                     x = thewall[j];
-                    xp1 = boardService.getWall(x).getX();
-                    yp1 = boardService.getWall(x).getY();
-                    x = boardService.getWall(x).getPoint2();
-                    xp2 = boardService.getWall(x).getX();
-                    yp2 = boardService.getWall(x).getY();
+                    Wall wal = boardService.getWall(x);
+                    if (wal == null) {
+                        continue;
+                    }
+
+                    xp1 = wal.getX();
+                    yp1 = wal.getY();
+                    Wall wal2 = boardService.getWall(wal.getPoint2());
+                    if (wal2 == null) {
+                        continue;
+                    }
+
+                    xp2 = wal2.getX();
+                    yp2 = wal2.getY();
                     x = (xp2 - xp1) * (tspr.getY() - yp1) - (tspr.getX() - xp1) * (yp2 - yp1);
                     if ((yp > yb1[j]) && (yp > yb2[j])) {
                         x = -1;
                     }
-                    if ((x >= 0) && ((x != 0) || (boardService.getWall(thewall[j]).getNextsector() != tspr.getSectnum()))) {
+
+                    if ((x >= 0) && ((x != 0) || (wal.getNextsector() != tspr.getSectnum()))) {
                         continue;
                     }
 
@@ -2184,7 +2227,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                 }
 
                 float f = 1.0f;
-                if ((boardService.getSprite(tspr.getOwner()).getCstat() & 48) == 16 || (boardService.getSprite(tspr.getOwner()).getCstat() & 48) == 32) {
+                Sprite spr = boardService.getSprite(tspr.getOwner());
+                if (spr != null && ((spr.getCstat() & 48) == 16 || (spr.getCstat() & 48) == 32)) {
                     f *= 1.25f;
                 }
 
@@ -2214,6 +2258,9 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         int dashade = daspr.getShade();
         int dapal = daspr.getPal();
         Sector sec = boardService.getSector(daspr.getSectnum());
+        if (sec == null) {
+            return;
+        }
 
         cosang = EngineUtils.cos((int) (globalang));
         sinang = EngineUtils.sin((int) globalang);
@@ -2626,28 +2673,32 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     }
 
     private void drawmaskwall(int damaskwallcnt) {
-        int i, j, k, x, z, z1, z2, lx, rx;
-        int sectnum;
-        Sector sec, nsec;
-        Wall wal;
+        int i, j, k, x, lx, rx;
 
-        z = maskwall[damaskwallcnt];
-        wal = boardService.getWall(thewall[z]);
-        sectnum = thesector[z];
-        sec = boardService.getSector(sectnum);
-        nsec = boardService.getSector(wal.getNextsector());
-        z1 = Math.max(nsec.getCeilingz(), sec.getCeilingz());
-        z2 = Math.min(nsec.getFloorz(), sec.getFloorz());
+        int z = maskwall[damaskwallcnt];
+        Wall wal = boardService.getWall(thewall[z]);
+        if (wal == null) {
+            return;
+        }
 
-        wallmost(uwall, z, sectnum, 0);
-        wallmost(uplc, z, wal.getNextsector(), 0);
+        Sector sec = boardService.getSector(thesector[z]);
+        Sector nsec = boardService.getSector(wal.getNextsector());
+        if (sec == null || nsec == null) {
+            return;
+        }
+
+        int z1 = Math.max(nsec.getCeilingz(), sec.getCeilingz());
+        int z2 = Math.min(nsec.getFloorz(), sec.getFloorz());
+
+        wallmost(uwall, z, sec, 0);
+        wallmost(uplc, z, nsec, 0);
         for (x = xb1[z]; x <= xb2[z]; x++) {
             if (uplc[x] > uwall[x]) {
                 uwall[x] = uplc[x];
             }
         }
-        wallmost(dwall, z, sectnum, 1);
-        wallmost(dplc, z, wal.getNextsector(), 1);
+        wallmost(dwall, z, sec, 1);
+        wallmost(dplc, z, nsec, 1);
         for (x = xb1[z]; x <= xb2[z]; x++) {
             if (dplc[x] < dwall[x]) {
                 dwall[x] = dplc[x];
@@ -3001,11 +3052,9 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         }
     }
 
-    private void florscan(int x1, int x2, int sectnum) {
+    private void florscan(int x1, int x2, Sector sec) {
         int i, j, ox, oy, x, y1, y2, twall, bwall;
-        Sector sec;
 
-        sec = boardService.getSector(sectnum);
         if (sec.getFloorpal() != globalpalwritten) {
             globalpalwritten = sec.getFloorpal();
             a.setpalookupaddress(getPalookupBuffer(globalpalwritten));
@@ -3019,7 +3068,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
         setgotpic(globalpicnum);
 
-        ArtEntry pic = getAnimatedTile(getTile(globalpicnum), sectnum);
+        ArtEntry pic = getAnimatedTile(getTile(globalpicnum), sec.getIndex());
         if (!pic.hasSize()) {
             return;
         }
@@ -3042,8 +3091,18 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             globalypanning = -(globalposy << 20);
         } else {
             j = sec.getWallptr();
-            ox = boardService.getWall(boardService.getWall(j).getPoint2()).getX() - boardService.getWall(j).getX();
-            oy = boardService.getWall(boardService.getWall(j).getPoint2()).getY() - boardService.getWall(j).getY();
+            Wall wal1 = boardService.getWall(j);
+            if (wal1 == null) {
+                return;
+            }
+
+            Wall wal2 = boardService.getWall(wal1.getPoint2());
+            if (wal2 == null) {
+                return;
+            }
+
+            ox = wal2.getX() - wal1.getX();
+            oy = wal2.getY() - wal1.getY();
             i = EngineUtils.sqrt(ox * ox + oy * oy);
             if (i == 0) {
                 i = 1024;
@@ -3055,8 +3114,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             globalx2 = -globalx1;
             globaly2 = -globaly1;
 
-            ox = ((boardService.getWall(j).getX() - globalposx) << 6);
-            oy = ((boardService.getWall(j).getY() - globalposy) << 6);
+            ox = ((wal1.getX() - globalposx) << 6);
+            oy = ((wal1.getY() - globalposy) << 6);
             i = dmulscale(oy, cosglobalang, -ox, singlobalang, 14);
             j = dmulscale(ox, cosglobalang, oy, singlobalang, 14);
             ox = i;
@@ -3222,12 +3281,15 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     }
 
     private void parascan(/*int dax1, int dax2, */int dastat, int bunch) {
-        Sector sec;
-        int j, k, l, m, n, x, z, wallnum, nextsectnum, globalhorizbak;
+        int j, k, m, n, x, z, wallnum, globalhorizbak;
         short[] topptr, botptr;
 
         int sectnum = thesector[bunchfirst[bunch]];
-        sec = boardService.getSector(sectnum);
+        Sector sec = boardService.getSector(sectnum);
+        if (sec == null) {
+            return;
+        }
+
         globalhorizbak = (int) globalhoriz;
         if (parallaxyscale != 65536) {
             globalhoriz = mulscale((int) globalhoriz - (ydimen >> 1), parallaxyscale, 16) + (ydimen >> 1);
@@ -3272,18 +3334,23 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
         for (z = bunchfirst[bunch]; z >= 0; z = p2[z]) {
             wallnum = thewall[z];
-            nextsectnum = boardService.getWall(wallnum).getNextsector();
+            Wall w = boardService.getWall(wallnum);
+            if (w == null) {
+                continue;
+            }
+
+            Sector nsec = boardService.getSector(w.getNextsector());
 
             j = 0;
-            if (nextsectnum != -1) {
+            if (nsec != null) {
                 if (dastat == 0) {
-                    j = boardService.getSector(nextsectnum).getCeilingstat();
+                    j = nsec.getCeilingstat();
                 } else {
-                    j = boardService.getSector(nextsectnum).getFloorstat();
+                    j = nsec.getFloorstat();
                 }
             }
 
-            if ((nextsectnum < 0) || ((boardService.getWall(wallnum).getCstat() & 32) != 0) || ((j & 1) == 0)) {
+            if ((nsec == null) || ((w.getCstat() & 32) != 0) || ((j & 1) == 0)) {
                 if (x == -1) {
                     x = xb1[z];
                 }
@@ -3434,17 +3501,16 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         }
     }
 
-    private void grouscan(int dax1, int dax2, int sectnum, int dastat) {
+    private void grouscan(int dax1, int dax2, Sector sec, int dastat) {
         int i, j, l, x, y, dx, dy, wx, wy, y1, y2, daz;
         int daslope, dasqr;
         int shoffs, shinc, m1, m2;
         int mptr1, mptr2, nptr1, nptr2;
-        Wall wal;
-        Sector sec = boardService.getSector(sectnum);
 
         int picnum;
+
         if (dastat == 0) {
-            if (globalposz <= engine.getceilzofslope(sectnum, globalposx, globalposy)) {
+            if (globalposz <= boardService.getceilzofslope(sec, globalposx, globalposy)) {
                 return; // Back-face culling
             }
             globalorientation = sec.getCeilingstat();
@@ -3454,7 +3520,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             daslope = sec.getCeilingheinum();
             daz = sec.getCeilingz();
         } else {
-            if (globalposz >= engine.getflorzofslope(sectnum, globalposx, globalposy)) {
+            if (globalposz >= boardService.getflorzofslope(sec, globalposx, globalposy)) {
                 return; // Back-face culling
             }
             globalorientation = sec.getFloorstat();
@@ -3466,16 +3532,25 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         }
 
         setgotpic(picnum);
-        ArtEntry pic = getAnimatedTile(getTile(picnum), sectnum);
+        ArtEntry pic = getAnimatedTile(getTile(picnum), sec.getIndex());
         if (!pic.hasSize()) {
             return;
         }
 
         byte[] picBuffer = getTileBuffer(pic);
 
-        wal = boardService.getWall(sec.getWallptr());
-        wx = boardService.getWall(wal.getPoint2()).getX() - wal.getX();
-        wy = boardService.getWall(wal.getPoint2()).getY() - wal.getY();
+        Wall wal = boardService.getWall(sec.getWallptr());
+        if (wal == null) {
+            return;
+        }
+
+        Wall wal2 = boardService.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return;
+        }
+
+        wx = wal2.getX() - wal.getX();
+        wy = wal2.getY() - wal.getY();
         dasqr = a.krecipasm(EngineUtils.sqrt(wx * wx + wy * wy));
         i = mulscale(daslope, dasqr, 21);
         wx *= i;
@@ -3495,8 +3570,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
         if ((globalorientation & 64) != 0) // Relative alignment
         {
-            dx = mulscale(boardService.getWall(wal.getPoint2()).getX() - wal.getX(), dasqr, 14);
-            dy = mulscale(boardService.getWall(wal.getPoint2()).getY() - wal.getY(), dasqr, 14);
+            dx = mulscale(wal2.getX() - wal.getX(), dasqr, 14);
+            dy = mulscale(wal2.getY() - wal.getY(), dasqr, 14);
 
             i = EngineUtils.sqrt(daslope * daslope + 16777216);
 
@@ -3630,11 +3705,9 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         }
     }
 
-    private void ceilscan(int x1, int x2, int sectnum) {
+    private void ceilscan(int x1, int x2, Sector sec) {
         int i, j, ox, oy, x, y1, y2, twall, bwall;
-        Sector sec;
 
-        sec = boardService.getSector(sectnum);
         if (sec.getCeilingpal() != globalpalwritten) {
             globalpalwritten = sec.getCeilingpal();
             a.setpalookupaddress(getPalookupBuffer(globalpalwritten));
@@ -3647,7 +3720,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
         setgotpic(sec.getCeilingpicnum());
 
-        ArtEntry pic = getAnimatedTile(getTile(sec.getCeilingpicnum()), sectnum);
+        ArtEntry pic = getAnimatedTile(getTile(sec.getCeilingpicnum()), sec.getIndex());
         if (!pic.hasSize()) {
             return;
         }
@@ -3670,8 +3743,18 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             globalypanning = -(globalposy << 20);
         } else {
             j = sec.getWallptr();
-            ox = boardService.getWall(boardService.getWall(j).getPoint2()).getX() - boardService.getWall(j).getX();
-            oy = boardService.getWall(boardService.getWall(j).getPoint2()).getY() - boardService.getWall(j).getY();
+            Wall wal1 = boardService.getWall(j);
+            if (wal1 == null) {
+                return;
+            }
+
+            Wall wal2 = boardService.getWall(wal1.getPoint2());
+            if (wal2 == null) {
+                return;
+            }
+
+            ox = wal2.getX() - wal1.getX();
+            oy = wal2.getY() - wal1.getY();
             i = EngineUtils.sqrt(ox * ox + oy * oy);
             if (i == 0) {
                 i = 1024;
@@ -3683,8 +3766,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             globalx2 = -globalx1;
             globaly2 = -globaly1;
 
-            ox = ((boardService.getWall(j).getX() - globalposx) << 6);
-            oy = ((boardService.getWall(j).getY() - globalposy) << 6);
+            ox = ((wal1.getX() - globalposx) << 6);
+            oy = ((wal1.getY() - globalposy) << 6);
             i = dmulscale(oy, cosglobalang, -ox, singlobalang, 14);
             j = dmulscale(ox, cosglobalang, oy, singlobalang, 14);
             ox = i;
@@ -3908,7 +3991,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
 
     @Override
     public void drawoverheadmap(int cposx, int cposy, int czoom, short cang) {
-        ortho.drawoverheadmap(boardService, cposx, cposy, czoom, cang);
+        ortho.drawoverheadmap(engine.getBoardService(), cposx, cposy, czoom, cang);
     }
 
     @Override
@@ -4019,7 +4102,7 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         Wall wal, wal2;
         Sprite spr;
         int xs, ys, x1, y1, x2, y2, xp1, yp1, xp2 = 0, yp2 = 0, templong;
-        int z, zz, startwall, endwall, numscansbefore, scanfirst, bunchfrst;
+        int zz, startwall, endwall, numscansbefore, scanfirst, bunchfrst;
         short nextsectnum;
         BoardService service = engine.getBoardService();
         if (sectnum < 0) {
@@ -4052,18 +4135,19 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             bunchfrst = numbunches;
             numscansbefore = numscans;
 
-            if (boardService.getSector(sectnum) == null) {
+            Sector sec = boardService.getSector(sectnum);
+            if (sec == null) {
                 continue;
             }
 
-            startwall = boardService.getSector(sectnum).getWallptr();
-            endwall = startwall + boardService.getSector(sectnum).getWallnum();
+            startwall = sec.getWallptr();
+            endwall = startwall + sec.getWallnum();
             scanfirst = numscans;
 
             if (startwall < 0 || endwall < 0) {
                 continue;
             }
-            for (z = startwall; z < endwall; z++) {
+            for (int z = startwall; z < endwall; z++) {
                 wal = boardService.getWall(z);
                 if (wal == null || wal.getPoint2() < 0 || wal.getPoint2() >= MAXWALLS) {
                     continue;
@@ -4090,7 +4174,8 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                     }
                 }
 
-                if ((z == startwall) || (boardService.getWall(z - 1).getPoint2() != z)) {
+                Wall lw = boardService.getWall(z - 1);
+                if ((z == startwall) || (lw != null && lw.getPoint2() != z)) {
                     xp1 = dmulscale(y1, cosglobalang, -x1, singlobalang, 6);
                     yp1 = dmulscale(x1, cosviewingrangeglobalang, y1, sinviewingrangeglobalang, 6);
                 } else {
@@ -4172,23 +4257,25 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
                     }
                 } while (false);
 
-                if ((boardService.getWall(z).getPoint2() < z) && (scanfirst < numscans)) {
+                if ((wal.getPoint2() < z) && (scanfirst < numscans)) {
                     p2[numscans - 1] = (short) scanfirst;
                     scanfirst = numscans;
                 }
             }
 
-            for (z = numscansbefore; z < numscans; z++) {
+            for (int z = numscansbefore; z < numscans; z++) {
                 if (z >= MAXWALLSB || p2[z] >= MAXWALLSB) {
                     continue;
                 }
-                if ((boardService.getWall(thewall[z]).getPoint2() != thewall[p2[z]]) || (xb2[z] >= xb1[p2[z]])) {
+                Wall w = boardService.getWall(thewall[z]);
+
+                if ((w != null && w.getPoint2() != thewall[p2[z]]) || (xb2[z] >= xb1[p2[z]])) {
                     bunchfirst[numbunches++] = p2[z];
                     p2[z] = -1;
                 }
             }
 
-            for (z = bunchfrst; z < numbunches; z++) {
+            for (int z = bunchfrst; z < numbunches; z++) {
                 if (p2[z] >= MAXWALLSB) {
                     continue;
                 }
@@ -4208,9 +4295,17 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         }
 
         Wall wal = boardService.getWall(w);
+        if (wal == null) {
+            return false;
+        }
+
         int x1 = wal.getX();
         int y1 = wal.getY();
         wal = boardService.getWall(wal.getPoint2());
+        if (wal == null) {
+            return false;
+        }
+
         return (dmulscale(wal.getX() - x1, s.getY() - y1, -(s.getX() - x1), wal.getY() - y1, 32) >= 0);
     }
 
@@ -4250,15 +4345,31 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         int x11, y11, x21, y21, x12, y12, x22, y22, dx, dy, t1, t2;
 
         wal = boardService.getWall(thewall[l1]);
+        if (wal == null) {
+            return -1;
+        }
+
         x11 = wal.getX();
         y11 = wal.getY();
         wal = boardService.getWall(wal.getPoint2());
+        if (wal == null) {
+            return -1;
+        }
+
         x21 = wal.getX();
         y21 = wal.getY();
         wal = boardService.getWall(thewall[l2]);
+        if (wal == null) {
+            return -1;
+        }
+
         x12 = wal.getX();
         y12 = wal.getY();
         wal = boardService.getWall(wal.getPoint2());
+        if (wal == null) {
+            return -1;
+        }
+
         x22 = wal.getX();
         y22 = wal.getY();
 
@@ -4429,38 +4540,56 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         return (bad);
     }
 
-    private int wallmost(short[] mostbuf, int w, int sectnum, int dastat) {
-        int bad, i, j, y, z, inty, intz, xcross, yinc, fw;
+    private int wallmost(short[] mostbuf, int w, Sector sec, int dastat) {
+        int bad, i, j, y, z, inty, intz, xcross, yinc;
         int x1, y1, z1, x2, y2, z2, xv, yv, dx, dy, dasqr, oz1, oz2;
         int s1, s2, s3, s4, ix1, ix2, iy1, iy2;
         int t;
 
         if (dastat == 0) {
-            z = (boardService.getSector(sectnum).getCeilingz() - globalposz);
-            if ((boardService.getSector(sectnum).getCeilingstat() & 2) == 0) {
+            z = (sec.getCeilingz() - globalposz);
+            if ((sec.getCeilingstat() & 2) == 0) {
                 return (owallmost(mostbuf, w, z));
             }
         } else {
-            z = (boardService.getSector(sectnum).getFloorz() - globalposz);
-            if ((boardService.getSector(sectnum).getFloorstat() & 2) == 0) {
+            z = (sec.getFloorz() - globalposz);
+            if ((sec.getFloorstat() & 2) == 0) {
                 return (owallmost(mostbuf, w, z));
             }
         }
 
         i = thewall[w];
-        if (i == boardService.getSector(sectnum).getWallptr()) {
+        if (i == sec.getWallptr()) {
             return (owallmost(mostbuf, w, z));
         }
 
-        x1 = boardService.getWall(i).getX();
-        x2 = boardService.getWall(boardService.getWall(i).getPoint2()).getX() - x1;
-        y1 = boardService.getWall(i).getY();
-        y2 = boardService.getWall(boardService.getWall(i).getPoint2()).getY() - y1;
+        Wall wal = boardService.getWall(i);
+        if (wal == null) {
+            return 0;
+        }
 
-        fw = boardService.getSector(sectnum).getWallptr();
-        i = boardService.getWall(fw).getPoint2();
-        dx = boardService.getWall(i).getX() - boardService.getWall(fw).getX();
-        dy = boardService.getWall(i).getY() - boardService.getWall(fw).getY();
+        Wall wal2 = boardService.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return 0;
+        }
+
+        x1 = wal.getX();
+        x2 = wal2.getX() - x1;
+        y1 = wal.getY();
+        y2 = wal2.getY() - y1;
+
+        Wall fwal = boardService.getWall(sec.getWallptr());
+        if (fwal == null) {
+            return 0;
+        }
+
+        Wall fwal2 = boardService.getWall(fwal.getPoint2());
+        if (fwal2 == null) {
+            return 0;
+        }
+
+        dx = fwal2.getX() - fwal.getX();
+        dy = fwal2.getY() - fwal.getY();
         dasqr = a.krecipasm(EngineUtils.sqrt(dx * dx + dy * dy));
 
         if (xb1[w] == 0) {
@@ -4476,14 +4605,14 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             i = divscale(i, j, 28);
         }
         if (dastat == 0) {
-            t = mulscale(boardService.getSector(sectnum).getCeilingheinum(), dasqr, 15);
-            z1 = boardService.getSector(sectnum).getCeilingz();
+            t = mulscale(sec.getCeilingheinum(), dasqr, 15);
+            z1 = sec.getCeilingz();
         } else {
-            t = mulscale(boardService.getSector(sectnum).getFloorheinum(), dasqr, 15);
-            z1 = boardService.getSector(sectnum).getFloorz();
+            t = mulscale(sec.getFloorheinum(), dasqr, 15);
+            z1 = sec.getFloorz();
         }
-        z1 = dmulscale((long) dx * t, mulscale(y2, i, 20) + ((long) (y1 - boardService.getWall(fw).getY()) << 8), (long) -dy * t,
-                mulscale(x2, i, 20) + ((long) (x1 - boardService.getWall(fw).getX()) << 8), 24) + ((z1 - globalposz) << 7);
+        z1 = dmulscale((long) dx * t, mulscale(y2, i, 20) + ((long) (y1 - fwal.getY()) << 8), (long) -dy * t,
+                mulscale(x2, i, 20) + ((long) (x1 - fwal.getX()) << 8), 24) + ((z1 - globalposz) << 7);
 
         if (xb2[w] == xdimen - 1) {
             xv = cosglobalang - sinviewingrangeglobalang;
@@ -4498,14 +4627,14 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
             i = divscale(i, j, 28);
         }
         if (dastat == 0) {
-            t = mulscale(boardService.getSector(sectnum).getCeilingheinum(), dasqr, 15);
-            z2 = boardService.getSector(sectnum).getCeilingz();
+            t = mulscale(sec.getCeilingheinum(), dasqr, 15);
+            z2 = sec.getCeilingz();
         } else {
-            t = mulscale(boardService.getSector(sectnum).getFloorheinum(), dasqr, 15);
-            z2 = boardService.getSector(sectnum).getFloorz();
+            t = mulscale(sec.getFloorheinum(), dasqr, 15);
+            z2 = sec.getFloorz();
         }
-        z2 = dmulscale((long) dx * t, mulscale(y2, i, 20) + ((long) (y1 - boardService.getWall(fw).getY()) << 8), (long) -dy * t,
-                mulscale(x2, i, 20) + ((long) (x1 - boardService.getWall(fw).getX()) << 8), 24) + ((z2 - globalposz) << 7);
+        z2 = dmulscale((long) dx * t, mulscale(y2, i, 20) + ((long) (y1 - fwal.getY()) << 8), (long) -dy * t,
+                mulscale(x2, i, 20) + ((long) (x1 - fwal.getX()) << 8), 24) + ((z2 - globalposz) << 7);
 
         s1 = mulscale(globaluclip, yb1[w], 20);
         s2 = mulscale(globaluclip, yb2[w], 20);
@@ -4720,10 +4849,6 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
         changepalette(palette);
     }
 
-    public BoardService getBoardService() {
-        return boardService;
-    }
-
     public PaletteManager getPaletteManager() {
         return engine.getPaletteManager();
     }
@@ -4740,6 +4865,18 @@ public class Software extends AbstractRenderer implements PaletteListener, TileL
     @Override
     public void onPrecacheTile(int tileNum, boolean ifSprite) {
         getTileBuffer(getTile(tileNum));
+    }
+
+    @Override
+    public void onLoadBoard(Board board) {
+    }
+
+    @Override
+    public void onAddSprite(int spriteNum) {
+    }
+
+    @Override
+    public void onRemoveSprite(int spriteNum) {
     }
 
     public interface ChangeListener {

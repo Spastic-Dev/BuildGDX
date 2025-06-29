@@ -20,11 +20,10 @@
 package ru.m210projects.Build;
 
 import org.jetbrains.annotations.Nullable;
+import ru.m210projects.Build.Pattern.Tools.Interpolation;
+import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.Types.collections.LinkedList;
-import ru.m210projects.Build.osd.Console;import ru.m210projects.Build.Types.BuildPos;
-import ru.m210projects.Build.Types.Sector;
-import ru.m210projects.Build.Types.Sprite;
-import ru.m210projects.Build.Types.Wall;
+import ru.m210projects.Build.osd.Console;
 import ru.m210projects.Build.osd.OsdColor;
 
 import java.util.List;
@@ -35,6 +34,7 @@ public class Board {
     private final Sector[] sectors;
     private final Wall[] walls;
     private final List<Sprite> sprites;
+    protected Interpolation interpolation;
 
     public Board(BuildPos pos, Sector[] sectors, Wall[] walls, List<Sprite> sprites) {
         this.pos = pos;
@@ -42,22 +42,31 @@ public class Board {
         this.walls = walls;
         this.sprites = sprites;
 
+        // wall array init
+        for (int w = 0; w < walls.length; w++) {
+            Wall wal = walls[w];
+            wal.setIndex(w);
+            Wall wal2 = getWall(wal.getPoint2());
+            if (wal2 != null) {
+                wal.setWallGetter(this::getWall);
+            }
+        }
+
         // sector wall array init with wall checking
         for (int s = 0; s < sectors.length; s++) {
             Sector sec = sectors[s];
+            sec.setIndex(s);
             LinkedList<Wall> wallList = new LinkedList<>();
 
             int startWall = sec.getWallptr();
             int endWall = startWall + sec.getWallnum() - 1;
             for (int i = startWall; i <= endWall; i++) {
                 Wall wal = getWall(i);
-                Wall wal2;
-                if (wal == null || (wal2 = getWall(wal.getPoint2())) == null) {
+                if (wal == null || wal.getWall2() == null) {
                     wallList = new LinkedList<>();
                     break;
                 }
-                wal.setWall2(wal2);
-                wallList.addLast(wal.buildNode(i));
+                wallList.addLast(wal.buildNode());
             }
 
             if (wallList.getSize() >= 3
@@ -68,6 +77,10 @@ public class Board {
                 sec.setAsBroken();
             }
         }
+    }
+
+    public void setInterpolation(Interpolation interpolation) {
+        this.interpolation = interpolation;
     }
 
     public BuildPos getPos() {
@@ -91,6 +104,14 @@ public class Board {
         if(!isValidSprite(index)) {
             return null;
         }
+
+        if (interpolation != null) {
+            Sprite spr = interpolation.getSprite(index);
+            if (spr != null) {
+                return spr;
+            }
+        }
+
         return sprites.get(index);
     }
 
@@ -99,6 +120,14 @@ public class Board {
         if(!isValidWall(index)) {
             return null;
         }
+
+        if (interpolation != null) {
+            Wall wall = interpolation.getWall(index);
+            if (wall != null) {
+                return wall;
+            }
+        }
+
         return walls[index];
     }
 
@@ -107,6 +136,14 @@ public class Board {
         if(!isValidSector(index)) {
             return null;
         }
+
+        if (interpolation != null) {
+            Sector sector = interpolation.getSector(index);
+            if (sector != null) {
+                return sector;
+            }
+        }
+
         return sectors[index];
     }
 
@@ -122,15 +159,15 @@ public class Board {
         return sprites.size();
     }
 
-    public boolean isValidSector(int sectnum) {
+    private boolean isValidSector(int sectnum) {
         return sectnum >= 0 && sectnum < sectors.length;
     }
 
-    public boolean isValidWall(int wallnum) {
+    private boolean isValidWall(int wallnum) {
         return wallnum >= 0 && wallnum < walls.length;
     }
 
-    public boolean isValidSprite(int spritenum) {
+    private boolean isValidSprite(int spritenum) {
         return spritenum >= 0 && spritenum < sprites.size();
     }
 }

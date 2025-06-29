@@ -29,6 +29,7 @@ import com.badlogic.gdx.math.Plane;
 import ru.m210projects.Build.Board;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Gameutils;
+import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.*;
 import ru.m210projects.Build.Render.GdxRender.Scanner.SectorScanner;
 import ru.m210projects.Build.Render.GdxRender.Scanner.VisibleSector;
@@ -64,7 +65,6 @@ import ru.m210projects.Build.settings.GameConfig;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.Arrays;
 
 import static com.badlogic.gdx.graphics.GL20.*;
 import static java.lang.Math.max;
@@ -142,14 +142,11 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     @Override
-    public void init(Engine engine) {
-        super.init(engine);
+    public void init(BuildGame game) {
+        super.init(game);
 
         try {
             this.textureCache = getTextureManager();
-            this.paletteManager.setListener(this);
-            this.boardService.setListener(this);
-            this.tileManager.setTileListener(this);
             this.modelManager = new GDXModelManager(this);
             this.sprR = new SpriteRenderer(engine, this);
             this.mdR = new GDXModelRenderer(this);
@@ -214,16 +211,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         config.setgFov(config.getgFov());
         setview(0, 0, xdim - 1, ydim - 1);
         resizeglcheck();
-    }
-
-    @Override
-    public int getWidth() {
-        return xdim;
-    }
-
-    @Override
-    public int getHeight() {
-        return ydim;
     }
 
     @Override
@@ -299,7 +286,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         sectors.clear();
         scanner.clear();
         scanner.setShowInvisibility(showinvisibility);
-        scanner.process(sectors, cam, world, globalcursectnum, windowx2 + 1, windowy2 + 1);
+        scanner.process(sectors, cam, globalcursectnum, windowx2 + 1, windowy2 + 1);
 
         renderingType = RenderingType.Nothing;
         if (inpreparemirror) {
@@ -470,7 +457,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             if (engine.getConfig().isUseModels()) {
                 GLModel md = modelManager.getModel(tspr.getPicnum(), tspr.getPal());
                 if (md != null) {
-                    if (boardService.isValidSprite(tspr.getOwner())) {
+                    if (boardService.getSprite(tspr.getOwner()) != null) {
                         if (mdR.mddraw(md, tspr)) {
                             return;
                         }
@@ -1037,7 +1024,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         ByteBuffer pix8Buffer = ByteBuffer.allocateDirect(xsiz * ysiz);
 
         PaletteManager paletteManager = engine.getPaletteManager();
-        byte[] basePalette = paletteManager.getBasePalette();
         FastColorLookup fastColorLookup = paletteManager.getFastColorLookup();
 
         int base = 0, r, g, b;
@@ -1048,7 +1034,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     r = (frameBuffer.get(base++) & 0xFF) >> 2;
                     g = (frameBuffer.get(base++) & 0xFF) >> 2;
                     b = (frameBuffer.get(base++) & 0xFF) >> 2;
-                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
                 }
             }
         } else {
@@ -1059,7 +1045,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 if (byteperpixel == 4) {
                     base++; // Android
                 }
-                pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
             }
         }
 
@@ -1386,7 +1372,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     protected GDXOrtho allocOrphoRenderer(Engine engine) {
-        return new GDXOrtho(this, new DefaultMapSettings(engine.getBoardService()));
+        return new GDXOrtho(this, new DefaultMapSettings(boardService));
     }
 
     protected int[] getMirrorTextures() {

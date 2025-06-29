@@ -18,9 +18,9 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import ru.m210projects.Build.Board;
-import ru.m210projects.Build.BoardService;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.EngineUtils;
+import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.*;
 import ru.m210projects.Build.Render.ModelHandle.GLModel;
 import ru.m210projects.Build.Render.ModelHandle.ModelManager;
@@ -55,6 +55,7 @@ import ru.m210projects.Build.settings.GameConfig;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 import static com.badlogic.gdx.graphics.GL20.*;
@@ -68,7 +69,10 @@ import static ru.m210projects.Build.Render.Types.GL10.*;
 
 public class Polymost extends AbstractRenderer implements PaletteListener, WorldListener, TileListener, PrecacheListener {
 
-    protected static final float vertices[] = new float[]{-2.5f, 1.0f, 2.5f, 1.0f, 0.0f, -2.5f};
+    protected static final float[] vertices = new float[]{-2.5f, 1.0f, 2.5f, 1.0f, 0.0f, -2.5f};
+
+    private final AtomicInteger floorz = new AtomicInteger();
+    private final AtomicInteger ceilz = new AtomicInteger();
 
     protected final static int MAXWALLSB = ((MAXWALLS >> 2) + (MAXWALLS >> 3));
     private static final Vector2 projPoint = new Vector2();
@@ -83,7 +87,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     public static int r_parallaxskypanning = 0; // XXX
     public static int r_vertexarrays = 1; // Vertex Array model drawing cvar
     public static int r_vbos = 1; // Vertex Buffer Objects model drawing cvars
-    private static float dceilzsofslope, dfloorzsofslope;
+
     protected final com.badlogic.gdx.graphics.Color polyColor = new com.badlogic.gdx.graphics.Color();
     protected final float[][] matrix = new float[4][4];
     private final int[] spritesx = new int[MAXSPRITESONSCREEN + 1];
@@ -117,7 +121,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     private final Surface[] dmaskwall = new Surface[8];
     //	private int framesize;
     private final float[] drawmaskwall_csy = new float[4], drawmaskwall_fsy = new float[4];
-    private final int[] drawmaskwall_cz = new int[4], drawmaskwall_fz = new int[4];
+    private final float[] drawmaskwall_cz = new float[4], drawmaskwall_fz = new float[4];
     private final float TSPR_OFFSET_FACTOR = 0.000008f;
     private final Surface[] dsprite = new Surface[6];
     private final float[] drawsprite_ft = new float[4];
@@ -135,7 +139,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     protected Sprite[] tspriteptr = new Sprite[MAXSPRITESONSCREEN + 1];
 
     protected float shadescale = 1.1f;
-    protected int shadescale_unbounded = 0;
     protected float curpolygonoffset; // internal polygon offset stack for drawing flat sprites to avoid depth
     protected float gyxscale, gviewxrange, ghalfx, grhalfxdown10, grhalfxdown10x;
     protected double gxyaspect;
@@ -228,7 +231,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         gl.glLoadIdentity();
 
         paletteManager.setListener(PaletteListener.DUMMY_PALETTE_CHANGE_LISTENER);
-        boardService.setListener(WorldListener.DUMMY_LISTENER);
+        engine.getBoardService().setListener(WorldListener.DUMMY_LISTENER);
         tileManager.setTileListener(TileListener.DUMMY_LISTENER);
         textureCache.uninit();
         modelManager.dispose();
@@ -244,16 +247,11 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     @Override
-    public void init(Engine engine) {
-        super.init(engine);
+    public void init(BuildGame game) {
+        super.init(game);
         try {
             this.gl = GL10.instance;
             this.textureCache = getTextureManager();
-            // palette / palookup listener
-            this.paletteManager.setListener(this);
-            // new board, add / remove sprite listener
-            this.boardService.setListener(this);
-            this.tileManager.setTileListener(this);
             this.modelManager = new PolymostModelManager(this);
             this.mdrenderer = new PolymostModelRenderer(this);
             this.ortho = allocOrphoRenderer(engine);
@@ -350,10 +348,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         setview(bakwindowx1[setviewcnt], bakwindowy1[setviewcnt], bakwindowx2[setviewcnt], bakwindowy2[setviewcnt]);
     }
 
-    public BoardService getBoardService() {
-        return engine.getBoardService();
-    }
-
     protected byte[] setviewbuf() { // gdxBuild
         int width = baktile.getWidth();
         int heigth = baktile.getHeight();
@@ -372,16 +366,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
 
         return data;
-    }
-
-    @Override
-    public int getWidth() {
-        return xdim;
-    }
-
-    @Override
-    public int getHeight() {
-        return ydim;
     }
 
     protected TextureManager newTextureManager(Engine engine) {
@@ -489,16 +473,16 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         polyColor.r = polyColor.g = polyColor.b = f;
 
         switch (method & 3) {
-            default:
-            case 0:
-            case 1:
-                polyColor.a = 1.0f;
-                break;
             case 2:
                 polyColor.a = TRANSLUSCENT1;
                 break;
             case 3:
                 polyColor.a = TRANSLUSCENT2;
+                break;
+            case 0:
+            case 1:
+            default:
+                polyColor.a = 1.0f;
                 break;
         }
 
@@ -989,11 +973,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             gl.glDisable(GL_BLEND);
             gl.glDisable(GL_ALPHA_TEST); // alpha_test
         } else {
-            float al = 0.0f; // PLAG : default alphacut was 0.32 before goodalpha
-            if (pth != null && pth.getAlphaCut() >= 0.0f) {
-                al = pth.getAlphaCut();
-            }
-
+            float al = Math.max(pth.getAlphaCut(), 0.0f); // PLAG : default alphacut was 0.32 before goodalpha
             if (HOM) {
                 al = 0.0f; // invalid textures ignore the alpha cutoff settings
             }
@@ -1199,12 +1179,9 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     private void nonparallaxed(double nx0, double ny0, double nx1, double ny1, double ryp0, double ryp1, float x0,
-                               float x1, float cf_y0, float cf_y1, int have_floor, int sectnum, boolean floor) {
+                               float x1, float cf_y0, float cf_y1, int have_floor, final Sector sec, boolean floor) {
         double fx, fy, ox, oy, oz, ox2, oy2, r;
         int i;
-
-        BoardService boardService = engine.getBoardService();
-        Sector sec = boardService.getSector(sectnum);
 
         if ((globalorientation & 64) == 0) {
             nonparallaxed_ft[0] = globalposx;
@@ -1213,16 +1190,26 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             nonparallaxed_ft[3] = singlobalang;
         } else {
             // relative alignment
-            fx = boardService.getWall(boardService.getWall(sec.getWallptr()).getPoint2()).getX() - boardService.getWall(sec.getWallptr()).getX();
-            fy = boardService.getWall(boardService.getWall(sec.getWallptr()).getPoint2()).getY() - boardService.getWall(sec.getWallptr()).getY();
+            Wall wal = boardService.getWall(sec.getWallptr());
+            if (wal == null) {
+                return;
+            }
+
+            Wall wal2 = boardService.getWall(wal.getPoint2());
+            if (wal2 == null) {
+                return;
+            }
+
+            fx = wal2.getX() - wal.getX();
+            fy = wal2.getY() - wal.getY();
             r = 1.0 / sqrt(fx * fx + fy * fy);
             fx *= r;
             fy *= r;
 
             nonparallaxed_ft[2] = cosglobalang * fx + singlobalang * fy;
             nonparallaxed_ft[3] = singlobalang * fx - cosglobalang * fy;
-            nonparallaxed_ft[0] = (globalposx - boardService.getWall(sec.getWallptr()).getX()) * fx + (globalposy - boardService.getWall(sec.getWallptr()).getY()) * fy;
-            nonparallaxed_ft[1] = (globalposy - boardService.getWall(sec.getWallptr()).getY()) * fx - (globalposx - boardService.getWall(sec.getWallptr()).getX()) * fy;
+            nonparallaxed_ft[0] = (globalposx - wal.getX()) * fx + (globalposy - wal.getY()) * fy;
+            nonparallaxed_ft[1] = (globalposy - wal.getY()) * fx - (globalposx - wal.getX()) * fy;
             if ((globalorientation & 4) == 0) {
                 globalorientation ^= 32;
             } else {
@@ -1330,9 +1317,9 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             nonparallaxed_py[0] = cf_y0;
             nonparallaxed_py[1] = cf_y1;
             if (floor) {
-                nonparallaxed_py[2] = (polymost_getflorzofslope(sectnum, ox, oy) - globalposz) * oy2 + ghoriz;
+                nonparallaxed_py[2] = (polymost_getflorzofslope(sec, ox, oy) - globalposz) * oy2 + ghoriz;
             } else {
-                nonparallaxed_py[2] = (polymost_getceilzofslope(sectnum, ox, oy) - globalposz) * oy2 + ghoriz;
+                nonparallaxed_py[2] = (polymost_getceilzofslope(sec, ox, oy) - globalposz) * oy2 + ghoriz;
             }
 
             ox = nonparallaxed_py[1] - nonparallaxed_py[2];
@@ -1371,11 +1358,11 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         clipper.setMethod((globalorientation >> 7) & 3);
         if (have_floor != 0) {
-            if (globalposz >= polymost_getflorzofslope(sectnum, globalposx, globalposy)) {
+            if (globalposz >= polymost_getflorzofslope(sec, globalposx, globalposy)) {
                 clipper.setMethod(-1); // Back-face culling
             }
         } else {
-            if (globalposz <= polymost_getceilzofslope(sectnum, globalposx, globalposy)) {
+            if (globalposz <= polymost_getceilzofslope(sec, globalposx, globalposy)) {
                 clipper.setMethod(-1); // Back-face culling
             }
         }
@@ -1429,16 +1416,17 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     private void drawalls(int bunch) {
-        Sector sec, nextsec;
         Wall wal, wal2;
         float x0, x1, cy0, cy1, fy0, fy1, xp0, yp0, xp1, yp1, ryp0, ryp1, nx0, ny0, nx1, ny1;
         float t, t0, t1, ocy0, ocy1, ofy0, ofy1, oxp0, oyp0, fwalxrepeat;
         double oguo, ogux, oguy;
-        int i, x, y, z, wallnum, sectnum, nextsectnum;
+        int i, x, y, z, wallnum;
 
-        BoardService boardService = engine.getBoardService();
-        sectnum = thesector[bunchfirst[bunch]];
-        sec = boardService.getSector(sectnum);
+        final int sectnum = thesector[bunchfirst[bunch]];
+        final Sector sec = boardService.getSector(sectnum);
+        if (sec == null) {
+            return;
+        }
 
         // FIXME getTile(globalpicnum) what picnum is using here???
         calc_and_apply_fog(getTile(globalpicnum), sec.getFloorshade(), sec.getVisibility(), sec.getFloorpal());
@@ -1449,10 +1437,16 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             wallnum = thewall[z];
 
             wal = boardService.getWall(wallnum);
-            wal2 = boardService.getWall(wal.getPoint2());
-            nextsectnum = wal.getNextsector();
-            nextsec = nextsectnum >= 0 ? boardService.getSector(nextsectnum) : null;
+            if (wal == null) {
+                continue;
+            }
 
+            wal2 = boardService.getWall(wal.getPoint2());
+            if (wal2 == null) {
+                continue;
+            }
+
+            Sector nextsec = boardService.getSector(wal.getNextsector());
             fwalxrepeat = wal.getXrepeat() & 0xFF;
 
             // Offset&Rotate 3D coordinates to screen 3D space
@@ -1508,12 +1502,12 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             ryp0 *= gyxscale;
             ryp1 *= gyxscale;
 
-            polymost_getzsofslope(sectnum, nx0, ny0);
-            cy0 = (dceilzsofslope - globalposz) * ryp0 + ghoriz;
-            fy0 = (dfloorzsofslope - globalposz) * ryp0 + ghoriz;
-            polymost_getzsofslope(sectnum, nx1, ny1);
-            cy1 = (dceilzsofslope - globalposz) * ryp1 + ghoriz;
-            fy1 = (dfloorzsofslope - globalposz) * ryp1 + ghoriz;
+            boardService.getzsofslope(sec, (int) nx0, (int) ny0, floorz, ceilz);
+            cy0 = (ceilz.get() - globalposz) * ryp0 + ghoriz;
+            fy0 = (floorz.get() - globalposz) * ryp0 + ghoriz;
+            boardService.getzsofslope(sec, (int) nx1, (int) ny1, floorz, ceilz);
+            cy1 = (ceilz.get() - globalposz) * ryp1 + ghoriz;
+            fy1 = (floorz.get() - globalposz) * ryp1 + ghoriz;
 
             { // DRAW FLOOR
                 renderingType = RenderingType.Floor.setIndex(sectnum);
@@ -1533,9 +1527,9 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 global_cf_heinum = sec.getFloorheinum();
 
                 if ((globalorientation & 1) == 0) {
-                    nonparallaxed(nx0, ny0, nx1, ny1, ryp0, ryp1, x0, x1, fy0, fy1, 1, sectnum, true);
-                } else if ((nextsectnum < 0) || ((boardService.getSector(nextsectnum).getFloorstat() & 1) == 0)) {
-                    drawbackground(sectnum, x0, x1, fy0, fy1, true);
+                    nonparallaxed(nx0, ny0, nx1, ny1, ryp0, ryp1, x0, x1, fy0, fy1, 1, sec, true);
+                } else if (nextsec == null || ((nextsec.getFloorstat() & 1) == 0)) {
+                    drawbackground(sec, x0, x1, fy0, fy1, true);
                 }
 
             } // END DRAW FLOOR
@@ -1558,9 +1552,9 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 global_cf_heinum = sec.getCeilingheinum();
 
                 if ((globalorientation & 1) == 0) {
-                    nonparallaxed(nx0, ny0, nx1, ny1, ryp0, ryp1, x0, x1, cy0, cy1, 0, sectnum, false);
-                } else if ((nextsectnum < 0) || ((boardService.getSector(nextsectnum).getCeilingstat() & 1) == 0)) {
-                    drawbackground(sectnum, x0, x1, cy0, cy1, false);
+                    nonparallaxed(nx0, ny0, nx1, ny1, ryp0, ryp1, x0, x1, cy0, cy1, 0, sec, false);
+                } else if (nextsec == null || ((nextsec.getCeilingstat() & 1) == 0)) {
+                    drawbackground(sec, x0, x1, cy0, cy1, false);
                 }
 
             } // END DRAW CEILING
@@ -1578,20 +1572,20 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             oguy = guy;
             oguo = guo;
 
-            if (nextsectnum >= 0) {
-                polymost_getzsofslope(nextsectnum, nx0, ny0);
-                ocy0 = (dceilzsofslope - globalposz) * ryp0 + ghoriz;
-                ofy0 = (dfloorzsofslope - globalposz) * ryp0 + ghoriz;
-                polymost_getzsofslope(nextsectnum, nx1, ny1);
-                ocy1 = (dceilzsofslope - globalposz) * ryp1 + ghoriz;
-                ofy1 = (dfloorzsofslope - globalposz) * ryp1 + ghoriz;
+            if (nextsec != null) {
+                boardService.getzsofslope(nextsec, (int) nx0, (int) ny0, floorz, ceilz);
+                ocy0 = (ceilz.get() - globalposz) * ryp0 + ghoriz;
+                ofy0 = (floorz.get() - globalposz) * ryp0 + ghoriz;
+                boardService.getzsofslope(nextsec, (int) nx1, (int) ny1, floorz, ceilz);
+                ocy1 = (ceilz.get() - globalposz) * ryp1 + ghoriz;
+                ofy1 = (floorz.get() - globalposz) * ryp1 + ghoriz;
 
                 if ((wal.getCstat() & 48) == 16) {
                     maskwall[maskwallcnt++] = (short) z;
                 }
 
                 if (((cy0 < ocy0) || (cy1 < ocy1))
-                        && (((sec.getCeilingstat() & boardService.getSector(nextsectnum).getCeilingstat()) & 1)) == 0) {
+                        && (((sec.getCeilingstat() & nextsec.getCeilingstat()) & 1)) == 0) {
                     globalpicnum = wal.getPicnum();
                     globalshade = wal.getShade();
                     globalpal = wal.getPal() & 0xFF;
@@ -1600,7 +1594,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     }
 
                     if (!wal.isBottomAligned()) {
-                        i = boardService.getSector(nextsectnum).getCeilingz();
+                        i = nextsec.getCeilingz();
                     } else {
                         i = sec.getCeilingz();
                     }
@@ -1632,14 +1626,17 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                         guo = oguo;
                     }
                 }
-                if (((ofy0 < fy0) || (ofy1 < fy1)) && (((sec.getFloorstat() & boardService.getSector(nextsectnum).getFloorstat()) & 1)) == 0) {
+                if (((ofy0 < fy0) || (ofy1 < fy1)) && (((sec.getFloorstat() & nextsec.getFloorstat()) & 1)) == 0) {
                     if (!wal.isSwapped()) {
                         drawalls_nwal.set(wal);
                     } else {
-                        drawalls_nwal.set(boardService.getWall(wal.getNextwall()));
-                        guo += (drawalls_nwal.getXpanning() - wal.getXpanning()) * gdo;
-                        gux += (drawalls_nwal.getXpanning() - wal.getXpanning()) * gdx;
-                        guy += (drawalls_nwal.getXpanning() - wal.getXpanning()) * gdy;
+                        Wall nwal = boardService.getWall(wal.getNextwall());
+                        if (nwal != null) {
+                            drawalls_nwal.set(nwal);
+                            guo += (drawalls_nwal.getXpanning() - wal.getXpanning()) * gdo;
+                            gux += (drawalls_nwal.getXpanning() - wal.getXpanning()) * gdx;
+                            guy += (drawalls_nwal.getXpanning() - wal.getXpanning()) * gdy;
+                        }
                     }
                     globalpicnum = drawalls_nwal.getPicnum();
                     globalshade = drawalls_nwal.getShade();
@@ -1649,7 +1646,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     }
 
                     if (!drawalls_nwal.isBottomAligned()) {
-                        i = boardService.getSector(nextsectnum).getFloorz();
+                        i = nextsec.getFloorz();
                     } else {
                         i = sec.getCeilingz();
                     }
@@ -1683,18 +1680,18 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 }
             }
 
-            if ((nextsectnum < 0) || wal.isOneWay()) // White/1-way wall
+            if (nextsec == null || wal.isOneWay()) // White/1-way wall
             {
                 do {
-                    boolean maskingOneWay = (nextsectnum >= 0 && wal.isOneWay());
+                    boolean maskingOneWay = (nextsec != null && wal.isOneWay());
                     if (maskingOneWay) {
-                        if (getclosestpointonwall(globalposx, globalposy, wallnum, projPoint) == 0
+                        if (getclosestpointonwall(globalposx, globalposy, wallnum) == 0
                                 && klabs(globalposx - (int) projPoint.x) + klabs(globalposy - (int) projPoint.y) <= 128) {
                             break;
                         }
                     }
 
-                    globalpicnum = (nextsectnum < 0) ? wal.getPicnum() : wal.getOverpicnum();
+                    globalpicnum = (nextsec == null) ? wal.getPicnum() : wal.getOverpicnum();
                     globalshade = wal.getShade();
                     globalpal = wal.getPal() & 0xFF;
                     if (getTile(globalpicnum).getType() != AnimType.NONE) {
@@ -1703,7 +1700,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
                     boolean nwcs4 = !wal.isBottomAligned();
 
-                    if (nextsectnum >= 0) {
+                    if (nextsec != null) {
                         i = nwcs4 ? nextsec.getCeilingz() : sec.getCeilingz();
                     } else {
                         i = nwcs4 ? sec.getCeilingz() : sec.getFloorz();
@@ -1732,10 +1729,10 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
             }
 
-            if (nextsectnum >= 0) {
-                if (!gotsector.getBit(nextsectnum)
+            if (nextsec != null) {
+                if (!gotsector.getBit(nextsec.getIndex())
                         && (clipper.testvisiblemost(x0, x1) != 0)) {
-                    scansector(nextsectnum);
+                    scansector(nextsec.getIndex());
                 }
             }
         }
@@ -1774,18 +1771,33 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     protected int wallfront(int l1, int l2) {
         Wall wal;
         int x11, y11, x21, y21, x12, y12, x22, y22, dx, dy, t1, t2;
-        BoardService boardService = engine.getBoardService();
 
         wal = boardService.getWall(thewall[l1]);
+        if (wal == null) {
+            return -1;
+        }
+
         x11 = wal.getX();
         y11 = wal.getY();
         wal = boardService.getWall(wal.getPoint2());
+        if (wal == null) {
+            return -1;
+        }
+
         x21 = wal.getX();
         y21 = wal.getY();
         wal = boardService.getWall(thewall[l2]);
+        if (wal == null) {
+            return -1;
+        }
+
         x12 = wal.getX();
         y12 = wal.getY();
         wal = boardService.getWall(wal.getPoint2());
+        if (wal == null) {
+            return -1;
+        }
+
         x22 = wal.getX();
         y22 = wal.getY();
 
@@ -1830,7 +1842,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     private void scansector(int sectnum) {
         double d, xp1, yp1, xp2, yp2;
         Sprite spr;
-        int zz, startwall, numscansbefore, scanfirst, bunchfrst, nextsectnum;
+        int zz, numscansbefore, scanfirst, bunchfrst, nextsectnum;
         int xs, ys, x1, y1, x2, y2;
 
         if (sectnum < 0) {
@@ -1841,7 +1853,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             show2dsector.setBit(sectnum);
         }
 
-        BoardService boardService = engine.getBoardService();
         sectorborder[0] = sectnum;
         int sectorbordercnt = 1;
         do {
@@ -1849,7 +1860,11 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
             for (ListNode<Sprite> node = boardService.getSectNode(sectnum); node != null; node = node.getNext()) {
                 int z = node.getIndex();
-                spr = node.get();
+                spr = boardService.getSprite(z);
+                if (spr == null) {
+                    continue;
+                }
+
                 if ((((spr.getCstat() & 0x8000) == 0) || showinvisibility) && (spr.getXrepeat() > 0) && (spr.getYrepeat() > 0)) {
                     xs = spr.getX() - globalposx;
                     ys = spr.getY() - globalposy;
@@ -1869,18 +1884,22 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             bunchfrst = numbunches;
             numscansbefore = numscans;
 
-            if (boardService.getSector(sectnum) == null) {
+            Sector sec = boardService.getSector(sectnum);
+            if (sec == null) {
                 continue;
             }
 
-            Sector sec = boardService.getSector(sectnum);
             scanfirst = numscans;
             xp2 = 0;
             yp2 = 0;
 
             for (ListNode<Wall> wn = sec.getWallNode(); wn != null; wn = wn.getNext()) {
-                Wall wal = wn.get();
                 int wallid = wn.getIndex();
+                Wall wal = boardService.getWall(wallid);
+                if (wal == null) {
+                    continue;
+                }
+
                 Wall wal2 = wal.getWall2();
 
                 x1 = wal.getX() - globalposx;
@@ -1901,7 +1920,8 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     }
                 }
 
-                if ((wallid == sec.getWallptr()) || (boardService.getWall(wallid - 1).getPoint2() != wallid)) {
+                Wall lw = boardService.getWall(wallid - 1);
+                if ((wallid == sec.getWallptr()) || (lw != null && lw.getPoint2() != wallid)) {
                     xp1 = ((double) y1 * cosglobalang - (double) x1 * singlobalang) / 64.0;
                     yp1 = ((double) x1 * cosviewingrangeglobalang + (double) y1 * sinviewingrangeglobalang) / 64.0;
                 } else {
@@ -1913,6 +1933,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
                 if ((yp1 >= SCISDIST) || (yp2 >= SCISDIST))
                     /* crossProduct */ {
+
                     if (xp1 * yp2 < xp2 * yp1) // if wall is facing you...
                     {
                         if (inviewingrange(xp1, yp1, xp2, yp2)) {
@@ -1935,7 +1956,8 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             }
 
             for (int z = numscansbefore; z < numscans; z++) {
-                if ((boardService.getWall(thewall[z]).getPoint2() != thewall[p2[z]]) || (dxb2[z] > dxb1[p2[z]])) {
+                Wall w = boardService.getWall(thewall[z]);
+                if ((w != null && w.getPoint2() != thewall[p2[z]]) || (dxb2[z] > dxb1[p2[z]])) {
                     bunchfirst[numbunches++] = p2[z];
                     p2[z] = -1;
                 }
@@ -1971,7 +1993,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         return dxb1[numscans] < dxb2[numscans];
     }
 
-    private void drawpapersky(int sectnum, double x0, double x1, double y0, double y1, boolean floor) {
+    private void drawpapersky(Sector sec, double x0, double x1, double y0, double y1, boolean floor) {
         double ox, oy, t;
 
         short[] dapskyoff = zeropskyoff;
@@ -1989,10 +2011,8 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             }
         }
 
-        BoardService boardService = engine.getBoardService();
         ArtEntry pic = getTile(globalpicnum);
 
-        Sector sec = boardService.getSector(sectnum);
         drawalls_dd[0] = xdimen * .0000001; // Adjust sky depth based on screen size!
         t = pic.getWidth() << dapskybits; // (1 << (picsiz[globalpicnum] & 15)) << dapskybits;
 
@@ -2374,11 +2394,9 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         RenderingType.Skybox.setIndex(0);
     }
 
-    private void drawbackground(int sectnum, double x0, double x1, double y0, double y1, boolean floor) {
+    private void drawbackground(Sector sec, double x0, double x1, double y0, double y1, boolean floor) {
         // Parallaxing sky... hacked for Ken's mountain texture;
 
-        BoardService boardService = engine.getBoardService();
-        Sector sec = boardService.getSector(sectnum);
         int shade = sec.getFloorshade();
         int pal = sec.getFloorpal();
         if (!floor) {
@@ -2390,7 +2408,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         if (!config.isUseHighTiles() || defs == null
                 || defs.texInfo.findTexture(globalpicnum, globalpal, 1) == null) {
-            drawpapersky(sectnum, x0, x1, y0, y1, floor);
+            drawpapersky(sec, x0, x1, y0, y1, floor);
         } else {
             drawskybox(x0, x1, y0, y1, floor);
         }
@@ -2467,9 +2485,9 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
 
         // Generate viewport trapezoid (for handling screen up/down)
-        drawrooms_px[0] = drawrooms_px[3] = 0 - 1;
+        drawrooms_px[0] = drawrooms_px[3] = -1;
         drawrooms_px[1] = drawrooms_px[2] = windowx2 + 1 - windowx1 + 2;
-        drawrooms_py[0] = drawrooms_py[1] = 0 - 1;
+        drawrooms_py[0] = drawrooms_py[1] = -1;
         drawrooms_py[2] = drawrooms_py[3] = windowy2 + 1 - windowy1 + 2;
         n = 4;
 
@@ -2602,29 +2620,32 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     public void drawmaskwall(int damaskwallcnt) {
         float x0, x1, sx0, sy0, sx1, sy1, xp0, yp0, xp1, yp1, oxp0, oyp0, ryp0, ryp1;
         float r, t, t0, t1;
-        int i, j, n, n2, z, sectnum, method;
+        int i, j, n, n2, z, method;
 
         int m0, m1;
         Sector sec, nsec;
         Wall wal, wal2;
-        BoardService boardService = engine.getBoardService();
 
         // cullcheckcnt = 0;
 
         z = maskwall[damaskwallcnt];
         wal = boardService.getWall(thewall[z]);
-        wal2 = boardService.getWall(wal.getPoint2());
-        sectnum = thesector[z];
+        if (wal == null) {
+            return;
+        }
 
-        if (sectnum == -1 || wal.getNextsector() == -1) {
+        wal2 = boardService.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return;
+        }
+
+        sec = boardService.getSector(thesector[z]);
+        nsec = boardService.getSector(wal.getNextsector());
+        if (sec == null || nsec == null) {
             return;
         }
 
         renderingType = RenderingType.MaskWall.setIndex(thewall[z]);
-
-        sec = boardService.getSector(sectnum);
-        nsec = boardService.getSector(wal.getNextsector());
-
         globalpicnum = wal.getOverpicnum();
         if (getTile(globalpicnum).getType() != AnimType.NONE) {
             globalpicnum += animateoffs(globalpicnum, thewall[z] + 16384);
@@ -2667,20 +2688,21 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         m0 = (int) ((wal2.getX() - wal.getX()) * t0 + wal.getX());
         m1 = (int) ((wal2.getY() - wal.getY()) * t0 + wal.getY());
-        polymost_getzsofslope(sectnum, m0, m1);
-        drawmaskwall_cz[0] = (int) dceilzsofslope;
-        drawmaskwall_fz[0] = (int) dfloorzsofslope;
-        polymost_getzsofslope(wal.getNextsector(), m0, m1);
-        drawmaskwall_cz[1] = (int) dceilzsofslope;
-        drawmaskwall_fz[1] = (int) dfloorzsofslope;
+
+        boardService.getzsofslope(sec, m0, m1, floorz, ceilz);
+        drawmaskwall_cz[0] = ceilz.get();
+        drawmaskwall_fz[0] = floorz.get();
+        boardService.getzsofslope(nsec, m0, m1, floorz, ceilz);
+        drawmaskwall_cz[1] = ceilz.get();
+        drawmaskwall_fz[1] = floorz.get();
         m0 = (int) ((wal2.getX() - wal.getX()) * t1 + wal.getX());
         m1 = (int) ((wal2.getY() - wal.getY()) * t1 + wal.getY());
-        polymost_getzsofslope(sectnum, m0, m1);
-        drawmaskwall_cz[2] = (int) dceilzsofslope;
-        drawmaskwall_fz[2] = (int) dfloorzsofslope;
-        polymost_getzsofslope(wal.getNextsector(), m0, m1);
-        drawmaskwall_cz[3] = (int) dceilzsofslope;
-        drawmaskwall_fz[3] = (int) dfloorzsofslope;
+        boardService.getzsofslope(sec, m0, m1, floorz, ceilz);
+        drawmaskwall_cz[2] = ceilz.get();
+        drawmaskwall_fz[2] = floorz.get();
+        boardService.getzsofslope(nsec, m0, m1, floorz, ceilz);
+        drawmaskwall_cz[3] = ceilz.get();
+        drawmaskwall_fz[3] = floorz.get();
 
         ryp0 = 1.f / yp0;
         ryp1 = 1.f / yp1;
@@ -2831,10 +2853,17 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         gl.glDepthRange(defznear, defzfar);
     }
 
-    private int getclosestpointonwall(int posx, int posy, int dawall, Vector2 n) {
-        BoardService boardService = engine.getBoardService();
+    private int getclosestpointonwall(int posx, int posy, int dawall) {
         Wall w = boardService.getWall(dawall);
-        Wall p2 = boardService.getWall(boardService.getWall(dawall).getPoint2());
+        if (w == null) {
+            return 1;
+        }
+
+        Wall p2 = boardService.getWall(w.getPoint2());
+        if (p2 == null) {
+            return 1;
+        }
+
         int dx = p2.getX() - w.getX();
         int dy = p2.getY() - w.getY();
 
@@ -2852,8 +2881,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         i /= j;
 
-        n.set(dx * i + w.getX(), dy * i + w.getY());
-
+        Polymost.projPoint.set(dx * i + w.getX(), dy * i + w.getY());
         return 0;
     }
 
@@ -2871,8 +2899,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         int tsizx, tsizy;
 
         tspr = tspriteptr[snum];
-        BoardService boardService = engine.getBoardService();
-
         if (tspr.getOwner() < 0 || tspr.getPicnum() < 0 || tspr.getSectnum() < 0) {
             return;
         }
@@ -2885,14 +2911,12 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         ArtEntry pic = getTile(globalpicnum);
 
         if ((globalorientation & 48) != 48) {
-            boolean flag;
-
             if (pic.getType() != AnimType.NONE) {
                 globalpicnum += animateoffs(globalpicnum, spritenum + 32768);
                 pic = getTile(globalpicnum);
             }
 
-            flag = false; //(GLSettings.useHighTile.get() && h_xsize[globalpicnum] != 0);
+//            boolean flag = (GLSettings.useHighTile.get() && h_xsize[globalpicnum] != 0);
             xoff = tspr.getXoffset();
             yoff = tspr.getYoffset();
             xoff += /*flag ? h_xoffs[globalpicnum] : */pic.getOffsetX();
@@ -2918,16 +2942,19 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         int posx = tspr.getX();
         int posy = tspr.getY();
+        Sector tsec = boardService.getSector(tspr.getSectnum());
+        if (tsec == null) {
+            return;
+        }
 
         int shade = (int) (globalshade / 1.5f);
-
         while (sprext == null || !sprext.isNotModel()) {
             renderingType = RenderingType.Model.setIndex(snum);
 
             if (config.isUseModels()) {
                 GLModel md = modelManager.getModel(globalpicnum, globalpal);
                 if (md != null) {
-                    calc_and_apply_fog(getTile(globalpicnum), shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
+                    calc_and_apply_fog(getTile(globalpicnum), shade, tsec.getVisibility(), tsec.getFloorpal());
 
                     if (boardService.isValidSprite(tspr.getOwner())) {
                         if (mdrenderer.mddraw(md, tspr, xoff, yoff) != 0) {
@@ -2944,11 +2971,11 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
             }
 
             if (engine.getConfig().isUseVoxels()) {
-                int dist = (posx - globalposx) * (posx - globalposx) + (posy - globalposy) * (posy - globalposy);
+                long dist = (long) (posx - globalposx) * (posx - globalposx) + (long) (posy - globalposy) * (posy - globalposy);
                 if (dist < 48000L * 48000L) {
                     GLVoxel vox = (GLVoxel) modelManager.getVoxel(globalpicnum);
                     if (vox != null) {
-                        calc_and_apply_fog(getTile(globalpicnum), shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
+                        calc_and_apply_fog(getTile(globalpicnum), shade, tsec.getVisibility(), tsec.getFloorpal());
 
                         if ((tspr.getCstat() & 48) != 48) {
                             if (mdrenderer.voxdraw(vox, tspr) != 0) {
@@ -2968,7 +2995,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
 
         renderingType = RenderingType.Sprite.setIndex(snum);
-        calc_and_apply_fog(getTile(globalpicnum), shade, boardService.getSector(tspr.getSectnum()).getVisibility(), boardService.getSector(tspr.getSectnum()).getFloorpal());
+        calc_and_apply_fog(getTile(globalpicnum), shade, tsec.getVisibility(), tsec.getFloorpal());
 
 //		if (sprext != null) {
 //			if ((sprext.flags & SPREXT_AWAY1) != 0) {
@@ -3080,14 +3107,14 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
                 // Clip sprites to ceilings/floors when no parallaxing and not
                 // sloped
-                if ((boardService.getSector(tspr.getSectnum()).getCeilingstat() & 3) == 0) {
-                    sy0 = ((boardService.getSector(tspr.getSectnum()).getCeilingz() - globalposz)) * gyxscale * ryp0 + ghoriz;
+                if ((tsec.getCeilingstat() & 3) == 0) {
+                    sy0 = ((tsec.getCeilingz() - globalposz)) * gyxscale * ryp0 + ghoriz;
                     if (dsprite[0].py < sy0) {
                         dsprite[0].py = dsprite[1].py = sy0;
                     }
                 }
-                if ((boardService.getSector(tspr.getSectnum()).getFloorstat() & 3) == 0) {
-                    sy0 = ((boardService.getSector(tspr.getSectnum()).getFloorz() - globalposz)) * gyxscale * ryp0 + ghoriz;
+                if ((tsec.getFloorstat() & 3) == 0) {
+                    sy0 = ((tsec.getFloorz() - globalposz)) * gyxscale * ryp0 + ghoriz;
                     if (dsprite[2].py > sy0) {
                         dsprite[2].py = dsprite[3].py = sy0;
                     }
@@ -3216,17 +3243,17 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 }
 
                 // Clip sprites to ceilings/floors when no parallaxing
-                if (tspr.getSectnum() != -1 && (boardService.getSector(tspr.getSectnum()).getCeilingstat() & 1) == 0) {
+                if ((tsec.getCeilingstat() & 1) == 0) {
                     f = ((float) tspr.getYrepeat()) * (float) tsizy * 4;
-                    if (boardService.getSector(tspr.getSectnum()).getCeilingz() > tspr.getZ() - f) {
-                        sc0 = ((boardService.getSector(tspr.getSectnum()).getCeilingz() - globalposz)) * ryp0 + ghoriz;
-                        sc1 = ((boardService.getSector(tspr.getSectnum()).getCeilingz() - globalposz)) * ryp1 + ghoriz;
+                    if (tsec.getCeilingz() > tspr.getZ() - f) {
+                        sc0 = ((tsec.getCeilingz() - globalposz)) * ryp0 + ghoriz;
+                        sc1 = ((tsec.getCeilingz() - globalposz)) * ryp1 + ghoriz;
                     }
                 }
-                if (tspr.getSectnum() != -1 && (boardService.getSector(tspr.getSectnum()).getFloorstat() & 1) == 0) {
-                    if (boardService.getSector(tspr.getSectnum()).getFloorz() < tspr.getZ()) {
-                        sf0 = ((boardService.getSector(tspr.getSectnum()).getFloorz() - globalposz)) * ryp0 + ghoriz;
-                        sf1 = ((boardService.getSector(tspr.getSectnum()).getFloorz() - globalposz)) * ryp1 + ghoriz;
+                if ((tsec.getFloorstat() & 1) == 0) {
+                    if (tsec.getFloorz() < tspr.getZ()) {
+                        sf0 = ((tsec.getFloorz() - globalposz)) * ryp0 + ghoriz;
+                        sf1 = ((tsec.getFloorz() - globalposz)) * ryp1 + ghoriz;
                     }
                 }
 
@@ -3300,11 +3327,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     yoff = -yoff;
                 }
 
-//			if (tspr.z < getSector()[tspr.sectnum].ceilingz)
-//				tspr.z += ((tspr.owner) & 31);
-//			if (tspr.z > getSector()[tspr.sectnum].floorz)
-//				tspr.z -= ((tspr.owner) & 31);
-
                 i = (tspr.getAng() & 2047);
                 c = (float) (EngineUtils.cos(i) / 65536.0);
                 s = (float) (EngineUtils.sin(i) / 65536.0);
@@ -3317,7 +3339,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 for (j = 0; j < 4; j++) {
                     sx0 = tspr.getX() - globalposx;
                     sy0 = tspr.getY() - globalposy;
-                    if (((j + 0) & 2) != 0) {
+                    if ((j & 2) != 0) {
                         sy0 -= s * y0;
                         sx0 -= c * y0;
                     } else {
@@ -3389,7 +3411,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 xv = tspr.getX() + s * x1 + c * y1;
                 fx = -(x0 + x1) * s;
                 yv = tspr.getY() + s * y1 - c * x1;
-                fy = +(x0 + x1) * c;
+                fy = (x0 + x1) * c;
                 f = (float) (1.0f / sqrt(fx * fx + fy * fy));
                 fx *= f;
                 fy *= f;
@@ -3636,15 +3658,23 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         gl.glEnable(GL10.GL_POLYGON_OFFSET_FILL);
 
-        BoardService boardService = engine.getBoardService();
         while (maskwallcnt != 0) {
 
             maskwallcnt--;
+            Wall wal = boardService.getWall(thewall[maskwall[maskwallcnt]]);
+            if (wal == null) {
+                continue;
+            }
 
-            drawmasks_dot.x = boardService.getWall(thewall[maskwall[maskwallcnt]]).getX();
-            drawmasks_dot.y = boardService.getWall(thewall[maskwall[maskwallcnt]]).getY();
-            drawmasks_dot2.x = boardService.getWall(boardService.getWall(thewall[maskwall[maskwallcnt]]).getPoint2()).getX();
-            drawmasks_dot2.y = boardService.getWall(boardService.getWall(thewall[maskwall[maskwallcnt]]).getPoint2()).getY();
+            Wall wal2 = boardService.getWall(wal.getPoint2());
+            if (wal2 == null) {
+                continue;
+            }
+
+            drawmasks_dot.x = wal.getX();
+            drawmasks_dot.y = wal.getY();
+            drawmasks_dot2.x = wal2.getX();
+            drawmasks_dot2.y = wal2.getY();
 
             equation(drawmasks_maskeq, drawmasks_dot.x, drawmasks_dot.y, drawmasks_dot2.x, drawmasks_dot2.y);
             equation(drawmasks_p1eq, drawmasks_pos.x, drawmasks_pos.y, drawmasks_dot.x, drawmasks_dot.y);
@@ -3768,7 +3798,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         ByteBuffer pix8Buffer = ByteBuffer.allocateDirect(xsiz * ysiz);
 
-        byte[] basePalette = paletteManager.getBasePalette();
         FastColorLookup fastColorLookup = paletteManager.getFastColorLookup();
 
         int base = 0, r, g, b;
@@ -3779,7 +3808,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     r = (frameBuffer.get(base++) & 0xFF) >> 2;
                     g = (frameBuffer.get(base++) & 0xFF) >> 2;
                     b = (frameBuffer.get(base++) & 0xFF) >> 2;
-                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
                 }
             }
         } else {
@@ -3790,7 +3819,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 if (byteperpixel == 4) {
                     base++; // Android
                 }
-                pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
             }
         }
 
@@ -3799,11 +3828,19 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     public int nearwall(int i, int range) {
-        BoardService boardService = engine.getBoardService();
         Vector2 dcoord = this.dcoord.get(i);
 
         Sprite spr = boardService.getSprite(i);
-        short sectnum = spr.getSectnum();
+        if (spr == null) {
+            return -1;
+        }
+
+        int sectnum = spr.getSectnum();
+        Sector sec = boardService.getSector(sectnum);
+        if (sec == null) {
+            return -1;
+        }
+
         int xs = spr.getX();
         int ys = spr.getY();
 
@@ -3812,11 +3849,19 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         int vy = mulscale(EngineUtils.sin(spr.getAng()), range, 14);
         int ye = ys + vy;
 
-        short startwall = boardService.getSector(sectnum).getWallptr();
-        int endwall = (startwall + boardService.getSector(sectnum).getWallnum() - 1);
+        short startwall = sec.getWallptr();
+        int endwall = (startwall + sec.getWallnum() - 1);
         for (int z = startwall; z <= endwall; z++) {
             Wall wal = boardService.getWall(z);
+            if (wal == null) {
+                continue;
+            }
+
             Wall wal2 = boardService.getWall(wal.getPoint2());
+            if (wal2 == null) {
+                continue;
+            }
+
             int x1 = wal.getX();
             int y1 = wal.getY();
             int x2 = wal2.getX();
@@ -3870,11 +3915,14 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 int dist = dmulscale(vvx.get() - xs, EngineUtils.cos(spr.getAng()), vvy.get() - ys,
                         EngineUtils.sin(spr.getAng()), 14);
                 if (klabs(dist) <= 8) {
-                    int wallang = EngineUtils.getAngle(boardService.getWall(wal.getPoint2()).getX() - wal.getX(), boardService.getWall(wal.getPoint2()).getY() - wal.getY()) - 512;
-                    int nx = vvx.get() - mulscale(EngineUtils.cos(wallang), 4, 14);
-                    int ny = vvy.get() - mulscale(EngineUtils.sin(wallang), 4, 14);
-                    dcoord.x = nx - spr.getX();
-                    dcoord.y = ny - spr.getY();
+                    Wall w2 = boardService.getWall(wal.getPoint2());
+                    if (w2 != null) {
+                        int wallang = EngineUtils.getAngle(w2.getX() - wal.getX(), w2.getY() - wal.getY()) - 512;
+                        int nx = vvx.get() - mulscale(EngineUtils.cos(wallang), 4, 14);
+                        int ny = vvy.get() - mulscale(EngineUtils.sin(wallang), 4, 14);
+                        dcoord.x = nx - spr.getX();
+                        dcoord.y = ny - spr.getY();
+                    }
                 }
                 return z;
             }
@@ -3904,7 +3952,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
     public void addSpriteCorr(int snum) {
         int spr_wall;
-        BoardService boardService = engine.getBoardService();
+
         Sprite spr = boardService.getSprite(snum);
         if (spr == null || spr.getStatnum() == MAXSTATUS) {
             removeSpriteCorr(snum);
@@ -3919,8 +3967,18 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         spritewall.get(snum).set(true);
         float sang = spr.getAng() * 360 / 2048.0f;
-        int wdx = boardService.getWall(spr_wall).getX() - boardService.getWall(boardService.getWall(spr_wall).getPoint2()).getX();
-        int wdy = boardService.getWall(spr_wall).getY() - boardService.getWall(boardService.getWall(spr_wall).getPoint2()).getY();
+        Wall sprw = boardService.getWall(spr_wall);
+        if (sprw == null) {
+            return;
+        }
+
+        Wall sprw2 = boardService.getWall(sprw.getPoint2());
+        if (sprw2 == null) {
+            return;
+        }
+
+        int wdx = sprw.getX() - sprw2.getX();
+        int wdy = sprw.getY() - sprw2.getY();
         float wang = new Vector2(wdx, wdy).angleDeg() - 90;
         if (wang < 0) {
             wang += 360;
@@ -3959,71 +4017,56 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
         }
     }
 
-    public double polymost_getflorzofslope(int sectnum, double dax, double day) {
-        BoardService boardService = engine.getBoardService();
-        if (boardService.getSector(sectnum) == null) {
-            return 0;
-        }
-        if ((boardService.getSector(sectnum).getFloorstat() & 2) == 0) {
-            return (boardService.getSector(sectnum).getFloorz());
+    public double polymost_getflorzofslope(Sector sec, double dax, double day) {
+        if ((sec.getFloorstat() & 2) == 0) {
+            return (sec.getFloorz());
         }
 
-        Wall wal = boardService.getWall(boardService.getSector(sectnum).getWallptr());
-        int dx = boardService.getWall(wal.getPoint2()).getX() - wal.getX();
-        int dy = boardService.getWall(wal.getPoint2()).getY() - wal.getY();
+        Wall wal = boardService.getWall(sec.getWallptr());
+        if (wal == null) {
+            return 0.0;
+        }
+
+        Wall wal2 = boardService.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return 0.0;
+        }
+
+        int dx = wal2.getX() - wal.getX();
+        int dy = wal2.getY() - wal.getY();
         long i = ((long) EngineUtils.sqrt(dx * dx + dy * dy) << 5);
         if (i == 0) {
-            return (boardService.getSector(sectnum).getFloorz());
+            return (sec.getFloorz());
         }
 
         double j = (dx * (day - wal.getY()) - dy * (dax - wal.getX())) / 8;
-        return boardService.getSector(sectnum).getFloorz() + boardService.getSector(sectnum).getFloorheinum() * j / i;
+        return sec.getFloorz() + sec.getFloorheinum() * j / i;
     }
 
-    public double polymost_getceilzofslope(int sectnum, double dax, double day) {
-        BoardService boardService = engine.getBoardService();
-        if ((boardService.getSector(sectnum).getCeilingstat() & 2) == 0) {
-            return (boardService.getSector(sectnum).getCeilingz());
+    public double polymost_getceilzofslope(Sector sec, double dax, double day) {
+        if ((sec.getCeilingstat() & 2) == 0) {
+            return (sec.getCeilingz());
         }
 
-        Wall wal = boardService.getWall(boardService.getSector(sectnum).getWallptr());
-        int dx = boardService.getWall(wal.getPoint2()).getX() - wal.getX();
-        int dy = boardService.getWall(wal.getPoint2()).getY() - wal.getY();
+        Wall wal = boardService.getWall(sec.getWallptr());
+        if (wal == null) {
+            return 0.0;
+        }
+
+        Wall wal2 = boardService.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return 0.0;
+        }
+
+        int dx = wal2.getX() - wal.getX();
+        int dy = wal2.getY() - wal.getY();
         long i = ((long) EngineUtils.sqrt(dx * dx + dy * dy) << 5);
         if (i == 0) {
-            return (boardService.getSector(sectnum).getCeilingz());
+            return (sec.getCeilingz());
         }
 
         double j = (dx * (day - wal.getY()) - dy * (dax - wal.getX())) / 8;
-        return boardService.getSector(sectnum).getCeilingz() + boardService.getSector(sectnum).getCeilingheinum() * j / i;
-    }
-
-    public void polymost_getzsofslope(int sectnum, double dax, double day) {
-        BoardService boardService = engine.getBoardService();
-        Sector sec = boardService.getSector(sectnum);
-        if (sec == null) {
-            return;
-        }
-        dceilzsofslope = sec.getCeilingz();
-        dfloorzsofslope = sec.getFloorz();
-        if (((sec.getCeilingstat() | sec.getFloorstat()) & 2) != 0) {
-            Wall wal = boardService.getWall(sec.getWallptr());
-            Wall wal2 = boardService.getWall(wal.getPoint2());
-            int dx = wal2.getX() - wal.getX();
-            int dy = wal2.getY() - wal.getY();
-            long i = ((long) EngineUtils.sqrt(dx * dx + dy * dy) << 5);
-            if (i == 0) {
-                return;
-            }
-            double j = (dx * (day - wal.getY()) - dy * (dax - wal.getX())) / 8;
-
-            if ((sec.getCeilingstat() & 2) != 0) {
-                dceilzsofslope += boardService.getSector(sectnum).getCeilingheinum() * j / i;
-            }
-            if ((sec.getFloorstat() & 2) != 0) {
-                dfloorzsofslope += boardService.getSector(sectnum).getFloorheinum() * j / i;
-            }
-        }
+        return sec.getCeilingz() + sec.getCeilingheinum() * j / i;
     }
 
     /**
@@ -4072,7 +4115,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     public void drawoverheadmap(int cposx, int cposy, int czoom, short cang) {
         checkDrawRoomsComplete();
         globalfog.disable();
-        ortho.drawoverheadmap(engine.getBoardService(), cposx, cposy, czoom, cang);
+        ortho.drawoverheadmap(boardService, cposx, cposy, czoom, cang);
         globalfog.enable();
     }
 
@@ -4126,7 +4169,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
     }
 
     protected Polymost2D allocOrphoRenderer(Engine engine) {
-        return new Polymost2D(this, new DefaultMapSettings(engine.getBoardService()));
+        return new Polymost2D(this, new DefaultMapSettings(boardService));
     }
 
     @Override

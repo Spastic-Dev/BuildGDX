@@ -26,6 +26,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.NumberUtils;
+import org.jetbrains.annotations.Nullable;
 import ru.m210projects.Build.BoardService;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Render.GdxRender.Tesselator.SurfaceInfo;
@@ -55,7 +56,6 @@ public class WorldMesh {
     protected final float scalez = 8192.0f;
     private final Tesselator tess;
     private final Mesh mesh;
-    private final BoardService boardService;
     private final FloatArray vertices = new FloatArray();
     private final int[] floorhash = new int[MAXSECTORS];
     private final int[] ceilinghash = new int[MAXSECTORS];
@@ -69,32 +69,34 @@ public class WorldMesh {
     private final GLSurface[] floors = new GLSurface[MAXSECTORS];
     private final GLSurface[] ceilings = new GLSurface[MAXSECTORS];
     private final GLSurface quad;
-    private final Vertex[] pol = new Vertex[]{new Vertex(0, 0), new Vertex(1, 0), new Vertex(1, 1),
-            new Vertex(0, 1)};
-    private final ArrayList<Vertex> pointList = new ArrayList<>();
     protected Engine engine;
     protected GLSurface lastSurf;
     private ByteBuffer meshByteBuffer;
-	private int meshOffset;
+    private int meshOffset;
     private boolean validateMesh = false;
-    private final AtomicInteger floorz = new AtomicInteger();
-    private final AtomicInteger ceilz = new AtomicInteger();
+    final BoardService boardService;
+
+    private static final Vertex[] pol = new Vertex[]{new Vertex(0, 0), new Vertex(1, 0), new Vertex(1, 1), new Vertex(0, 1)};
+    private static final ArrayList<Vertex> pointList = new ArrayList<>();
+    private static final AtomicInteger floorz = new AtomicInteger();
+    private static final AtomicInteger ceilz = new AtomicInteger();
 
     public WorldMesh(Engine engine) {
         this.engine = engine;
         this.boardService = engine.getBoardService();
+
         this.tess = new Tesselator(this, VertexAttribute.Position(), VertexAttribute.ColorPacked(),
                 VertexAttribute.TexCoords(0));
 
         Timer.start();
         FloatArray vertices = new FloatArray();
         lastSurf = null;
-		int maxVertices = 0;
+        int maxVertices = 0;
         meshOffset = 0;
 
         quad = addQuad(vertices);
 
-        for (short s = 0; s < boardService.getSectorCount(); s++) {
+        for (int s = 0; s < boardService.getSectorCount(); s++) {
             Sector sec = boardService.getSector(s);
             if (sec.getFloorz() == sec.getCeilingz()) {
                 continue;
@@ -102,7 +104,7 @@ public class WorldMesh {
 
             tess.setSector(s, true);
 
-            if (tess.zoids.isEmpty()) {
+            if (tess.isEmptyResult()) {
                 continue;
             }
 
@@ -149,21 +151,30 @@ public class WorldMesh {
         }
     }
 
-    public ArrayList<Vertex> getPoints(Heinum heinum, int sectnum, int z) {
-        int fz1, fz2, cz1, cz2;
-        Sector sec = boardService.getSector(sectnum);
-        Wall wal = boardService.getWall(z);
-        Wall wal2 = boardService.getWall(wal.getPoint2());
-        int nextsector = wal.getNextsector();
+    public static ArrayList<Vertex> getPoints(BoardService service, Heinum heinum, int sectnum, int z) {
+        float fz1, fz2, cz1, cz2;
+
+        Sector sec = service.getSector(sectnum);
+        Wall wal = service.getWall(z);
+        if (wal == null) {
+            return null;
+        }
+
+        Wall wal2 = wal.getWall2(); //service.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return null;
+        }
+
+        Sector nextsec = service.getSector(wal.getNextsector());
 
         switch (heinum) {
             case Max:
-            case MaxWall:
-                engine.getzsofslope((short) sectnum, wal.getX(), wal.getY(), floorz, ceilz);
+            case MaxWall: {
+                service.getzsofslope(sec, wal.getX(), wal.getY(), floorz, ceilz);
                 pol[CEILING1].set(wal, ceilz.get(), 0, 0);
                 pol[FLOOR1].set(wal, floorz.get(), 0, 1);
 
-                engine.getzsofslope((short) sectnum, wal2.getX(), wal2.getY(), floorz, ceilz);
+                service.getzsofslope(sec, wal2.getX(), wal2.getY(), floorz, ceilz);
                 pol[FLOOR2].set(wal2, floorz.get(), 1, 1);
                 pol[CEILING2].set(wal2, ceilz.get(), 1, 0);
 
@@ -176,11 +187,12 @@ public class WorldMesh {
                     }
                 }
                 break;
+            }
             case Lower:
-                fz1 = engine.getflorzofslope((short) sectnum, wal.getX(), wal.getY());
-                cz1 = engine.getflorzofslope((short) nextsector, wal.getX(), wal.getY());
-                fz2 = engine.getflorzofslope((short) sectnum, wal2.getX(), wal2.getY());
-                cz2 = engine.getflorzofslope((short) nextsector, wal2.getX(), wal2.getY());
+                fz1 = service.getflorzofslope(sec, wal.getX(), wal.getY());
+                cz1 = service.getflorzofslope(nextsec, wal.getX(), wal.getY());
+                fz2 = service.getflorzofslope(sec, wal2.getX(), wal2.getY());
+                cz2 = service.getflorzofslope(nextsec, wal2.getX(), wal2.getY());
 
                 if (fz1 < cz1 && fz2 < cz2) {
                     return null;
@@ -192,28 +204,28 @@ public class WorldMesh {
                 pol[CEILING2].set(wal2, cz2, 1, 0);
                 break;
             case SkyLower:
-                fz1 = engine.getflorzofslope((short) sectnum, wal.getX(), wal.getY());
+                fz1 = service.getflorzofslope(sec, wal.getX(), wal.getY());
                 pol[CEILING1].set(wal, fz1, 0, 1);
                 pol[FLOOR1].set(wal, fz1 + 0x8000000, 0, 0);
 
-                fz1 = engine.getflorzofslope((short) sectnum, wal2.getX(), wal2.getY());
+                fz1 = service.getflorzofslope(sec, wal2.getX(), wal2.getY());
                 pol[FLOOR2].set(wal2, fz1 + 0x8000000, 1, 1);
                 pol[CEILING2].set(wal2, fz1, 1, 0);
                 break;
             case SkyUpper:
-                cz1 = engine.getceilzofslope((short) sectnum, wal.getX(), wal.getY());
+                cz1 = service.getceilzofslope(sec, wal.getX(), wal.getY());
                 pol[FLOOR1].set(wal, cz1, 0, 0);
                 pol[CEILING1].set(wal, cz1 - 0x8000000, 0, 1);
 
-                cz1 = engine.getceilzofslope((short) sectnum, wal2.getX(), wal2.getY());
+                cz1 = service.getceilzofslope(sec, wal2.getX(), wal2.getY());
                 pol[FLOOR2].set(wal2, cz1, 1, 1);
                 pol[CEILING2].set(wal2, cz1 - 0x8000000, 1, 0);
                 break;
             case Upper:
-                fz1 = engine.getceilzofslope((short) sectnum, wal.getX(), wal.getY());
-                cz1 = engine.getceilzofslope((short) nextsector, wal.getX(), wal.getY());
-                fz2 = engine.getceilzofslope((short) sectnum, wal2.getX(), wal2.getY());
-                cz2 = engine.getceilzofslope((short) nextsector, wal2.getX(), wal2.getY());
+                fz1 = service.getceilzofslope(sec, wal.getX(), wal.getY());
+                cz1 = service.getceilzofslope(nextsec, wal.getX(), wal.getY());
+                fz2 = service.getceilzofslope(sec, wal2.getX(), wal2.getY());
+                cz2 = service.getceilzofslope(nextsec, wal2.getX(), wal2.getY());
 
                 if (fz1 >= cz1 && fz2 >= cz2) {
                     return null;
@@ -224,20 +236,20 @@ public class WorldMesh {
                 pol[FLOOR2].set(wal2, cz2, 1, 1);
                 pol[CEILING2].set(wal2, fz2, 1, 0);
                 break;
-            case Portal:
-                engine.getzsofslope((short) nextsector, wal.getX(), wal.getY(), floorz, ceilz);
+            case Portal: {
+                service.getzsofslope(nextsec, wal.getX(), wal.getY(), floorz, ceilz);
                 fz1 = floorz.get();
                 cz1 = ceilz.get();
-                engine.getzsofslope((short) nextsector, wal2.getX(), wal2.getY(), floorz, ceilz);
+                service.getzsofslope(nextsec, wal2.getX(), wal2.getY(), floorz, ceilz);
                 fz2 = floorz.get();
                 cz2 = ceilz.get();
 
-                engine.getzsofslope((short) sectnum, wal.getX(), wal.getY(), floorz, ceilz);
-                int fz3 = floorz.get();
-                int cz3 = ceilz.get();
-                engine.getzsofslope((short) sectnum, wal2.getX(), wal2.getY(), floorz, ceilz);
-                int fz4 = floorz.get();
-                int cz4 = ceilz.get();
+                service.getzsofslope(sec, wal.getX(), wal.getY(), floorz, ceilz);
+                float fz3 = floorz.get();
+                float cz3 = ceilz.get();
+                service.getzsofslope(sec, wal2.getX(), wal2.getY(), floorz, ceilz);
+                float fz4 = floorz.get();
+                float cz4 = ceilz.get();
 
                 if (fz3 <= fz1 && fz4 <= fz2) {
                     fz1 = fz3;
@@ -254,6 +266,7 @@ public class WorldMesh {
                 pol[FLOOR2].set(wal2, fz2, 1, 1);
                 pol[CEILING2].set(wal2, cz2, 1, 0);
                 break;
+            }
         }
 
         pointList.clear();
@@ -330,7 +343,7 @@ public class WorldMesh {
             surf = getSurface(lower_skies, wallnum, info.getSize(), info.getLimit());
             if (surf != null) {
                 surf.picnum = info.picnum;
-                surf.ptr = info.obj;
+                surf.index = info.index;
                 surf.type = Type.Floor;
                 surf.vis_ptr = sectnum;
                 surf.visflag = 0;
@@ -367,7 +380,7 @@ public class WorldMesh {
             surf = getSurface(upper_skies, wallnum, info.getSize(), info.getLimit());
             if (surf != null) {
                 surf.picnum = info.picnum;
-                surf.ptr = info.obj;
+                surf.index = info.index;
                 surf.type = Type.Ceiling;
                 surf.vis_ptr = sectnum;
                 surf.visflag = 0;
@@ -392,10 +405,10 @@ public class WorldMesh {
             return setNull(walls, wallnum);
         }
 
-		GLSurface surf = getSurface(walls, wallnum, info.getSize(), info.getLimit());
+        GLSurface surf = getSurface(walls, wallnum, info.getSize(), info.getLimit());
         if (surf != null) {
             surf.picnum = info.picnum;
-            surf.ptr = info.obj;
+            surf.index = info.index;
             surf.type = Type.Wall;
             surf.vis_ptr = sectnum;
 
@@ -423,7 +436,7 @@ public class WorldMesh {
         GLSurface surf = getSurface(upper_walls, wallnum, info.getSize(), info.getLimit());
         if (surf != null) {
             surf.picnum = info.picnum;
-            surf.ptr = info.obj;
+            surf.index = info.index;
             surf.type = Type.Wall;
             surf.vis_ptr = sectnum;
 
@@ -451,7 +464,7 @@ public class WorldMesh {
         GLSurface surf = getSurface(lower_walls, wallnum, info.getSize(), info.getLimit());
         if (surf != null) {
             surf.picnum = info.picnum;
-            surf.ptr = info.obj;
+            surf.index = info.index;
             surf.type = Type.Wall;
             surf.vis_ptr = sectnum;
 
@@ -478,7 +491,7 @@ public class WorldMesh {
             surf = getSurface(maskwalls, wallnum, info.getSize(), info.getLimit());
             if (surf != null) {
                 surf.picnum = info.picnum;
-                surf.ptr = info.obj;
+                surf.index = info.index;
                 surf.type = Type.Wall;
                 surf.vis_ptr = sectnum;
                 surf.visflag = 4;
@@ -505,7 +518,7 @@ public class WorldMesh {
         GLSurface surf = getSurface(floors, sectnum, info.getSize(), info.getLimit());
         if (surf != null) {
             surf.picnum = info.picnum;
-            surf.ptr = info.obj;
+            surf.index = info.index;
             surf.type = Type.Floor;
             surf.vis_ptr = sectnum;
         }
@@ -541,7 +554,7 @@ public class WorldMesh {
         GLSurface surf = getSurface(ceilings, sectnum, info.getSize(), info.getLimit());
         if (surf != null) {
             surf.picnum = info.picnum;
-            surf.ptr = info.obj;
+            surf.index = info.index;
             surf.type = Type.Ceiling;
             surf.vis_ptr = sectnum;
         }
@@ -737,14 +750,18 @@ public class WorldMesh {
         if (sec == null || wal == null) {
             return 0;
         }
+        final Wall wal2 = boardService.getWall(wal.getPoint2());
+        if (wal2 == null) {
+            return 0;
+        }
 
         int hash = 1;
         final int prime = 31;
 
         hash = prime * hash + NumberUtils.floatToIntBits(wal.getX());
         hash = prime * hash + NumberUtils.floatToIntBits(wal.getY());
-        hash = prime * hash + NumberUtils.floatToIntBits(wal.getWall2().getX());
-        hash = prime * hash + NumberUtils.floatToIntBits(wal.getWall2().getY());
+        hash = prime * hash + NumberUtils.floatToIntBits(wal2.getX());
+        hash = prime * hash + NumberUtils.floatToIntBits(wal2.getY());
         hash = prime * hash + wal.getCstat();
         hash = prime * hash + wal.getXpanning();
         hash = prime * hash + wal.getYpanning();
@@ -766,10 +783,10 @@ public class WorldMesh {
         }
 
         if (((sec.getCeilingstat() | sec.getFloorstat()) & 2) != 0) {
-            Wall wal2 = boardService.getWall(sec.getWallptr());
-            if (wal2 != null) {
-                hash = prime * hash + NumberUtils.floatToIntBits(wal2.getX());
-                hash = prime * hash + NumberUtils.floatToIntBits(wal2.getY());
+            Wall swal = boardService.getWall(sec.getWallptr());
+            if (swal != null) {
+                hash = prime * hash + NumberUtils.floatToIntBits(swal.getX());
+                hash = prime * hash + NumberUtils.floatToIntBits(swal.getY());
             }
         }
 
@@ -796,10 +813,10 @@ public class WorldMesh {
             hash = prime * hash + (nsec.isParallaxCeiling() ? 1 : 0);
 
             if (((nsec.getCeilingstat() | nsec.getFloorstat()) & 2) != 0) {
-                Wall wal2 = boardService.getWall(nsec.getWallptr());
-                if (wal2 != null) {
-                    hash = prime * hash + NumberUtils.floatToIntBits(wal2.getX());
-                    hash = prime * hash + NumberUtils.floatToIntBits(wal2.getY());
+                Wall nwal = boardService.getWall(nsec.getWallptr());
+                if (nwal != null) {
+                    hash = prime * hash + NumberUtils.floatToIntBits(nwal.getX());
+                    hash = prime * hash + NumberUtils.floatToIntBits(nwal.getY());
                 }
             }
         }
@@ -807,11 +824,13 @@ public class WorldMesh {
         return hash;
     }
 
-    public Wall getWall(int index) {
+    @Nullable
+    Wall getWall(int index) {
         return boardService.getWall(index);
     }
 
-    public Sector getSector(int index) {
+    @Nullable
+    Sector getSector(int index) {
         return boardService.getSector(index);
     }
 
@@ -932,7 +951,7 @@ public class WorldMesh {
 
         public int picnum;
         protected GLSurface next;
-        private Object ptr;
+        private int index;
         private Type type;
         private int vis_ptr;
 
@@ -950,13 +969,17 @@ public class WorldMesh {
 
         public int getMethod() {
             switch (type) {
-                case Floor:
-                    return (((Sector) ptr).getFloorstat() >> 7) & 3;
-                case Ceiling:
-                    return (((Sector) ptr).getCeilingstat() >> 7) & 3;
-                case Wall:
+                case Floor: {
+                    Sector sector = boardService.getSector(index);
+                    return (sector.getFloorstat() >> 7) & 3;
+                }
+                case Ceiling: {
+                    Sector sector = boardService.getSector(index);
+                    return (sector.getCeilingstat() >> 7) & 3;
+                }
+                case Wall: {
                     int method = 0;
-                    Wall wal = (Wall) ptr;
+                    Wall wal = boardService.getWall(index);
                     if (wal.isMasked() && visflag == 4) {
                         method = 1;
                         if (!wal.isOneWay() && wal.isTransparent()) {
@@ -968,6 +991,7 @@ public class WorldMesh {
                         }
                     }
                     return method;
+                }
                 default:
                     return 0;
             }
@@ -975,12 +999,18 @@ public class WorldMesh {
 
         public short getPal() {
             switch (type) {
-                case Floor:
-                    return ((Sector) ptr).getFloorpal();
-                case Ceiling:
-                    return ((Sector) ptr).getCeilingpal();
-                case Wall:
-                    return ((Wall) ptr).getPal();
+                case Floor: {
+                    Sector sector = boardService.getSector(index);
+                    return sector.getFloorpal();
+                }
+                case Ceiling: {
+                    Sector sector = boardService.getSector(index);
+                    return sector.getCeilingpal();
+                }
+                case Wall: {
+                    Wall wall = boardService.getWall(index);
+                    return wall.getPal();
+                }
                 default:
                     return 0;
             }
@@ -988,12 +1018,18 @@ public class WorldMesh {
 
         public byte getShade() {
             switch (type) {
-                case Floor:
-                    return ((Sector) ptr).getFloorshade();
-                case Ceiling:
-                    return ((Sector) ptr).getCeilingshade();
-                case Wall:
-                    return ((Wall) ptr).getShade();
+                case Floor: {
+                    Sector sector = boardService.getSector(index);
+                    return sector.getFloorshade();
+                }
+                case Ceiling: {
+                    Sector sector = boardService.getSector(index);
+                    return sector.getCeilingshade();
+                }
+                case Wall: {
+                    Wall wall = boardService.getWall(index);
+                    return wall.getShade();
+                }
                 default:
                     return 0;
             }

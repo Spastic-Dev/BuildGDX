@@ -15,6 +15,9 @@ import ru.m210projects.Build.Pattern.BuildNet;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.exceptions.WarningException;
+import ru.m210projects.Build.osd.CommandResponse;
+import ru.m210projects.Build.osd.OsdColor;
+import ru.m210projects.Build.osd.commands.OsdCommand;
 import ru.m210projects.Build.settings.GameConfig;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.filehandle.Entry;
@@ -23,6 +26,9 @@ import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 import ru.m210projects.Build.osd.Console;
 
 import java.util.concurrent.atomic.AtomicInteger;
+
+import static ru.m210projects.Build.filehandle.Cache.*;
+import static ru.m210projects.Build.filehandle.Entry.FILE_ACCESSES_CHART;
 import static ru.m210projects.Build.net.Mmulti.*;
 
 public class Engine {
@@ -33,6 +39,8 @@ public class Engine {
      *      Infinity tiles support (got rid of MAXTILES arrays)
      * BloodGDX:
      *      DeliriumTilt effect in Software renderer fixed
+     *      Fixed multiplayer disconnecting when exit button pressed
+     *      Storing keys in multiplayer fixed
      * TekwarGDX:
      *      Fix crash when disable noclip cheat and player not in a sector
      * RedneckGDX:
@@ -191,6 +199,22 @@ public class Engine {
         parallaxvisibility = 512;
 
         randomseed = 1; // random for voxels
+
+        Console.out.registerCommand(new OsdCommand("timerspeed", "timerspeed (default 120)") {
+            @Override
+            public CommandResponse execute(String[] argv) {
+                if (argv.length != 1) {
+                    return CommandResponse.DESCRIPTION_RESPONSE;
+                }
+
+                try {
+                    inittimer(game.pCfg.isLegacyTimer(), Integer.parseInt(argv[0]), timer.frameTicks);
+                } catch (Exception e) {
+                    return CommandResponse.BAD_ARGUMENT_RESPONSE;
+                }
+                return CommandResponse.OK_RESPONSE;
+            }
+        });
     }
 
     public GameConfig getConfig() {
@@ -262,13 +286,21 @@ public class Engine {
     }
 
     public void nextpage(float delta) { // gdxBuild
+        if (boardService.getBoard() != null) {
+            boardService.getBoard().setInterpolation(null);
+        }
+
         timer.update(delta, game.pCfg.isVSync());
         faketimerhandler();
         Console.out.draw();
 
+        int chartX = 30;
+        int chartY = 300;
+        FILE_ACCESSES_CHART.setChartColor(OsdColor.WHITE.getColorIndex())
+                .setColor(0, OsdColor.RED.getColorIndex())
+                .setColor(1, OsdColor.GREEN.getColorIndex());
+        FILE_ACCESSES_CHART.render(game.getRenderer(), chartX, chartY);
 
-//        int chartY = 0;
-//        timer.smoothRate.render(game.getRenderer(), 0, chartY);
 //        chartY += timer.smoothRate.getHeight() + 20;
 //        timer.timerCount.render(game.getRenderer(), 0, chartY);
     }

@@ -169,7 +169,7 @@ public class Sprite implements Serializable<Sprite> {
 		this.setExtra(var);
 	}
 
-	public void set(Sprite src) {
+	public Sprite set(Sprite src) {
 		this.setX(src.getX());
 		this.setY(src.getY());
 		this.setZ(src.getZ());
@@ -194,6 +194,8 @@ public class Sprite implements Serializable<Sprite> {
 		this.setLotag(src.getLotag());
 		this.setHitag(src.getHitag());
 		this.setExtra(src.getExtra());
+
+		return this;
 	}
 
 	public short getSectnum() {

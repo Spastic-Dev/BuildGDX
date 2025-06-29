@@ -606,7 +606,7 @@ public class Console implements InputListener {
         osdScroll = osdDraw ? -1 : 1;
         osdRowsCur += osdScroll;
         prompt.setCaptureInput(!osdDraw);
-        func.showOsd(!osdDraw);
+        func.showOsd(prompt.isCaptured());
         osdScrTime = getTicks();
     }
 
@@ -614,6 +614,7 @@ public class Console implements InputListener {
         osdScroll = -1;
         osdRowsCur--;
         prompt.setCaptureInput(false);
+        func.showOsd(prompt.isCaptured());
         osdScrTime = getTicks();
     }
 

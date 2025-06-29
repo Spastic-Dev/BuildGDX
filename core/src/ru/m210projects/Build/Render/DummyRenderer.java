@@ -17,6 +17,7 @@
 package ru.m210projects.Build.Render;
 
 import ru.m210projects.Build.Engine;
+import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
 import ru.m210projects.Build.Render.Types.ScreenFade;
 import ru.m210projects.Build.Render.listeners.PaletteListener;
@@ -46,7 +47,8 @@ public class DummyRenderer implements Renderer {
     }
 
     @Override
-    public void init(Engine engine) {
+    public void init(BuildGame game) {
+        Engine engine = game.pEngine;
         engine.getPaletteManager().setListener(PaletteListener.DUMMY_PALETTE_CHANGE_LISTENER);
         engine.getBoardService().setListener(WorldListener.DUMMY_LISTENER);
     }

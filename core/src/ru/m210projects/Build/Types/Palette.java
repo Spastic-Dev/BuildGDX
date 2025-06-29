@@ -17,6 +17,7 @@
 package ru.m210projects.Build.Types;
 
 import ru.m210projects.Build.CRC32;
+import ru.m210projects.Build.osd.OsdColor;
 
 public class Palette {
 	
@@ -34,6 +35,7 @@ public class Palette {
 		}
 
 		System.arraycopy(palette, 0, bytes, 0, palette.length);
+		OsdColor.invalidate(this);
 		this.crc32 = crc32;
 		return true;
 	}

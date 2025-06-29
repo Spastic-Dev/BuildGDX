@@ -61,12 +61,23 @@ public interface PaletteManager {
 
     interface PaletteLoader {
         byte[] getBasePalette();
+        Palette getPalette();
         int getShadeCount();
         byte[][] getPalookup();
         byte[] getTransluc();
 
         default FastColorLookup getFastColorLookup() {
-            return new DefaultFastColorLookup(getBasePalette(), 30, 59, 11);
+            return new DefaultFastColorLookup(getPalette(), 30, 59, 11);
+        }
+
+        default Palette createPalette() {
+            Palette palette = new Palette();
+            byte[] currPalette = palette.getBytes();
+            byte[] basePalette = getBasePalette();
+            for (int i = 0; i < basePalette.length; i++) {
+                currPalette[i] = (byte) ((basePalette[i] & 0xFF) << 2);
+            }
+            return palette;
         }
 
         default byte[][] getBritable() {

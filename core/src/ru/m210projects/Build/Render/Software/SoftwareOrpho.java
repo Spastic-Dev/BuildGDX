@@ -190,8 +190,8 @@ public class SoftwareOrpho extends OrphoRenderer {
                 }
             }
 
-            xpos += cellsizx;
-            alignx += cellsizx;
+            xpos += (int) cellsizx;
+            alignx += (int) cellsizx;
         }
 
 
@@ -316,11 +316,9 @@ public class SoftwareOrpho extends OrphoRenderer {
 
     @Override
     public void drawmapview(int dax, int day, int zoome, int ang) {
-        Wall wal;
-        Sector sec = null;
 
         int i, j, x, y, bakx1, baky1;
-        int s, w, ox, oy, startwall, cx1, cy1, cx2, cy2;
+        int w, ox, oy, startwall, cx1, cy1, cx2, cy2;
         int bakgxvect, bakgyvect, npoints;
         int xvect, yvect, xvect2, yvect2, daslope;
 
@@ -329,8 +327,7 @@ public class SoftwareOrpho extends OrphoRenderer {
 
         parent.beforedrawrooms = 0;
 
-        BoardService service = parent.getBoardService();
-        final int numsectors = service.getSectorCount();
+        final int numsectors = boardService.getSectorCount();
 
         cx1 = (parent.windowx1 << 12);
         cy1 = (parent.windowy1 << 12);
@@ -344,8 +341,11 @@ public class SoftwareOrpho extends OrphoRenderer {
         xvect2 = mulscale(xvect, parent.yxaspect, 16);
         yvect2 = mulscale(yvect, parent.yxaspect, 16);
 
-        for (s = 0; s < numsectors; s++) {
-            sec = boardService.getSector(s);
+        for (int s = 0; s < numsectors; s++) {
+            Sector sec = boardService.getSector(s);
+            if (sec == null) {
+                continue;
+            }
 
             if (mapSettings.isFullMap() || show2dsector.getBit(s)) {
                 npoints = 0;
@@ -357,7 +357,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                     continue;
                 }
                 for (w = sec.getWallnum(); w > 0; w--, j++) {
-                    wal = boardService.getWall(j);
+                    Wall wal = boardService.getWall(j);
                     if (wal == null) {
                         continue;
                     }
@@ -392,10 +392,15 @@ public class SoftwareOrpho extends OrphoRenderer {
 
                 if (mapSettings.isShowFloorSprites()) {
                     // Collect floor sprites to draw
-                    for (ListNode<Sprite> node = service.getSectNode(s); node != null; node = node.getNext()) {
+                    for (ListNode<Sprite> node = boardService.getSectNode(s); node != null; node = node.getNext()) {
                         int i1 = node.getIndex();
-                        if ((node.get().getCstat() & 48) == 32) {
-                            if ((boardService.getSprite(i1).getCstat() & (64 + 8)) == (64 + 8)) {
+                        Sprite spr = boardService.getSprite(i1);
+                        if (spr == null) {
+                            continue;
+                        }
+
+                        if ((spr.getCstat() & 48) == 32) {
+                            if ((spr.getCstat() & (64 + 8)) == (64 + 8)) {
                                 continue;
                             }
 
@@ -434,8 +439,17 @@ public class SoftwareOrpho extends OrphoRenderer {
                     globalx2 = bakgxvect;
                     globaly2 = bakgyvect;
                 } else {
-                    ox = boardService.getWall(boardService.getWall(startwall).getPoint2()).getX() - boardService.getWall(startwall).getX();
-                    oy = boardService.getWall(boardService.getWall(startwall).getPoint2()).getY() - boardService.getWall(startwall).getY();
+                    Wall p1 = boardService.getWall(startwall);
+                    if (p1 == null) {
+                        continue;
+                    }
+                    Wall p2 = boardService.getWall(p1.getPoint2());
+                    if (p2 == null) {
+                        continue;
+                    }
+
+                    ox = p2.getX() - p1.getX();
+                    oy = p2.getY() - p1.getY();
                     i = EngineUtils.sqrt(ox * ox + oy * oy);
                     if (i == 0) {
                         continue;
@@ -450,7 +464,7 @@ public class SoftwareOrpho extends OrphoRenderer {
                     globalx2 = -globalx1;
                     globaly2 = -globaly1;
 
-                    daslope = boardService.getSector(s).getFloorheinum();
+                    daslope = sec.getFloorheinum();
                     i = EngineUtils.sqrt(daslope * daslope + 16777216);
                     parent.globalposy = mulscale(parent.globalposy, i, 12);
                     globalx2 = mulscale(globalx2, i, 12);
@@ -514,8 +528,13 @@ public class SoftwareOrpho extends OrphoRenderer {
                     for (j = i; j >= 0; j -= gap) {
                         TSprite tspr1 = tsprite.get(j);
                         TSprite tspr2 = tsprite.get(j + gap);
-                        if (boardService.getSprite(tspr1.getOwner()).getZ() <= boardService.getSprite(tspr2.getOwner()).getZ()) {
-                            break;
+                        Sprite s1 = boardService.getSprite(tspr1.getOwner());
+                        Sprite s2 = boardService.getSprite(tspr2.getOwner());
+
+                        if (s1 != null && s2 != null) {
+                            if (s1.getZ() <= s2.getZ()) {
+                                break;
+                            }
                         }
 
                         short owner1 = tspr1.getOwner();
@@ -525,8 +544,12 @@ public class SoftwareOrpho extends OrphoRenderer {
                 }
             }
 
-            for (s = sortnum - 1; s >= 0; s--) {
+            for (int s = sortnum - 1; s >= 0; s--) {
                 Sprite spr = boardService.getSprite(tsprite.get(s).getOwner());
+                if (spr == null) {
+                    continue;
+                }
+
                 if ((spr.getCstat() & 48) == 32) {
                     ArtEntry pic = parent.getTile(spr.getPicnum());
 
@@ -624,18 +647,22 @@ public class SoftwareOrpho extends OrphoRenderer {
                     // 'loading' the tile doesn't actually guarantee that it's there afterwards.
                     // This can really happen when drawing the second frame of a floor-aligned
                     // 'storm icon' sprite (4894+1)
+                    Sector sector = boardService.getSector(spr.getSectnum());
+                    if (sector == null) {
+                        continue;
+                    }
 
-                    if ((boardService.getSector(spr.getSectnum()).getCeilingstat() & 1) > 0) {
-                        parent.globalshade = (boardService.getSector(spr.getSectnum()).getCeilingshade());
+                    if ((sector.getCeilingstat() & 1) > 0) {
+                        parent.globalshade = (sector.getCeilingshade());
                     } else {
-                        parent.globalshade = (boardService.getSector(spr.getSectnum()).getFloorshade());
+                        parent.globalshade = (sector.getFloorshade());
                     }
                     int numshades = parent.getPaletteManager().getShadeCount();
                     parent.globalshade = max(min(parent.globalshade + spr.getShade() + 6, numshades - 1), 0);
 
                     parent.globvis = parent.globalhisibility;
-                    if (sec.getVisibility() != 0) {
-                        parent.globvis = mulscale(parent.globvis, (sec.getVisibility() + 16) & 0xFF, 4);
+                    if (sector.getVisibility() != 0) {
+                        parent.globvis = mulscale(parent.globvis, (sector.getVisibility() + 16) & 0xFF, 4);
                     }
                     globalpolytype = ((spr.getCstat() & 2) >> 1) + 1;
 

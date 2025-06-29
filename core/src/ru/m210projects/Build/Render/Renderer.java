@@ -16,7 +16,7 @@
 
 package ru.m210projects.Build.Render;
 
-import ru.m210projects.Build.Engine;
+import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
 import ru.m210projects.Build.Render.Types.ScreenFade;
 import ru.m210projects.Build.Script.DefScript;
@@ -35,7 +35,7 @@ public interface Renderer {
 
     PixelFormat getTexFormat();
 
-    void init(Engine engine);
+    void init(BuildGame game);
 
     void uninit();
 

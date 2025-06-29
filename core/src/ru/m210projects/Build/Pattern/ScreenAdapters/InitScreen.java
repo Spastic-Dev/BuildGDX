@@ -107,7 +107,6 @@ public class InitScreen extends ScreenAdapter {
 
         game.pFonts = factory.fonts();
         game.initRenderer();
-        game.pInt = new Interpolation();
         game.pSavemgr = new SaveManager();
 
         if (cfg.isAutoloadFolder()) {

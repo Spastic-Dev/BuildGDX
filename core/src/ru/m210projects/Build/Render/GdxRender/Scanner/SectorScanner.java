@@ -56,7 +56,8 @@ public abstract class SectorScanner {
 //	private final WallFrustum3d[] skyviewport;
 	private final byte[] gotwall;
 	private final byte[] wallflags;
-	protected Engine engine;
+	protected final Engine engine;
+	protected final BoardService boardService;
 
 	public int[] maskwall = new int[MAXWALLS];
 	public int maskwallcnt;
@@ -70,7 +71,8 @@ public abstract class SectorScanner {
 
 	public SectorScanner(Engine engine) {
 		this.engine = engine;
-		pvs = new PotentiallyVisibleSet(engine);
+		this.boardService = engine.getBoardService();
+		pvs = new PotentiallyVisibleSet(boardService);
 
 		portqueue = new WallFrustum3d[512];
 		queuemask = portqueue.length - 1;
@@ -96,14 +98,13 @@ public abstract class SectorScanner {
 		pFrustumPool.reset();
 	}
 
-	public void process(ArrayList<VisibleSector> sectors, BuildCamera cam, WorldMesh mesh, int sectnum, int width, int height) {
-		BoardService boardService = engine.getBoardService();
+	public void process(ArrayList<VisibleSector> sectors, BuildCamera cam, int sectnum, int width, int height) {
 		this.camera = cam;
 		if (!boardService.isValidSector(sectnum)) {
 			return;
 		}
 
-		pvs.process(cam, mesh, sectnum);
+		pvs.process(cam, sectnum);
 		Arrays.fill(gotviewport, null);
 		Gameutils.fill(gotwall, (byte) 0);
 		Gameutils.fill(wallflags, (byte) 0);
@@ -133,25 +134,25 @@ public abstract class SectorScanner {
 				Sector sector = boardService.getSector(frustumSectnum);
 				if (sector != null) {
 					for (ListNode<Wall> wn = sector.getWallNode(); wn != null; wn = wn.getNext()) {
-						Wall wal = wn.get();
 						int z = wn.getIndex();
+						Wall wal = wn.get();
 						if (!pvs.checkWall(z)) {
 							continue;
 						}
 
 						int nextsectnum = wal.getNextsector();
-						if (pFrustum.wallInFrustum(mesh.getPoints(Heinum.Max, frustumSectnum, z))) {
+						if (pFrustum.wallInFrustum(WorldMesh.getPoints(boardService, Heinum.Max, frustumSectnum, z))) {
 							gotwall[z >> 3] |= (byte) pow2char[z & 7];
 
 							Sector nextSector = boardService.getSector(nextsectnum);
 							if ((sector.isParallaxFloor()
 									&& (nextSector == null || !nextSector.isParallaxFloor()))
-									&& pFrustum.wallInFrustum(mesh.getPoints(Heinum.SkyLower, frustumSectnum, z))) {
+									&& pFrustum.wallInFrustum(WorldMesh.getPoints(boardService, Heinum.SkyLower, frustumSectnum, z))) {
 								wallflags[z] |= 8;
 							}
 							if ((sector.isParallaxCeiling()
 									&& (nextSector == null || !nextSector.isParallaxCeiling()))
-									&& pFrustum.wallInFrustum(mesh.getPoints(Heinum.SkyUpper, frustumSectnum, z))) {
+									&& pFrustum.wallInFrustum(WorldMesh.getPoints(boardService, Heinum.SkyUpper, frustumSectnum, z))) {
 								wallflags[z] |= 16;
 							}
 
@@ -166,10 +167,10 @@ public abstract class SectorScanner {
 //									wal.setNextsector(nextsectnum);
 //								}
 
-								if (pFrustum.wallInFrustum(mesh.getPoints(Heinum.Lower, frustumSectnum, z))) {
+								if (pFrustum.wallInFrustum(WorldMesh.getPoints(boardService, Heinum.Lower, frustumSectnum, z))) {
 									wallflags[z] |= 1;
 								}
-								if (pFrustum.wallInFrustum(mesh.getPoints(Heinum.Upper, frustumSectnum, z))) {
+								if (pFrustum.wallInFrustum(WorldMesh.getPoints(boardService, Heinum.Upper, frustumSectnum, z))) {
 									wallflags[z] |= 2;
 								}
 
@@ -178,14 +179,14 @@ public abstract class SectorScanner {
 								}
 
 								WallFrustum3d portal;
-								if (nextSector != null && ((((sector.getCeilingstat() & nextSector.getCeilingstat()) & 1) != 0)
-										|| (((sector.getFloorstat() & nextSector.getFloorstat()) & 1) != 0))) {
+								if ((sector.getCeilingstat() & nextSector.getCeilingstat() & 1) != 0
+										|| (sector.getFloorstat() & nextSector.getFloorstat() & 1) != 0) {
 									portal = pFrustum.clone(pFrustumPool);
 									portal.sectnum = nextsectnum;
 								} else {
 									// Handle the next portal
 									ArrayList<Vertex> points;
-									if ((points = mesh.getPoints(Heinum.Portal, frustumSectnum, z)) == null) {
+									if ((points = WorldMesh.getPoints(boardService, Heinum.Portal, frustumSectnum, z)) == null) {
 										continue;
 									}
 
@@ -218,7 +219,7 @@ public abstract class SectorScanner {
 									if (clip != null) {
 										portal = clip;
 									} else {
-                                        if (nextSector != null && !nextSector.isParallaxCeiling() && !nextSector.isParallaxFloor()) {
+                                        if (!nextSector.isParallaxCeiling() && !nextSector.isParallaxFloor()) {
 											if (!pFrustum.wallInFrustum(points)) {
 												continue;
 											}
@@ -280,14 +281,13 @@ public abstract class SectorScanner {
 			boolean isParallaxCeiling = sector.isParallaxCeiling();
 			boolean isParallaxFloor = sector.isParallaxFloor();
 			for (ListNode<Wall> wn = sector.getWallNode(); wn != null; wn = wn.getNext()) {
-				Wall wal = wn.get();
 				int z = wn.getIndex();
-				int nextsectnum = wal.getNextsector();
-
+				Wall wal = wn.get();
 				if ((gotwall[z >> 3] & pow2char[z & 7]) == 0) {
 					continue;
 				}
 
+				int nextsectnum = wal.getNextsector();
 				if (nextsectnum != -1) {
 					if (gotviewport[nextsectnum] != null) {
 						portqueue[(pqtail++) & queuemask] = gotviewport[nextsectnum];
@@ -322,10 +322,10 @@ public abstract class SectorScanner {
 			}
 
 			byte secflags = 0;
-			if (!isParallaxFloor && isSectorVisible(pFrustum, cam.frustum.planes[0], true, frustumSectnum)) {
+			if (!isParallaxFloor && isSectorVisible(pFrustum, cam.frustum.planes[0], true, sector)) {
 				secflags |= 1;
 			}
-			if (!isParallaxCeiling && isSectorVisible(pFrustum, cam.frustum.planes[0], false, frustumSectnum)) {
+			if (!isParallaxCeiling && isSectorVisible(pFrustum, cam.frustum.planes[0], false, sector)) {
 				secflags |= 2;
 			}
 
@@ -347,7 +347,6 @@ public abstract class SectorScanner {
     };
 
 	protected boolean wallfront(int o1, int o2) {
-		BoardService boardService = engine.getBoardService();
 		Wall w1 = boardService.getWall(o1);
 		Wall w2 = boardService.getWall(o2);
 		if (w1 == null || w2 == null) {
@@ -423,13 +422,15 @@ public abstract class SectorScanner {
 	}
 
 	private void checkSprites(WallFrustum3d pFrustum, int sectnum) {
-		BoardService service = engine.getBoardService();
 		float x = pFrustum.getCamera().getX();
 		float y = pFrustum.getCamera().getY();
 
-		for (ListNode<Sprite> node = service.getSectNode(sectnum); node != null; node = node.getNext()) {
+		for (ListNode<Sprite> node = boardService.getSectNode(sectnum); node != null; node = node.getNext()) {
 			int z = node.getIndex();
-			Sprite spr = node.get();
+			Sprite spr = boardService.getSprite(z);
+			if (spr == null) {
+				continue;
+			}
 
 			if ((((spr.getCstat() & 0x8000) == 0) || showinvisibility) && (spr.getXrepeat() > 0) && (spr.getYrepeat() > 0)) {
 				int xs = (int) (spr.getX() - x);
@@ -473,7 +474,7 @@ public abstract class SectorScanner {
 	protected abstract Matrix4 getSpriteMatrix(Sprite tspr);
 
 	private void addTSprite(int spritenum) {
-		Sprite spr = engine.getBoardService().getSprite(spritenum);
+		Sprite spr = boardService.getSprite(spritenum);
 		if (spr != null) {
 			TSprite tspr = tSpriteList.obtain();
 			tspr.set(spr);
@@ -481,13 +482,8 @@ public abstract class SectorScanner {
 		}
 	}
 
-	private boolean isSectorVisible(WallFrustum3d frustum, Plane near, boolean isFloor, final int sectnum) {
+	private boolean isSectorVisible(WallFrustum3d frustum, Plane near, boolean isFloor, Sector sec) {
 		frustum.rebuild();
-		BoardService boardService = engine.getBoardService();
-		Sector sec = boardService.getSector(sectnum);
-		if (sec == null) {
-			return false;
-		}
 
 		float positionZ = frustum.getCamera().getZ();
 		Plane: for (int i = near == null ? 0 : -1; i < frustum.planes.length; i++) {
@@ -495,8 +491,8 @@ public abstract class SectorScanner {
 
 			for (ListNode<Wall> wn = sec.getWallNode(); wn != null; wn = wn.getNext()) {
 				Wall wal = wn.get();
-				int wz = isFloor ? engine.getflorzofslope((short) sectnum, wal.getX(), wal.getY())
-						: engine.getceilzofslope((short) sectnum, wal.getX(), wal.getY());
+				float wz = isFloor ? boardService.getflorzofslope(sec, wal.getX(), wal.getY())
+						: boardService.getceilzofslope(sec, wal.getX(), wal.getY());
 
 				if ((isFloor && !sec.isFloorSlope() && positionZ > wz)
 						|| (!isFloor && !sec.isCeilingSlope() && positionZ < wz)) {
@@ -509,7 +505,7 @@ public abstract class SectorScanner {
 			}
 
 			if (frustum.next != null) {
-				return isSectorVisible(frustum.next, null, isFloor, sectnum);
+				return isSectorVisible(frustum.next, null, isFloor, sec);
 			}
 
 			return false;

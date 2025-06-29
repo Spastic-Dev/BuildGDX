@@ -17,6 +17,7 @@
 package ru.m210projects.Build.Render;
 
 import ru.m210projects.Build.Engine;
+import ru.m210projects.Build.Pattern.BuildGame;
 import ru.m210projects.Build.Render.Software.Software;
 
 import javax.swing.*;
@@ -91,8 +92,8 @@ public class RenderTester extends JFrame {
         });
     }
 
-    public void init(Engine engine) {
-        software.init(engine);
+    public void init(BuildGame game) {
+        software.init(game);
         software.resize(backBufferWidth, backBufferHeight);
 
         pack();

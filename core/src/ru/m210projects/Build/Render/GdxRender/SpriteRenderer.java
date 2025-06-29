@@ -20,7 +20,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.utils.IntArray;
-import ru.m210projects.Build.BoardService;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.EngineUtils;
 import ru.m210projects.Build.Gameutils;
@@ -30,13 +29,13 @@ import ru.m210projects.Build.Render.TextureHandle.IndexedShader;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
 import ru.m210projects.Build.Types.AnimType;
 import ru.m210projects.Build.Types.QuickSort;
+import ru.m210projects.Build.Types.Sector;
 import ru.m210projects.Build.Types.Sprite;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
 
 import java.util.Comparator;
 
 import static com.badlogic.gdx.graphics.GL20.*;
-import static ru.m210projects.Build.Engine.MAXSPRITES;
 import static ru.m210projects.Build.Engine.MAXSPRITESV7;
 import static ru.m210projects.Build.Pragmas.klabs;
 import static ru.m210projects.Build.Pragmas.mulscale;
@@ -334,8 +333,8 @@ public class SpriteRenderer {
     }
 
     public boolean draw(Sprite tspr) {
-        BoardService boardService = engine.getBoardService();
-        if (tspr.getOwner() < 0 || !boardService.isValidSector(tspr.getSectnum())) {
+        Sector sec = parent.getBoardService().getSector(tspr.getSectnum());
+        if (sec == null || tspr.getOwner() < 0) {
             return false;
         }
 
@@ -383,15 +382,15 @@ public class SpriteRenderer {
             for (tsizy = 1; tsizy < tex.getHeight(); tsizy += tsizy) {
                 ;
             }
-            tsizy /= tex.getYScale();
+            tsizy /= (int) tex.getYScale();
         } else {
             tsizx = tex.getWidth();
             tsizy = tex.getHeight();
         }
 
         int vis = parent.globalvisibility;
-        if (boardService.getSector(tspr.getSectnum()).getVisibility() != 0) {
-            vis = mulscale(parent.globalvisibility, (boardService.getSector(tspr.getSectnum()).getVisibility() + 16) & 0xFF, 4);
+        if (sec.getVisibility() != 0) {
+            vis = mulscale(parent.globalvisibility, (sec.getVisibility() + 16) & 0xFF, 4);
         }
 
         if (tex.getPixelFormat() == PixelFormat.Pal8) {

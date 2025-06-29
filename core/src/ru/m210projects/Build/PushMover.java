@@ -72,7 +72,7 @@ public class PushMover {
                     Wall wal = service.getWall(i);
                     if (wal != null && engine.clipInsideBox(x, y, i, walldist - 4) == 1) {
                         int j = 0;
-                        Wall wal2 = service.getNextWall(wal);
+                        Wall wal2 = wal.getWall2();
                         if (wal.getNextsector() < 0 || (wal.getCstat() & dawalclipmask) != 0) {
                             j = 1;
                         }

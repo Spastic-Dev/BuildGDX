@@ -24,7 +24,6 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 
-import static java.lang.Math.pow;
 import static ru.m210projects.Build.Engine.MAXPALOOKUPS;
 
 public class DefaultPaletteLoader implements PaletteManager.PaletteLoader {
@@ -33,6 +32,7 @@ public class DefaultPaletteLoader implements PaletteManager.PaletteLoader {
     private final int shadesCount;
     private final byte[][] palookup;
     private final byte[] transluc;
+    private final Palette palette;
 
     public DefaultPaletteLoader(Entry entry) throws IOException {
         if (!entry.exists()) {
@@ -49,11 +49,18 @@ public class DefaultPaletteLoader implements PaletteManager.PaletteLoader {
             Console.out.println("Loading translucency table");
             this.transluc = StreamUtils.readBytes(is, 65536);
         }
+
+        this.palette = createPalette();
     }
 
     @Override
     public byte[] getBasePalette() {
         return basePalette;
+    }
+
+    @Override
+    public Palette getPalette() {
+        return palette;
     }
 
     @Override

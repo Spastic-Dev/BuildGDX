@@ -24,9 +24,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class Sector {
     public static final int sizeof = 40;
 
-    private transient LinkedList<Wall> wallList = new LinkedList<>();
+    protected transient LinkedList<Wall> wallList = new LinkedList<>();
+    protected transient int index = -1; // #GDX 05.04.2025
 
-    private short wallptr;
+    protected short wallptr;
     private short wallnum; // 4
     private int ceilingz;
     private int floorz; // 8
@@ -68,7 +69,7 @@ public class Sector {
     public int getLoopNum(int wallnum) { // jfBuild
         int numloops = 0;
 
-        for (ListNode<Wall> wn = wallList.getFirst(); wn != null; wn = wn.getNext()) {
+        for (ListNode<Wall> wn = getWallNode(); wn != null; wn = wn.getNext()) {
             Wall wall = wn.get();
             int i = wn.getIndex();
             if (i == wallnum) {
@@ -170,6 +171,7 @@ public class Sector {
         this.setWallnum(0);
         this.setWallptr(0);
         this.setWallList(new LinkedList<>());
+        this.setIndex(-1);
     }
 
     public Sector readObject(InputStream is) throws IOException {
@@ -250,6 +252,8 @@ public class Sector {
         setLotag(src.getLotag());
         setHitag(src.getHitag());
         setExtra(src.getExtra());
+        this.index = src.index;
+        this.wallList = src.wallList;
     }
 
     @Override
@@ -283,7 +287,7 @@ public class Sector {
 
     public boolean inside(int x, int y) {
         int cnt = 0;
-        for (ListNode<Wall> wn = wallList.getFirst(); wn != null; wn = wn.getNext()) {
+        for (ListNode<Wall> wn = getWallNode(); wn != null; wn = wn.getNext()) {
             Wall wal = wn.get();
             Wall wal2 = wal.getWall2();
             int y1 = wal.getY() - y;
@@ -306,7 +310,7 @@ public class Sector {
     public boolean inside(int x, int y, int z) {
         int i = 0, j = 0;
         if (isFloorSlope() || isCeilingSlope()) {
-            ListNode<Wall> wn = wallList.getFirst();
+            ListNode<Wall> wn = getWallNode();
             if (wn == null) {
                 return false;
             }
@@ -352,7 +356,7 @@ public class Sector {
         boolean ceilingSlope = isCeilingSlope() && ceilingZ != null;
         int i = 0, j = 0;
         if (floorSlope || ceilingSlope) {
-            ListNode<Wall> wn = wallList.getFirst();
+            ListNode<Wall> wn = getWallNode();
             if (wn == null) {
                 return;
             }
@@ -378,11 +382,11 @@ public class Sector {
     }
 
     public void alignSlope(int x, int y, int z, boolean isCeilingSlope) {
-        if (wallList.getFirst() == null) {
+        if (getWallNode() == null) {
             return;
         }
 
-        final Wall wal = wallList.getFirst().get();
+        final Wall wal = getWallNode().get();
         final Wall wal2 = wal.getWall2();
 
         int dax = wal2.getX() - wal.getX();
@@ -413,6 +417,14 @@ public class Sector {
     }
 
     // GETTERS AND SETTERS
+
+    public int getIndex() {
+        return index;
+    }
+
+    public void setIndex(int index) {
+        this.index = index;
+    }
 
     @Nullable
     public ListNode<Wall> getWallNode() {
