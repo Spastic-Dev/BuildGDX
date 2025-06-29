@@ -43,8 +43,6 @@ import static ru.m210projects.Build.filehandle.fs.Directory.DUMMY_ENTRY;
 
 public class Cache {
 
-    public static int FILE_ACCESSES_COUNT = 0;
-
     protected final CacheResourceMap cacheResourceMap = new CacheResourceMap();
 
     public Cache(Directory gameDirectory) {

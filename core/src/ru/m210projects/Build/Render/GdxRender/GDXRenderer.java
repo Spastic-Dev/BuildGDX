@@ -1024,7 +1024,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         ByteBuffer pix8Buffer = ByteBuffer.allocateDirect(xsiz * ysiz);
 
         PaletteManager paletteManager = engine.getPaletteManager();
-        byte[] basePalette = paletteManager.getBasePalette();
         FastColorLookup fastColorLookup = paletteManager.getFastColorLookup();
 
         int base = 0, r, g, b;
@@ -1035,7 +1034,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     r = (frameBuffer.get(base++) & 0xFF) >> 2;
                     g = (frameBuffer.get(base++) & 0xFF) >> 2;
                     b = (frameBuffer.get(base++) & 0xFF) >> 2;
-                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
                 }
             }
         } else {
@@ -1046,7 +1045,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 if (byteperpixel == 4) {
                     base++; // Android
                 }
-                pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
             }
         }
 

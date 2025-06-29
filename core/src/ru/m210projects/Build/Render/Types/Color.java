@@ -19,10 +19,15 @@ package ru.m210projects.Build.Render.Types;
 import java.util.Objects;
 
 public class Color {
+
 	public final short r;
 	public final short g;
 	public final short b;
 	public final byte f;
+
+	public Color(int r, int g, int b) {
+		this(r, g, b, 0);
+	}
 
 	public Color(int r, int g, int b, int f) {
 		this.r = (short) r;

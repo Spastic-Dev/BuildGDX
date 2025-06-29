@@ -48,14 +48,10 @@ public class DefaultPaletteManager implements PaletteManager {
         this.palookup = loader.getPalookup();
         this.transluc = loader.getTransluc();
         this.britable = loader.getBritable();
-        this.fastColorLookup = loader.getFastColorLookup();
 
         this.palookupfog = new Color[MAXPALOOKUPS];
-        this.currentPalette = new Palette();
-        byte[] currPalette = currentPalette.getBytes();
-        for (int i = 0; i < basePalette.length; i++) {
-            currPalette[i] = (byte) ((basePalette[i] & 0xFF) << 2);
-        }
+        this.currentPalette = loader.getPalette();
+        this.fastColorLookup = loader.getFastColorLookup();
     }
 
     public void setListener(PaletteListener listener) {
@@ -135,19 +131,15 @@ public class DefaultPaletteManager implements PaletteManager {
                     }
                 }
             } else {
-                byte[] palette = new byte[768];
-                System.arraycopy(currentPalette.getBytes(), 0, palette, 0, 768);
-                for (int j = 0; j < 768; j++)
-                    palette[j] = (byte) ((palette[j] & 0xFF) >> 2);
-
                 for (int i = 0; i < shadesCount; i++) {
                     int palscale = divscale(i, shadesCount, 16);
                     for (int j = 0; j < 256; j++) {
-                        int rptr = palette[3 * (remapbuf[j] & 0xFF)] & 0xFF;
-                        int gptr = palette[3 * (remapbuf[j] & 0xFF) + 1] & 0xFF;
-                        int bptr = palette[3 * (remapbuf[j] & 0xFF) + 2] & 0xFF;
+                        int index = remapbuf[j] & 0xFF;
+                        int rptr = currentPalette.getRed(index) >> 2;
+                        int gptr = currentPalette.getGreen(index) >> 2;
+                        int bptr = currentPalette.getBlue(index) >> 2;
 
-                        palookup[palnum][j + i * 256] = fastColorLookup.getClosestColorIndex(palette, rptr + mulscale(r - rptr, palscale, 16), gptr + mulscale(g - gptr, palscale, 16), bptr + mulscale(b - bptr, palscale, 16));
+                        palookup[palnum][j + i * 256] = fastColorLookup.getClosestColorIndex(rptr + mulscale(r - rptr, palscale, 16), gptr + mulscale(g - gptr, palscale, 16), bptr + mulscale(b - bptr, palscale, 16));
                     }
                 }
             }

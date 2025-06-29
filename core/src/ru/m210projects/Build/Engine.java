@@ -16,6 +16,7 @@ import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.exceptions.WarningException;
 import ru.m210projects.Build.osd.CommandResponse;
+import ru.m210projects.Build.osd.OsdColor;
 import ru.m210projects.Build.osd.commands.OsdCommand;
 import ru.m210projects.Build.settings.GameConfig;
 import ru.m210projects.Build.Types.*;
@@ -26,7 +27,8 @@ import ru.m210projects.Build.osd.Console;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static ru.m210projects.Build.filehandle.Cache.FILE_ACCESSES_COUNT;
+import static ru.m210projects.Build.filehandle.Cache.*;
+import static ru.m210projects.Build.filehandle.Entry.FILE_ACCESSES_CHART;
 import static ru.m210projects.Build.net.Mmulti.*;
 
 public class Engine {
@@ -283,8 +285,6 @@ public class Engine {
         return boardService.nextSectorNeighborZ(sectnum, thez, topbottom, direction);
     }
 
-    public ValueChart fileAccessChart;
-
     public void nextpage(float delta) { // gdxBuild
         if (boardService.getBoard() != null) {
             boardService.getBoard().setInterpolation(null);
@@ -294,18 +294,15 @@ public class Engine {
         faketimerhandler();
         Console.out.draw();
 
-
-        int chartY = 0;
-        if (fileAccessChart == null) {
-            fileAccessChart = new ValueChart("file accesses",300, 50, 7, "pcs").setPointsCount(3000).setShowAverage(false);
-        }
-        fileAccessChart.addValue(FILE_ACCESSES_COUNT);
-        fileAccessChart.render(game.getRenderer(), 0, chartY);
-        FILE_ACCESSES_COUNT = 0;
+        int chartX = 30;
+        int chartY = 300;
+        FILE_ACCESSES_CHART.setChartColor(OsdColor.WHITE.getColorIndex())
+                .setColor(0, OsdColor.RED.getColorIndex())
+                .setColor(1, OsdColor.GREEN.getColorIndex());
+        FILE_ACCESSES_CHART.render(game.getRenderer(), chartX, chartY);
 
 //        chartY += timer.smoothRate.getHeight() + 20;
 //        timer.timerCount.render(game.getRenderer(), 0, chartY);
-
     }
 
     public int neartag(int xs, int ys, int zs, int sectnum, int ange, Neartag near, int neartagrange, int tagsearch) { // jfBuild

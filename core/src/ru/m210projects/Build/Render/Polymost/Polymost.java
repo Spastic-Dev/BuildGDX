@@ -3798,7 +3798,6 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
 
         ByteBuffer pix8Buffer = ByteBuffer.allocateDirect(xsiz * ysiz);
 
-        byte[] basePalette = paletteManager.getBasePalette();
         FastColorLookup fastColorLookup = paletteManager.getFastColorLookup();
 
         int base = 0, r, g, b;
@@ -3809,7 +3808,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                     r = (frameBuffer.get(base++) & 0xFF) >> 2;
                     g = (frameBuffer.get(base++) & 0xFF) >> 2;
                     b = (frameBuffer.get(base++) & 0xFF) >> 2;
-                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                    pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
                 }
             }
         } else {
@@ -3820,7 +3819,7 @@ public class Polymost extends AbstractRenderer implements PaletteListener, World
                 if (byteperpixel == 4) {
                     base++; // Android
                 }
-                pix8Buffer.put(fastColorLookup.getClosestColorIndex(basePalette, r, g, b));
+                pix8Buffer.put(fastColorLookup.getClosestColorIndex(r, g, b));
             }
         }
 

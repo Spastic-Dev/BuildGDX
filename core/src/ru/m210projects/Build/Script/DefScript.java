@@ -799,7 +799,6 @@ public class DefScript {
 			ByteBuffer bb = pix.getPixels();
 			byte[] waloff = deftile.waloff;
 			PaletteManager paletteManager = engine.getPaletteManager();
-			byte[] basePalette = paletteManager.getBasePalette();
 			FastColorLookup fastColorLookup = paletteManager.getFastColorLookup();
 
 			for (int y = 0; y < ysiz; y++) {
@@ -811,10 +810,10 @@ public class DefScript {
 						if (bb.get() == 0) {
                             waloff[x * ysiz + y] = -1;
                         } else {
-							waloff[x * ysiz + y] = fastColorLookup.getClosestColorIndex(basePalette, r, g, b);
+							waloff[x * ysiz + y] = fastColorLookup.getClosestColorIndex(r, g, b);
 						}
 					} else {
-						waloff[x * ysiz + y] = fastColorLookup.getClosestColorIndex(basePalette, r, g, b);
+						waloff[x * ysiz + y] = fastColorLookup.getClosestColorIndex(r, g, b);
 					}
 				}
 			}

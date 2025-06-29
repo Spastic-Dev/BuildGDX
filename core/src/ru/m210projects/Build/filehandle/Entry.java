@@ -19,6 +19,7 @@ package ru.m210projects.Build.filehandle;
 import org.jetbrains.annotations.NotNull;
 import ru.m210projects.Build.CRC32;
 import ru.m210projects.Build.Pattern.Tools.NaturalComparator;
+import ru.m210projects.Build.Types.ValueChart;
 import ru.m210projects.Build.osd.Console;
 import ru.m210projects.Build.osd.OsdColor;
 
@@ -29,9 +30,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
-import static ru.m210projects.Build.filehandle.Cache.FILE_ACCESSES_COUNT;
-
 public interface Entry extends Comparable<Entry> {
+
+    ValueChart FILE_ACCESSES_CHART = new ValueChart("file access chart",300, 50, 7)
+                    .setPointsCount(100)
+                    .setShowAverage(false)
+                    .initGraph(0, "pcs")
+                    .initGraph(1, "ms");
 
     InputStream getInputStream() throws IOException;
 
@@ -88,17 +93,18 @@ public interface Entry extends Comparable<Entry> {
 
     default boolean load(EntryLoader loader) {
         if (exists() && getSize() > 0) {
-//            long start = System.currentTimeMillis();
+            long start = System.nanoTime();
             try (InputStream is = getInputStream()) {
-                FILE_ACCESSES_COUNT++;
                 loader.loadEntry(is);
                 return true;
             } catch (Exception e) {
                 Console.out.println(String.format("Failed to load entry %s: %s", getName(), e), OsdColor.RED);
             }
-//            finally {
-//                Console.out.println(String.format("file = %s read for %dms", this, System.currentTimeMillis() - start), OsdColor.BLUE);
-//            }
+            finally {
+                FILE_ACCESSES_CHART.addValue(0, 1);
+                FILE_ACCESSES_CHART.addValue(1, (System.nanoTime() - start) / 1000_000.0f);
+//                Console.out.println(String.format("file = %s read for %fms", this, (System.nanoTime() - start) / 1000_000.0f), OsdColor.BLUE);
+            }
         }
         return false;
     }

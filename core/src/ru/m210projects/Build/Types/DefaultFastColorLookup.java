@@ -38,8 +38,10 @@ public class DefaultFastColorLookup implements FastColorLookup {
     private short[] colnext;
     private int[] colscan;
     protected Byte[] palcache = new Byte[0x40000]; // buffer 256kb
+    final Palette palette;
 
-    public DefaultFastColorLookup(byte[] basePalette, int rscale, int gscale, int bscale) {
+    public DefaultFastColorLookup(Palette palette, int rscale, int gscale, int bscale) {
+        this.palette = palette;
         rdist = new int[129];
         gdist = new int[129];
         bdist = new int[129];
@@ -60,9 +62,9 @@ public class DefaultFastColorLookup implements FastColorLookup {
         Arrays.fill(colhead, (byte) 0);
 
         for (int i = 255; i >= 0; i--) {
-            int r = basePalette[3 * i] & 0xFF;
-            int g = basePalette[3 * i + 1] & 0xFF;
-            int b = basePalette[3 * i + 2] & 0xFF;
+            int r = palette.getRed(i) >> 2;
+            int g = palette.getGreen(i) >> 2;
+            int b = palette.getBlue(i) >> 2;
             j = (r >> 3) * FASTPALGRIDSIZ * FASTPALGRIDSIZ + (g >> 3) * FASTPALGRIDSIZ + (b >> 3)
                     + FASTPALGRIDSIZ * FASTPALGRIDSIZ + FASTPALGRIDSIZ + 1;
             if ((colhere[j >> 3] & EngineUtils.powToLong(j & 7)) != 0) {
@@ -93,7 +95,7 @@ public class DefaultFastColorLookup implements FastColorLookup {
         Arrays.fill(palcache, null);
     }
 
-    public byte getClosestColorIndex(byte[] palette, int r, int g, int b) { // jfBuild
+    public byte getClosestColorIndex(int r, int g, int b) { // jfBuild
         int i, k, dist;
         byte retcol;
         int pal1;
@@ -125,12 +127,11 @@ public class DefaultFastColorLookup implements FastColorLookup {
 
             i = colhead[i] & 0xFF;
             do {
-                pal1 = i * 3;
-                dist = gdist[(palette[pal1 + 1] & 0xFF) + g];
+                dist = gdist[(palette.getGreen(i) >> 2) + g];
                 if (dist < mindist) {
-                    dist += rdist[(palette[pal1] & 0xFF) + r];
+                    dist += rdist[(palette.getRed(i) >> 2) + r];
                     if (dist < mindist) {
-                        dist += bdist[(palette[pal1 + 2] & 0xFF) + b];
+                        dist += bdist[(palette.getBlue(i) >> 2) + b];
                         if (dist < mindist) {
                             mindist = dist;
                             retcol = (byte) i;
@@ -147,18 +148,17 @@ public class DefaultFastColorLookup implements FastColorLookup {
 
         mindist = 0x7fffffff;
         for (i = 255; i >= 0; i--) {
-            pal1 = i * 3;
-            dist = gdist[(palette[pal1 + 1] & 0xFF) + g];
+            dist = gdist[(palette.getGreen(i) >> 2) + g];
             if (dist >= mindist) {
                 continue;
             }
 
-            dist += rdist[(palette[pal1] & 0xFF) + r];
+            dist += rdist[(palette.getRed(i) >> 2) + r];
             if (dist >= mindist) {
                 continue;
             }
 
-            dist += bdist[(palette[pal1 + 2] & 0xFF) + b];
+            dist += bdist[(palette.getBlue(i) >> 2) + b];
             if (dist >= mindist) {
                 continue;
             }
