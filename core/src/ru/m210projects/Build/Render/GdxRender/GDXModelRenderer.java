@@ -117,6 +117,9 @@ public class GDXModelRenderer {
             }
 		}
 
+
+		manager.resetLightsData();
+
 		manager.color(r, g, b, alpha);
 		manager.textureTransform(parent.texture_transform.idt(), 0);
 		int vis = getVisibility(tspr);

@@ -722,6 +722,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     calcFog(surf.getPal(), surf.getShade(), combvis);
                 }
 
+                manager.resetLightsData();
+
                 manager.color(1.0f, 1.0f, 1.0f, 1.0f);
                 if (pth.isHighTile()) {
                     int tsizy = 1;
@@ -751,6 +753,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                             b *= pdetail.b / 255.0f;
                         }
                         manager.color(r, g, b, 1.0f);
+
+                        manager.resetLightsData();
                     }
                 }
 
@@ -1327,6 +1331,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             }
 
             manager.color(r, g, b, alpha);
+
+            manager.resetLightsData();
         }
     }
 

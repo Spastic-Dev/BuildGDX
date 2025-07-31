@@ -144,6 +144,12 @@ uniform vec3 u_fogColor;
 uniform int u_shade;
 uniform float u_visibility;
 
+uniform vec3 u_normal;
+
+const int MAX_LIGHTS = 8;
+uniform vec4 u_lightData[MAX_LIGHTS * 2];
+uniform int u_numLights;
+
 float getpalookup(int dashade) {
     float davis = ((-gl_FragCoord.z / gl_FragCoord.w) / 64.0) * u_visibility;
     float shade = (min(max(float(dashade) + davis, 0.0), float(64 - 1)));
@@ -173,6 +179,76 @@ bool isvisible() {
     return true;
 }
 
+void decodeLightData(vec4 encoded, out vec3 color, out vec3 direction, out float spotAngleMin, out float spotAngleMax) {
+    float maxValue0to1 = 0.98;
+    float angleMax = 180.0;
+
+    float a = encoded.x;
+    float b = encoded.y;
+    float c = encoded.z;
+    float d = encoded.w;
+
+    float colorR = floor(a) / 255.0;
+    float colorG = a - floor(a);
+    float colorB = floor(b) / 255.0;
+    color = vec3(colorR, colorG, colorB) / maxValue0to1;
+
+    float dirX = b - floor(b);
+    float dirY = floor(c) / 255.0;
+    float dirZ = c - floor(c);
+    direction = normalize((vec3(dirX, dirY, dirZ) - 0.5) / maxValue0to1);
+
+    float spotMin0to1 = floor(d) / 255.0;
+    float spotMax0to1 = d - floor(d);
+    spotAngleMin = spotMin0to1 / maxValue0to1 * angleMax;
+    spotAngleMax = spotMax0to1 / maxValue0to1 * angleMax;
+}
+
+vec3 computeLighting(vec3 diffuseColor, vec3 fragPos, vec3 normal) {
+	vec3 result = vec3(0.0);
+
+	for (int i = 0; i < MAX_LIGHTS; ++i) {
+		if (i >= u_numLights)
+			 break;
+
+		vec4 lightA = u_lightData[i * 2 + 0]; // pos + intensity
+		vec4 lightB = u_lightData[i * 2 + 1]; // encoded
+
+		vec3 lightPos = lightA.xyz;
+		float intensity = lightA.w;
+
+		vec3 color;
+		vec3 lightDirRaw;
+		float spotMin, spotMax;
+		decodeLightData(lightB, color, lightDirRaw, spotMin, spotMax);
+
+		vec3 L = normalize(lightPos - fragPos);
+		float NdotL = max(dot(normal, L), 0.0);
+
+		float spotEffect = 1.0;
+		bool isSpot = (spotMin > 0.0 || spotMax > 0.0);
+
+		if (isSpot) {
+			vec3 toFrag = normalize(fragPos - lightPos);
+			float angleCos = dot(-lightDirRaw, toFrag); // сравниваем с направлением
+			float minCos = cos(radians(spotMax));
+			float maxCos = cos(radians(spotMin));
+
+			if (angleCos < minCos) {
+				spotEffect = 0.0;
+			} else if (angleCos < maxCos) {
+				float t = (angleCos - minCos) / (maxCos - minCos);
+				spotEffect = clamp(t, 0.0, 1.0);
+			}
+		}
+
+		vec3 lightContribution = diffuseColor * color * NdotL * intensity * spotEffect;
+		result += lightContribution;
+	}
+
+	return result;
+}
+
 void main() {
     if((u_planeClipping == 1 && !isvisible()))
         discard;
@@ -182,7 +258,14 @@ void main() {
         discard;
 
     vec4 tex_color = texture2D(u_texture, v_texCoords);
-    vec4 src = u_color * v_color * tex_color;
+
+	vec4 base = u_color * v_color * tex_color;
+	
+	vec3 fragPos = getPos().xyz;
+	vec3 litColor = computeLighting(tex_color.rgb, fragPos, normalize(u_normal));
+
+	vec4 src = base + vec4(litColor, 0.0);
+
     if(u_fogEnable) {
         gl_FragColor = mix(src, vec4(u_fogColor, 1.0), getpalookup(u_shade));
         gl_FragColor.a = src.a;

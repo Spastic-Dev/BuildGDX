@@ -52,6 +52,9 @@ public class ShaderManager {
     private int world_texSize;
     private int world32_texture_transform;
     private int world32_color;
+    private int world32_normal;
+    private int world32_numLights;
+    private int world32_lightsData;
     private int palette_numshades;
 
     // Without it Shader.values() will create Shader array every frame in reset()
@@ -498,6 +501,70 @@ public class ShaderManager {
         }
     }
 
+    public void normal(Shader shader, float x, float y, float z) {
+        check(shader);
+
+        switch (shader) {
+            case RGBWorldShader:
+                texshader32.setUniformf(world32_normal, x, y, z);
+                break;
+        }
+    }
+
+    public void normal(float x, float y, float z) {
+        Shader shader = this.getShader();
+
+        switch (shader) {
+            case RGBWorldShader:
+                texshader32.setUniformf(world32_normal, x, y, z);
+                break;
+        }
+    }
+
+    public void lightsData(Shader shader, float[] lightsData) {
+        check(shader);
+
+        switch (shader) {
+            case RGBWorldShader:
+                if (lightsData.length > 0)
+                    texshader32.setUniform4fv(world32_lightsData, lightsData, 0, lightsData.length);
+                texshader32.setUniformi(world32_numLights, lightsData.length / 8);
+                break;
+        }
+    }
+
+    public void lightsData(float[] lightsData) {
+        Shader shader = this.getShader();
+
+        switch (shader) {
+            case RGBWorldShader:
+                if (lightsData.length > 0)
+                    texshader32.setUniform4fv(world32_lightsData, lightsData, 0, lightsData.length);
+                texshader32.setUniformi(world32_numLights, lightsData.length / 8);
+                break;
+        }
+    }
+
+    public void resetLightsData(Shader shader) {
+        check(shader);
+
+        switch (shader) {
+            case RGBWorldShader:
+                texshader32.setUniformi(world32_numLights, 0);
+                break;
+        }
+    }
+
+    public void resetLightsData() {
+        Shader shader = this.getShader();
+
+        switch (shader) {
+            case RGBWorldShader:
+                texshader32.setUniformi(world32_numLights, 0);
+                break;
+        }
+    }
+
     public void prepare(BuildCamera cam, int windowx1, int windowy1, int windowx2, int windowy2) {
         Shader shader = this.getShader();
 
@@ -734,6 +801,9 @@ public class ShaderManager {
 
             this.world32_texture_transform = shader.getUniformLocation("u_texture_transform");
             this.world32_color = shader.getUniformLocation("u_color");
+            this.world32_normal = shader.getUniformLocation("u_normal");
+            this.world32_numLights = shader.getUniformLocation("u_numLights");
+            this.world32_lightsData = shader.getUniformLocation("u_lightsData");
             return shader;
         } catch (Exception e) {
             e.printStackTrace();
