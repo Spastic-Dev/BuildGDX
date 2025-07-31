@@ -16,69 +16,90 @@
 
 package ru.m210projects.Build.Render.GdxRender;
 
-import ru.m210projects.Build.Render.GdxRender.GDXLightingManager;
 import com.badlogic.gdx.math.Vector3;
+import ru.m210projects.Build.Render.AABB;
+import ru.m210projects.Build.Render.BVHTree;
 
 public class GDXDynamicLight {
 
 	private final GDXLightingManager parent;
 
-	public GDXDynamicLight(GDXLightingManager parent) {
+	public GDXDynamicLight(Integer id, GDXLightingManager parent) {
 		this.parent = parent;
+		this.id = id;
+		this.aabb = new AABB(position.cpy(), new Vector3(radius, radius, radius));
 	}
+
+	private final Integer id;
+	BVHTree.BVHNode<GDXDynamicLight> bvhNode; // TODO: use for removing light
 
 	private boolean isDirty = true;
 	private boolean isUpdated = true;
 
-	private Vector3 position = new Vector3();
-	private Vector3 color = new Vector3();
-	private Vector3 direction = new Vector3();
+	private final Vector3 position = new Vector3();
+	private final Vector3 color = new Vector3(1f, 1f, 1f);
+	private final Vector3 direction = new Vector3(0f, -1f, 0f);
 	private float intensity = 1.0f;
-	private float spotAngleMin = 180;
-	private float spotAngleMax = 360.0f;
+	private float spotAngleMin = 180f;
+	private float spotAngleMax = 360f;
+
+	private float radius = 1.0f;
+	private final AABB aabb;
 
 	private float visibleIntensity = 1.0f;
-	private float[] encodedPosIntensity = new float[] {0.0f, 0.0f, 0.0f, 0.0f};
-	private float[] encodedLightData = new float[] {0.0f, 0.0f, 0.0f, 0.0f};
+	private float[] encodedPosIntensity = new float[]{0, 0, 0, 0};
+	private float[] encodedLightData = new float[]{0, 0, 0, 0};
 
-	public boolean isLightUpdated()
-	{
+	public boolean isLightUpdated() {
 		return isUpdated || isDirty;
 	}
 
-	public void update()
-	{
+	public Integer getId() {
+		return id;
+	}
+
+	public AABB getAABB() {
+		return aabb;
+	}
+
+	public void update() {
 		isUpdated = false;
+		isDirty = false;
 	}
 
 	public void setPosition(Vector3 position) {
 		this.position.set(position);
-		isDirty = true;
+		markDirty();
 	}
 
 	public void setColor(Vector3 color) {
 		this.color.set(color);
-		isDirty = true;
+		markDirty();
 	}
 
 	public void setDirection(Vector3 direction) {
 		this.direction.set(direction);
-		isDirty = true;
+		markDirty();
 	}
 
 	public void setIntensity(float intensity) {
 		this.intensity = intensity;
-		isDirty = true;
+		markDirty();
 	}
 
 	public void setSpotAngleMin(float spotAngleMin) {
 		this.spotAngleMin = spotAngleMin;
-		isDirty = true;
+		markDirty();
 	}
 
 	public void setSpotAngleMax(float spotAngleMax) {
 		this.spotAngleMax = spotAngleMax;
-		isDirty = true;
+		markDirty();
+	}
+
+	public void setRadius(float radius) {
+		this.radius = radius;
+		markDirty();
 	}
 
 	public float getVisibleIntensity() {
@@ -102,6 +123,14 @@ public class GDXDynamicLight {
 		return encodedLightData;
 	}
 
+	private void markDirty() {
+		if (!isDirty) {
+			isDirty = true;
+			isUpdated = true;
+			parent.markLightDirty(this);
+		}
+	}
+
 	public void updateEncodedData() {
 		if (!isDirty)
 			return;
@@ -111,25 +140,29 @@ public class GDXDynamicLight {
 
 		visibleIntensity = getLuminance(color.x, color.y, color.z) * intensity;
 
-		encodedPosIntensity = new float[] {position.x, position.y, position.z, intensity};
+		encodedPosIntensity = new float[]{position.x, position.y, position.z, intensity};
 
-		// pack two values in every float component
 		Vector3 color0to1 = color.clamp(0.0f, maxValue0to1);
 		Vector3 direction0to1 = direction.nor().scl(maxValue0to1).add(0.5f);
 		float spotAngleMin0to1 = (spotAngleMin / angleMax) * maxValue0to1;
 		float spotAngleMax0to1 = (spotAngleMax / angleMax) * maxValue0to1;
-		float a = (float)Math.floor((double)(color.x * 255.0f)) + color.y;
-		float b = (float)Math.floor((double)(color.z * 255.0f)) + direction0to1.x;
-		float c = (float)Math.floor((double)(direction0to1.y * 255.0f)) + direction0to1.z;
-		float d = (float)Math.floor((double)(spotAngleMin0to1 * 255.0f)) + spotAngleMax0to1;
-		encodedLightData = new float[] {a, b , c, d};
+		float a = (float) Math.floor(color0to1.x * 255.0f) + color0to1.y;
+		float b = (float) Math.floor(color0to1.z * 255.0f) + direction0to1.x;
+		float c = (float) Math.floor(direction0to1.y * 255.0f) + direction0to1.z;
+		float d = (float) Math.floor(spotAngleMin0to1 * 255.0f) + spotAngleMax0to1;
+		encodedLightData = new float[]{a, b, c, d};
+
+		updateAABB();
 
 		isDirty = false;
 		isUpdated = true;
 	}
 
-	private static float getLuminance(float r, float g, float b) {
-		return 0.2126f * r + 0.7152f * g + 0.0722f * b; // default values of RGB color intensity
+	public void updateAABB() {
+		aabb.set(position, new Vector3(radius, radius, radius));
 	}
 
+	private static float getLuminance(float r, float g, float b) {
+		return 0.2126f * r + 0.7152f * g + 0.0722f * b; // стандартные веса яркости
+	}
 }
