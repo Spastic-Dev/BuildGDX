@@ -16,6 +16,7 @@
 
 package ru.m210projects.Build.Render.GdxRender;
 
+import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Render.AABB;
 import ru.m210projects.Build.Render.BVHTree;
 
@@ -23,7 +24,7 @@ import java.util.*;
 
 public class GDXLightingManager {
 
-    public GDXLightingManager(GDXRenderer parent) {
+    public GDXLightingManager() {
     }
 
 	private final Map<Integer, GDXDynamicLight> lights = new HashMap<>();
@@ -82,25 +83,27 @@ public class GDXLightingManager {
 		markLightDirty(light);
 	}
 
-	public List<GDXDynamicLight> getIntersectedLights(AABB box) {
+	public GDXDynamicLight[] getIntersectedLights(AABB box) {
 		checkAndRefit();
-		return bvh.query(box);
+		var result = bvh.query(box);
+		return result.toArray(new GDXDynamicLight[0]);
 	}
 
-	public List<GDXDynamicLight> getIntersectedLights(com.badlogic.gdx.math.Vector3 point) {
+	public GDXDynamicLight[] getIntersectedLights(com.badlogic.gdx.math.Vector3 point) {
 		checkAndRefit();
-		return bvh.query(point);
+		var result = bvh.query(point);
+		return result.toArray(new GDXDynamicLight[0]);
 	}
 
-	public float[] getIntersectedLightsData(Integer maxLights, List<GDXDynamicLight> lights)
+	public float[] getIntersectedLightsData(Integer maxLights, GDXDynamicLight[] lights)
 	{
-		var lightsCount = Math.min(lights.size(), maxLights);
+		var lightsCount = Math.min(lights.length, maxLights);
 
-		float[] lightsData = new float[lightsCount * 2];
+		float[] lightsData = new float[lightsCount * 8];
 
 		for (int i = 0; i < lightsCount; ++i) {
-			var encodedPosIntensity = lights.get(i).getEncodedPosIntensity();
-			var encodedLightData = lights.get(i).getEncodedLightData();
+			var encodedPosIntensity = lights[i].getEncodedPosIntensity();
+			var encodedLightData = lights[i].getEncodedLightData();
 
 			int offset = i * 8;
 
@@ -118,6 +121,20 @@ public class GDXLightingManager {
 	}
 
 	public float[] getIntersectedLightsData(Integer maxLights, AABB box) {
+		var lights = getIntersectedLights(box);
+		return getIntersectedLightsData(maxLights, lights);
+	}
+
+	public float[] getIntersectedLightsData(Integer maxLights, float[] aabb) {
+		if (aabb.length < 6)
+			return new float[] {}; // invalid data
+
+		Vector3 min = new Vector3(aabb[0], aabb[1], aabb[2]);
+		Vector3 max = new Vector3(aabb[3], aabb[4], aabb[5]);
+		Vector3 center = min.add(max).scl(0.5f);
+		Vector3 halfExtents = max.sub(center);
+
+		AABB box = new AABB(center, halfExtents);
 		var lights = getIntersectedLights(box);
 		return getIntersectedLightsData(maxLights, lights);
 	}

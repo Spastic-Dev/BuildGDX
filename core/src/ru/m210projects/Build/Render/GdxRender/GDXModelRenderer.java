@@ -117,7 +117,7 @@ public class GDXModelRenderer {
             }
 		}
 
-
+		manager.normal(0, 0, 0);
 		manager.resetLightsData();
 
 		manager.color(r, g, b, alpha);

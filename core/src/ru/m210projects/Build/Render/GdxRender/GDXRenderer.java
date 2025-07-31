@@ -122,6 +122,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     private float glox1, gloy1, glox2, gloy2;
     private Mesh fadeMesh;
 
+    private GDXLightingManager lightingManager;
+    private GDXDynamicLight cameraLight;
+
     private float ALPHA_CUT_DISABLE = 0.01f;
 
     public GDXRenderer(GameConfig config) {
@@ -135,6 +138,14 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 mirrorTextures.setBit(mirror);
             }
         }
+
+        // debug lighting
+        lightingManager = new GDXLightingManager();
+        cameraLight = lightingManager.createLight();
+        cameraLight.setPosition(0.0f, 0.0f, 0.0f);
+        cameraLight.setColor(1.0f, 0.0f, 0.0f);
+        cameraLight.setIntensity(15.0f);
+        cameraLight.setRadius(100000.0f);
     }
 
     public PaletteManager getPaletteManager() {
@@ -282,6 +293,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         cam.setPosition(globalposx, globalposy, globalposz);
         cam.setDirection(globalang, globalhoriz, inpreparemirror ? -gtang : gtang);
         cam.update(true);
+
+        cameraLight.setPosition(globalposx, globalposy, globalposz); // debug lighting
+        lightingManager.rebuildBVH();
 
         globalvisibility = visibility << 2;
         if (globalcursectnum >= boardService.getSectorCount()) {
@@ -722,7 +736,11 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     calcFog(surf.getPal(), surf.getShade(), combvis);
                 }
 
-                manager.resetLightsData();
+                var normal = surf.getNormal();
+                manager.normal(normal[0], normal[1], normal[2]);
+
+                var lightsData = lightingManager.getIntersectedLightsData(8, surf.getAABB());
+                manager.lightsData(lightsData);
 
                 manager.color(1.0f, 1.0f, 1.0f, 1.0f);
                 if (pth.isHighTile()) {
@@ -753,8 +771,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                             b *= pdetail.b / 255.0f;
                         }
                         manager.color(r, g, b, 1.0f);
-
-                        manager.resetLightsData();
                     }
                 }
 
@@ -1331,8 +1347,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             }
 
             manager.color(r, g, b, alpha);
-
-            manager.resetLightsData();
         }
     }
 

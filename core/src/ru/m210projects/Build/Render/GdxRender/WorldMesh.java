@@ -998,5 +998,61 @@ public class WorldMesh {
                     return 0;
             }
         }
+
+        public float[] getNormal() {
+            switch (type) {
+                case Floor:
+                    return new float[]{0.0f, 1.0f, 0.0f}; // up
+                case Ceiling:
+                    return new float[]{0.0f, -1.0f, 0.0f}; // down
+                case Wall:
+                    Wall wall = ((Wall) ptr);
+                    Wall wall2 = wall.getWall2();
+                    float x = wall2.getX() - wall.getX();
+                    float y = wall2.getY() - wall.getY();
+                    return new float[] {y, 0.0f, -x}; // rotate 90 degrees clockwise
+                default:
+                    return new float[] {0.0f, 0.0f, 0.0f};
+            }
+        }
+
+        public float[] getAABB() {
+            switch (type) {
+                case Floor:
+                case Ceiling:
+                    var sec = ((Sector) ptr);
+                    final int startwall = sec.getWallptr();
+                    final int endwall = sec.getWallnum() + startwall;
+
+                    var firstWall = getWall(startwall);
+                    float minX = firstWall.getX();
+                    float maxX = firstWall.getX();
+                    float minY = firstWall.getY();
+                    float maxY = firstWall.getY();
+
+                    for (int i = startwall + 1; i < endwall; i++) {
+                        var wall = getWall(i);
+                        minX = Math.min(minX, wall.getX());
+                        maxX = Math.max(maxX, wall.getX());
+                        minY = Math.min(minY, wall.getY());
+                        maxY = Math.max(maxY, wall.getY());
+                    }
+
+                    float z = type == Type.Floor ? sec.getFloorz() : sec.getCeilingz();
+
+                    return new float[]{ minX, z, minX, maxX, z, maxX };
+                case Wall:
+                    float minZ = -1000000.0f;//((Sector) ptr).getFloorz(); // FIXME: get true wall height
+                    float maxZ = 1000000.0f;//((Sector) ptr).getCeilingz();
+
+                    Wall wall = ((Wall) ptr);
+                    Wall wall2 = wall.getWall2();
+
+                    return new float[]{ Math.min(wall.getX(), wall2.getX()), minZ, Math.min(wall.getY(), wall2.getY()),
+                                        Math.max(wall.getX(), wall2.getX()), maxZ, Math.max(wall.getY(), wall2.getY()) };
+                default:
+                    return new float[]{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+            }
+        }
     }
 }

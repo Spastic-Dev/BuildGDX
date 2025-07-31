@@ -72,14 +72,26 @@ public class GDXDynamicLight {
 		markDirty();
 	}
 
+	public void setPosition(float x, float y, float z) {
+		this.setPosition(new Vector3(x, y, z));
+	}
+
 	public void setColor(Vector3 color) {
 		this.color.set(color);
 		markDirty();
 	}
 
+	public void setColor(float x, float y, float z) {
+		this.setColor(new Vector3(x, y, z));
+	}
+
 	public void setDirection(Vector3 direction) {
 		this.direction.set(direction);
 		markDirty();
+	}
+
+	public void setDirection(float x, float y, float z) {
+		this.setDirection(new Vector3(x, y, z));
 	}
 
 	public void setIntensity(float intensity) {
