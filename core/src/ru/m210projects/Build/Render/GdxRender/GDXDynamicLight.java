@@ -157,15 +157,16 @@ public class GDXDynamicLight {
 
 		encodedPosIntensity = new float[]{position.x, position.y, position.z, intensity};
 
-		Vector3 color0to1 = color.clamp(0.0f, maxValue0to1);
-		Vector3 direction0to1 = direction.nor().scl(maxValue0to1).add(0.5f);
-		float spotAngleMin0to1 = (spotAngleMin / angleMax) * maxValue0to1;
-		float spotAngleMax0to1 = (spotAngleMax / angleMax) * maxValue0to1;
-		float a = (float) Math.floor(color0to1.x * 255.0f) + color0to1.y;
-		float b = (float) Math.floor(color0to1.z * 255.0f) + direction0to1.x;
-		float c = (float) Math.floor(direction0to1.y * 255.0f) + direction0to1.z;
-		float d = (float) Math.floor(spotAngleMin0to1 * 255.0f) + spotAngleMax0to1;
-		encodedLightData = new float[]{a, b, c, d};
+		// FIXME: debug spot data packing
+//		Vector3 color0to1 = color.clamp(0.0f, maxValue0to1);
+//		Vector3 direction0to1 = direction.nor().scl(maxValue0to1).add(0.5f);
+//		float spotAngleMin0to1 = (spotAngleMin / angleMax) * maxValue0to1;
+//		float spotAngleMax0to1 = (spotAngleMax / angleMax) * maxValue0to1;
+//		float a = (float) Math.floor(color0to1.x * 255.0f) + color0to1.y;
+//		float b = (float) Math.floor(color0to1.z * 255.0f) + direction0to1.x;
+//		float c = (float) Math.floor(direction0to1.y * 255.0f) + direction0to1.z;
+//		float d = (float) Math.floor(spotAngleMin0to1 * 255.0f) + spotAngleMax0to1;
+//		encodedLightData = new float[]{a, b, c, d};
 
 		encodedLightData = new float[]{ color.x, color.y, color.z, radius}; // simple data for debug
 
