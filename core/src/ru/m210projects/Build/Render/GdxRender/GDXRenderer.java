@@ -143,9 +143,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         lightingManager = new GDXLightingManager();
         cameraLight = lightingManager.createLight();
         cameraLight.setPosition(0.0f, 0.0f, 0.0f);
-        cameraLight.setColor(1.0f, 0.0f, 0.0f);
-        cameraLight.setIntensity(15.0f);
-        cameraLight.setRadius(100000.0f);
+        cameraLight.setColor(1.0f, 0.7f, 0.5f);
+        cameraLight.setIntensity(10.0f);
+        cameraLight.setRadius(20.0f);
     }
 
     public PaletteManager getPaletteManager() {
@@ -294,7 +294,10 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         cam.setDirection(globalang, globalhoriz, inpreparemirror ? -gtang : gtang);
         cam.update(true);
 
-        cameraLight.setPosition(globalposx, globalposy, globalposz); // debug lighting
+        // debug lighting
+        cameraLight.setPosition(globalposx / cam.xscale, globalposy / cam.xscale, globalposz / cam.yscale); // debug lighting
+
+        // TODO: do automatically after light is changed
         lightingManager.rebuildBVH();
 
         globalvisibility = visibility << 2;
@@ -739,7 +742,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 var normal = surf.getNormal();
                 manager.normal(normal[0], normal[1], normal[2]);
 
-                var lightsData = lightingManager.getIntersectedLightsData(8, surf.getAABB());
+                var lightsData = lightingManager.getIntersectedLightsData(8, new GDXDynamicLight[]{cameraLight});
+                //var lightsData = lightingManager.getIntersectedLightsData(8, surf.getAABB()); // FIXME: fix coordinates and bvh tree
                 manager.lightsData(lightsData);
 
                 manager.color(1.0f, 1.0f, 1.0f, 1.0f);

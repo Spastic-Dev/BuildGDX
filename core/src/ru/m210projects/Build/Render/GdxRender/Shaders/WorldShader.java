@@ -39,6 +39,7 @@ uniform bool u_mirror;
 varying LOWP float v_dist;
 varying vec2 v_texCoords;
 varying vec4 v_color;
+varying vec3 v_worldPos;
 
 void main() {
     v_texCoords = vec2(u_texture_transform * vec3(a_texCoord0, 1.0));
@@ -49,6 +50,7 @@ void main() {
     if(u_mirror)
         gl_Position.x *= -1.0;
     v_dist = mv.z / mv.w;
+	v_worldPos = (u_transform * a_position).xyz;
 }
 """;
 
@@ -69,6 +71,7 @@ uniform float u_alpha;
 
 varying float v_dist;
 varying vec2 v_texCoords;
+varying vec3 v_worldPos;
 
 uniform mat4 u_invProjectionView;
 uniform vec4 u_plane[2];
@@ -133,6 +136,7 @@ void main() {
 uniform sampler2D u_texture;
 varying vec2 v_texCoords;
 varying vec4 v_color;
+varying vec3 v_worldPos;
 
 uniform mat4 u_invProjectionView;
 uniform vec4 u_plane[2];
@@ -147,7 +151,7 @@ uniform float u_visibility;
 uniform vec3 u_normal;
 
 const int MAX_LIGHTS = 8;
-uniform vec4 u_lightData[MAX_LIGHTS * 2];
+uniform vec4 u_lightsData[8];
 uniform int u_numLights;
 
 float getpalookup(int dashade) {
@@ -179,7 +183,7 @@ bool isvisible() {
     return true;
 }
 
-void decodeLightData(vec4 encoded, out vec3 color, out vec3 direction, out float spotAngleMin, out float spotAngleMax) {
+void decodeLightData(vec4 encoded, out vec3 color, out float radius, out vec3 direction, out float spotAngleMin, out float spotAngleMax) {
     float maxValue0to1 = 0.98;
     float angleMax = 180.0;
 
@@ -202,47 +206,67 @@ void decodeLightData(vec4 encoded, out vec3 color, out vec3 direction, out float
     float spotMax0to1 = d - floor(d);
     spotAngleMin = spotMin0to1 / maxValue0to1 * angleMax;
     spotAngleMax = spotMax0to1 / maxValue0to1 * angleMax;
+    
+    color = encoded.xyz; // debug
+    radius = encoded.w;
 }
 
-vec3 computeLighting(vec3 diffuseColor, vec3 fragPos, vec3 normal) {
+vec3 computeLighting(vec3 diffuseColor) {
 	vec3 result = vec3(0.0);
+
+	float normalLength = length(u_normal);
+	vec3 normal = normalize(u_normal);
+	
+	vec3 worldPos = v_worldPos.xyz;
 
 	for (int i = 0; i < MAX_LIGHTS; ++i) {
 		if (i >= u_numLights)
 			 break;
 
-		vec4 lightA = u_lightData[i * 2 + 0]; // pos + intensity
-		vec4 lightB = u_lightData[i * 2 + 1]; // encoded
+		vec4 lightA = u_lightsData[i * 2 + 0]; // pos + intensity
+		vec4 lightB = u_lightsData[i * 2 + 1]; // encoded
 
 		vec3 lightPos = lightA.xyz;
 		float intensity = lightA.w;
 
+		if (intensity == 0.0)
+			continue;
+
 		vec3 color;
-		vec3 lightDirRaw;
-		float spotMin, spotMax;
-		decodeLightData(lightB, color, lightDirRaw, spotMin, spotMax);
+		vec3 spotDir;
+		float radius, spotMin, spotMax;
+		decodeLightData(lightB, color, radius, spotDir, spotMin, spotMax);
 
-		vec3 L = normalize(lightPos - fragPos);
-		float NdotL = max(dot(normal, L), 0.0);
+		vec3 lightDir = (lightPos - worldPos.xyz);
+		float distanceFalloff = 1.0 - min(1.0, length(lightDir) / radius);
+		distanceFalloff *= distanceFalloff;
 
-		float spotEffect = 1.0;
-		bool isSpot = (spotMin > 0.0 || spotMax > 0.0);
-
-		if (isSpot) {
-			vec3 toFrag = normalize(fragPos - lightPos);
-			float angleCos = dot(-lightDirRaw, toFrag); // сравниваем с направлением
-			float minCos = cos(radians(spotMax));
-			float maxCos = cos(radians(spotMin));
-
-			if (angleCos < minCos) {
-				spotEffect = 0.0;
-			} else if (angleCos < maxCos) {
-				float t = (angleCos - minCos) / (maxCos - minCos);
-				spotEffect = clamp(t, 0.0, 1.0);
-			}
+		float NdotL = 1.0;
+		if (normalLength != 0.0) {
+			vec3 L = normalize(lightDir);
+			NdotL = max(dot(normal, L), 0.0);
 		}
 
-		vec3 lightContribution = diffuseColor * color * NdotL * intensity * spotEffect;
+		float spotEffect = 1.0;
+		// TODO: debug spotlight
+//		bool isSpot = (spotMin > 0.0 || spotMax > 0.0);
+//
+//		if (isSpot) {
+//			vec3 toFrag = normalize(fragPos - lightPos);
+//			float angleCos = dot(-spotDir, toFrag);
+//			float minCos = cos(radians(spotMax));
+//			float maxCos = cos(radians(spotMin));
+//
+//			if (angleCos < minCos) {
+//				spotEffect = 0.0;
+//			} else if (angleCos < maxCos) {
+//				float t = (angleCos - minCos) / (maxCos - minCos);
+//				spotEffect = clamp(t, 0.0, 1.0);
+//			}
+//		}
+
+		vec3 lightContribution = max(vec3(0.0), diffuseColor * color * NdotL * distanceFalloff * intensity * spotEffect);
+
 		result += lightContribution;
 	}
 
@@ -261,8 +285,7 @@ void main() {
 
 	vec4 base = u_color * v_color * tex_color;
 	
-	vec3 fragPos = getPos().xyz;
-	vec3 litColor = computeLighting(tex_color.rgb, fragPos, normalize(u_normal));
+	vec3 litColor = computeLighting(tex_color.rgb);
 
 	vec4 src = base + vec4(litColor, 0.0);
 

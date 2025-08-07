@@ -1000,19 +1000,20 @@ public class WorldMesh {
         }
 
         public float[] getNormal() {
+            // FIXME: get normal from Tesselator
             switch (type) {
                 case Floor:
-                    return new float[]{0.0f, 1.0f, 0.0f}; // up
+                    return new float[]{ 0.0f, 0.0f, -1.0f }; // up
                 case Ceiling:
-                    return new float[]{0.0f, -1.0f, 0.0f}; // down
+                    return new float[]{ 0.0f, 0.0f, 1.0f }; // down
                 case Wall:
                     Wall wall = ((Wall) ptr);
                     Wall wall2 = wall.getWall2();
                     float x = wall2.getX() - wall.getX();
                     float y = wall2.getY() - wall.getY();
-                    return new float[] {y, 0.0f, -x}; // rotate 90 degrees clockwise
+                    return new float[] { -y, x, 0.0f }; // rotate 90 degrees clockwise
                 default:
-                    return new float[] {0.0f, 0.0f, 0.0f};
+                    return new float[] { 0.0f, 0.0f, 0.0f };
             }
         }
 
@@ -1040,7 +1041,7 @@ public class WorldMesh {
 
                     float z = type == Type.Floor ? sec.getFloorz() : sec.getCeilingz();
 
-                    return new float[]{ minX, z, minX, maxX, z, maxX };
+                    return new float[]{ minX, minY, z, maxX, maxY, z };
                 case Wall:
                     float minZ = -1000000.0f;//((Sector) ptr).getFloorz(); // FIXME: get true wall height
                     float maxZ = 1000000.0f;//((Sector) ptr).getCeilingz();
@@ -1048,8 +1049,8 @@ public class WorldMesh {
                     Wall wall = ((Wall) ptr);
                     Wall wall2 = wall.getWall2();
 
-                    return new float[]{ Math.min(wall.getX(), wall2.getX()), minZ, Math.min(wall.getY(), wall2.getY()),
-                                        Math.max(wall.getX(), wall2.getX()), maxZ, Math.max(wall.getY(), wall2.getY()) };
+                    return new float[]{ Math.min(wall.getX(), wall2.getX()), Math.min(wall.getY(), wall2.getY()), minZ,
+                                        Math.max(wall.getX(), wall2.getX()), Math.max(wall.getY(), wall2.getY()), maxZ };
                 default:
                     return new float[]{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
             }

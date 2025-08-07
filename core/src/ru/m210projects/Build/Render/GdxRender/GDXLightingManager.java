@@ -99,7 +99,7 @@ public class GDXLightingManager {
 	{
 		var lightsCount = Math.min(lights.length, maxLights);
 
-		float[] lightsData = new float[lightsCount * 8];
+		float[] lightsData = new float[maxLights * 8];
 
 		for (int i = 0; i < lightsCount; ++i) {
 			var encodedPosIntensity = lights[i].getEncodedPosIntensity();

@@ -164,6 +164,8 @@ public class GDXDynamicLight {
 		float d = (float) Math.floor(spotAngleMin0to1 * 255.0f) + spotAngleMax0to1;
 		encodedLightData = new float[]{a, b, c, d};
 
+		encodedLightData = new float[]{ color.x, color.y, color.z, radius}; // simple data for debug
+
 		updateAABB();
 
 		isDirty = false;

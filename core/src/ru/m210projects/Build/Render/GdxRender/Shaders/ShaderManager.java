@@ -803,7 +803,7 @@ public class ShaderManager {
             this.world32_color = shader.getUniformLocation("u_color");
             this.world32_normal = shader.getUniformLocation("u_normal");
             this.world32_numLights = shader.getUniformLocation("u_numLights");
-            this.world32_lightsData = shader.getUniformLocation("u_lightsData");
+            this.world32_lightsData = shader.getUniformLocation("u_lightsData[0]");
             return shader;
         } catch (Exception e) {
             e.printStackTrace();
