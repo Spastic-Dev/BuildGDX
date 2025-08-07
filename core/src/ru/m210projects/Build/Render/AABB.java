@@ -8,6 +8,10 @@ public class AABB {
     private final Vector3 min = new Vector3();
     private final Vector3 max = new Vector3();
 
+    public AABB(float[] aabb) {
+        set(aabb);
+    }
+
     public AABB(Vector3 center, Vector3 halfExtents) {
         set(center, halfExtents);
     }
@@ -26,6 +30,16 @@ public class AABB {
         this.center.set(other.center);
         this.halfExtents.set(other.halfExtents);
         updateMinMax();
+    }
+
+    public void set(float[] aabb) {
+        if (aabb.length < 6)
+            return;
+
+        min.set(aabb[0], aabb[1], aabb[2]);
+        max.set(aabb[3], aabb[4], aabb[5]);
+        center.set(min).add(max).scl(0.5f);
+        halfExtents.set(max).sub(center);
     }
 
     private void updateMinMax() {
@@ -58,8 +72,8 @@ public class AABB {
 
     public boolean contains(Vector3 point) {
         return point.x >= min.x && point.x <= max.x
-                && point.y >= min.y && point.y <= max.y
-                && point.z >= min.z && point.z <= max.z;
+            && point.y >= min.y && point.y <= max.y
+            && point.z >= min.z && point.z <= max.z;
     }
 
     // Метод объединения: расширяет текущий AABB, чтобы включить другой

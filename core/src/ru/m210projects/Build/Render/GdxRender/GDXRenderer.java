@@ -65,6 +65,7 @@ import ru.m210projects.Build.settings.GameConfig;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.badlogic.gdx.graphics.GL20.*;
 import static java.lang.Math.max;
@@ -124,6 +125,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     private GDXLightingManager lightingManager;
     private GDXDynamicLight cameraLight;
+    private GDXDynamicLight testLight;
+
+    private AtomicInteger lightsCount = new AtomicInteger();
 
     private float ALPHA_CUT_DISABLE = 0.01f;
 
@@ -145,7 +149,13 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         cameraLight.setPosition(0.0f, 0.0f, 0.0f);
         cameraLight.setColor(1.0f, 0.7f, 0.5f);
         cameraLight.setIntensity(10.0f);
-        cameraLight.setRadius(20.0f);
+        cameraLight.setRadius(5.0f);
+
+        testLight = lightingManager.createLight();
+        testLight.setPosition(0.0f, 0.0f, 0.0f);
+        testLight.setColor(1.0f, 0.0f, 0.0f);
+        testLight.setIntensity(10.0f);
+        testLight.setRadius(5.0f);
     }
 
     public PaletteManager getPaletteManager() {
@@ -296,9 +306,11 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
         // debug lighting
         cameraLight.setPosition(globalposx / cam.xscale, globalposy / cam.xscale, globalposz / cam.yscale); // debug lighting
+        testLight.setPosition(globalposx / cam.xscale, globalposy / cam.xscale + 10, globalposz / cam.yscale); // debug lighting
 
         // TODO: do automatically after light is changed
         lightingManager.rebuildBVH();
+        //lightingManager.printBVH(); // print lights tree hierarchy
 
         globalvisibility = visibility << 2;
         if (globalcursectnum >= boardService.getSectorCount()) {
@@ -745,9 +757,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 var normal = surf.getNormal();
                 manager.normal(normal[0], normal[1], normal[2]);
 
-                var lightsData = lightingManager.getIntersectedLightsData(8, new GDXDynamicLight[]{cameraLight});
-                //var lightsData = lightingManager.getIntersectedLightsData(8, surf.getAABB()); // FIXME: fix coordinates and bvh tree
-                manager.lightsData(lightsData);
+                var lightsData = lightingManager.getIntersectedLightsData(8, surf.getAABB(), lightsCount); // FIXME: fix coordinates and bvh tree
+                manager.lightsData(lightsData, lightsCount.get());
 
                 manager.color(1.0f, 1.0f, 1.0f, 1.0f);
                 if (pth.isHighTile()) {

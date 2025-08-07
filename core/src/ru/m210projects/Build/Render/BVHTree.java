@@ -27,7 +27,8 @@ public class BVHTree<T> {
     }
 
     private BVHNode<T> buildRecursive(List<T> objects) {
-        if (objects.isEmpty()) return null;
+        if (objects.isEmpty())
+            return null;
 
         BVHNode<T> node = new BVHNode<>();
 
@@ -37,14 +38,12 @@ public class BVHTree<T> {
             return node;
         }
 
-        // Общая граница
         AABB combined = new AABB(getBounds.apply(objects.getFirst()));
         for (int i = 1; i < objects.size(); i++) {
             combined.merge(getBounds.apply(objects.get(i)));
         }
         node.bounds = combined;
 
-        // Размеры для выбора оси
         Vector3 size = combined.getMax().cpy().sub(combined.getMin());
         int axis = size.x > size.y
                 ? (size.x > size.z ? 0 : 2)
@@ -120,5 +119,34 @@ public class BVHTree<T> {
 
     public BVHNode<T> getRoot() {
         return root;
+    }
+
+    public void printTree() {
+        printNode(root, "", true);
+    }
+
+    private void printNode(BVHNode<T> node, String prefix, boolean isTail) {
+        if (node == null) return;
+
+        Vector3 center = node.bounds.getCenter();
+        String coords = String.format("(%.2f, %.2f, %.2f)", center.x, center.y, center.z);
+
+        if (node.isLeaf()) {
+            System.out.println(prefix + (isTail ? "└── " : "├── ") + "Leaf " + coords);
+        } else {
+            System.out.println(prefix + (isTail ? "└── " : "├── ") + "Node " + coords);
+
+            boolean hasLeft = node.left != null;
+            boolean hasRight = node.right != null;
+
+            if (hasLeft && hasRight) {
+                printNode(node.left, prefix + (isTail ? "    " : "│   "), false);
+                printNode(node.right, prefix + (isTail ? "    " : "│   "), true);
+            } else if (hasLeft) {
+                printNode(node.left, prefix + (isTail ? "    " : "│   "), true);
+            } else if (hasRight) {
+                printNode(node.right, prefix + (isTail ? "    " : "│   "), true);
+            }
+        }
     }
 }

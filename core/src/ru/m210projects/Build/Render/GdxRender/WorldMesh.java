@@ -929,6 +929,7 @@ public class WorldMesh {
         public int count, limit;
         public int visflag = 0; // 1 - lower, 2 - upper, 4 - masked, 0 - white
         public int primitiveType = GL20.GL_TRIANGLES;
+        public float[] aabb = new float[6];
 
         public int picnum;
         protected GLSurface next;
@@ -1018,12 +1019,15 @@ public class WorldMesh {
         }
 
         public float[] getAABB() {
+            final float mXY = 1.0f / 512.0f;
+            final float mZ = 1.0f / 8192.0f;
+
             switch (type) {
                 case Floor:
                 case Ceiling:
-                    var sec = ((Sector) ptr);
+                    final var sec = ((Sector) ptr);
                     final int startwall = sec.getWallptr();
-                    final int endwall = sec.getWallnum() + startwall;
+                    final int endwall = startwall + sec.getWallnum();
 
                     var firstWall = getWall(startwall);
                     float minX = firstWall.getX();
@@ -1041,16 +1045,16 @@ public class WorldMesh {
 
                     float z = type == Type.Floor ? sec.getFloorz() : sec.getCeilingz();
 
-                    return new float[]{ minX, minY, z, maxX, maxY, z };
+                    return new float[]{ minX * mXY, minY * mXY, z * mZ, maxX * mXY, maxY * mXY, z * mZ };
                 case Wall:
-                    float minZ = -1000000.0f;//((Sector) ptr).getFloorz(); // FIXME: get true wall height
-                    float maxZ = 1000000.0f;//((Sector) ptr).getCeilingz();
+                    float minZ = -100000000.0f;//((Sector) ptr).getFloorz(); // FIXME: get true wall height
+                    float maxZ = 100000000.0f;//((Sector) ptr).getCeilingz();
 
                     Wall wall = ((Wall) ptr);
                     Wall wall2 = wall.getWall2();
 
-                    return new float[]{ Math.min(wall.getX(), wall2.getX()), Math.min(wall.getY(), wall2.getY()), minZ,
-                                        Math.max(wall.getX(), wall2.getX()), Math.max(wall.getY(), wall2.getY()), maxZ };
+                    return new float[]{ Math.min(wall.getX(), wall2.getX()) * mXY, Math.min(wall.getY(), wall2.getY()) * mXY, minZ * mZ,
+                                        Math.max(wall.getX(), wall2.getX()) * mXY, Math.max(wall.getY(), wall2.getY()) * mXY, maxZ * mZ};
                 default:
                     return new float[]{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
             }

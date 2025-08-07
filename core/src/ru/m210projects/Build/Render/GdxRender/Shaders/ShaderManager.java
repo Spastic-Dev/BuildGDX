@@ -544,26 +544,26 @@ public class ShaderManager {
         }
     }
 
-    public void lightsData(Shader shader, float[] lightsData) {
+    public void lightsData(Shader shader, float[] lightsData, int lightsCount) {
         check(shader);
 
         switch (shader) {
             case RGBWorldShader:
                 if (lightsData.length > 0)
                     texshader32.setUniform4fv(world32_lightsData, lightsData, 0, lightsData.length);
-                texshader32.setUniformi(world32_numLights, lightsData.length / 8);
+                texshader32.setUniformi(world32_numLights, lightsCount);
                 break;
         }
     }
 
-    public void lightsData(float[] lightsData) {
+    public void lightsData(float[] lightsData, int lightsCount) {
         Shader shader = this.getShader();
 
         switch (shader) {
             case RGBWorldShader:
                 if (lightsData.length > 0)
                     texshader32.setUniform4fv(world32_lightsData, lightsData, 0, lightsData.length);
-                texshader32.setUniformi(world32_numLights, lightsData.length / 8);
+                texshader32.setUniformi(world32_numLights, lightsCount);
                 break;
         }
     }

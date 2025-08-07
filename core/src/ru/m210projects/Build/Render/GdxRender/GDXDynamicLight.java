@@ -58,10 +58,6 @@ public class GDXDynamicLight {
 		return id;
 	}
 
-	public AABB getAABB() {
-		return aabb;
-	}
-
 	public void update() {
 		isUpdated = false;
 		isDirty = false;
@@ -119,6 +115,13 @@ public class GDXDynamicLight {
 			updateEncodedData();
 
 		return visibleIntensity;
+	}
+
+	public AABB getAABB() {
+		if (isDirty)
+			updateEncodedData();
+
+		return aabb;
 	}
 
 	public float[] getEncodedPosIntensity() {
