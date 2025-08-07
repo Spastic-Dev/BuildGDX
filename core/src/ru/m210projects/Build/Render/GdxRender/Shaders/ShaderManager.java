@@ -747,7 +747,9 @@ public class ShaderManager {
 
     public ShaderProgram allocRgbSkyShader() {
         try {
-            ShaderProgram shader = new ShaderProgram(SkyShader.vertex, SkyShader.fragmentRGB) {
+            ShaderProgram shader = new ShaderProgram(
+                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/sky_vertex.glsl").readString(),
+                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/sky_fragmentRGB.glsl").readString()) {
                 @Override
                 public void bind() {
                     super.bind();
