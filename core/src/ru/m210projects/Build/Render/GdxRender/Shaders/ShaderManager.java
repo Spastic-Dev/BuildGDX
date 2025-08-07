@@ -811,7 +811,9 @@ public class ShaderManager {
 
     public ShaderProgram allocRgbShader() {
         try {
-            ShaderProgram shader = new ShaderProgram(WorldShader.vertex, WorldShader.fragmentRGB) {
+            ShaderProgram shader = new ShaderProgram(
+                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_vertex.glsl").readString(),
+                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_fragmentRGB.glsl").readString()) {
                 @Override
                 public void bind() {
                     super.bind();
