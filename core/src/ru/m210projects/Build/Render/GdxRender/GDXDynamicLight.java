@@ -177,7 +177,7 @@ public class GDXDynamicLight {
 	}
 
 	public void updateAABB() {
-		aabb.set(position, new Vector3(radius, radius, radius));
+		aabb.set(position, new Vector3(radius * 512.0f, radius * 512.0f, radius * 8192.0f)); // Engine coords scale
 	}
 
 	private static float getLuminance(float r, float g, float b) {

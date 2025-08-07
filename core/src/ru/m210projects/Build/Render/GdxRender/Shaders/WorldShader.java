@@ -246,7 +246,7 @@ vec3 computeLighting(vec3 diffuseColor) {
 		vec4 lightA = u_lightsData[i * 2 + 0]; // pos + intensity
 		vec4 lightB = u_lightsData[i * 2 + 1]; // encoded
 
-		vec3 lightPos = lightA.xyz;
+		vec3 lightPos = lightA.xyz / vec3(512.0, 512.0, 8192.0); // Engine coords scale;
 		float intensity = lightA.w;
 
 		if (intensity == 0.0)

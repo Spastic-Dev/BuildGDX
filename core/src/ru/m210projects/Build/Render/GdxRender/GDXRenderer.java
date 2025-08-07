@@ -305,8 +305,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         cam.update(true);
 
         // debug lighting
-        cameraLight.setPosition(globalposx / cam.xscale, globalposy / cam.xscale, globalposz / cam.yscale); // debug lighting
-        testLight.setPosition(globalposx / cam.xscale, globalposy / cam.xscale + 10, globalposz / cam.yscale); // debug lighting
+        cameraLight.setPosition(globalposx, globalposy, globalposz); // debug lighting
+        testLight.setPosition(globalposx, globalposy + 10 * cam.xscale, globalposz); // debug lighting
 
         // TODO: do automatically after light is changed
         lightingManager.rebuildBVH();

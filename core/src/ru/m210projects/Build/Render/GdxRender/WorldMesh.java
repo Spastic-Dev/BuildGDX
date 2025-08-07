@@ -1019,9 +1019,6 @@ public class WorldMesh {
         }
 
         public float[] getAABB() {
-            final float mXY = 1.0f / 512.0f;
-            final float mZ = 1.0f / 8192.0f;
-
             switch (type) {
                 case Floor:
                 case Ceiling:
@@ -1045,7 +1042,7 @@ public class WorldMesh {
 
                     float z = type == Type.Floor ? sec.getFloorz() : sec.getCeilingz();
 
-                    return new float[]{ minX * mXY, minY * mXY, z * mZ, maxX * mXY, maxY * mXY, z * mZ };
+                    return new float[]{ minX, minY, z, maxX, maxY, z };
                 case Wall:
                     float minZ = -100000000.0f;//((Sector) ptr).getFloorz(); // FIXME: get true wall height
                     float maxZ = 100000000.0f;//((Sector) ptr).getCeilingz();
@@ -1053,8 +1050,8 @@ public class WorldMesh {
                     Wall wall = ((Wall) ptr);
                     Wall wall2 = wall.getWall2();
 
-                    return new float[]{ Math.min(wall.getX(), wall2.getX()) * mXY, Math.min(wall.getY(), wall2.getY()) * mXY, minZ * mZ,
-                                        Math.max(wall.getX(), wall2.getX()) * mXY, Math.max(wall.getY(), wall2.getY()) * mXY, maxZ * mZ};
+                    return new float[]{ Math.min(wall.getX(), wall2.getX()), Math.min(wall.getY(), wall2.getY()), minZ,
+                                        Math.max(wall.getX(), wall2.getX()), Math.max(wall.getY(), wall2.getY()), maxZ};
                 default:
                     return new float[]{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
             }
