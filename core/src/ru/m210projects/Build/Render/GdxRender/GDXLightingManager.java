@@ -52,6 +52,13 @@ public class GDXLightingManager {
 		}
 	}
 
+	public void clear() {
+		Set<Integer> set = new HashSet<>(lights.keySet());
+		for (int id : set) {
+			removeLight(id);
+		}
+	}
+
 	public void removeLight(GDXDynamicLight light) {
 		if (light != null && lights.containsKey(light.getId())) {
 			lights.remove(light.getId());

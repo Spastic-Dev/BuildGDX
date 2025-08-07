@@ -44,12 +44,10 @@ import ru.m210projects.Build.Render.TextureHandle.*;
 import ru.m210projects.Build.Render.TextureHandle.TextureManager.ExpandTexture;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
 import ru.m210projects.Build.Render.Types.Color;
+import ru.m210projects.Build.Render.Types.LightData;
 import ru.m210projects.Build.Render.Types.ScreenFade;
 import ru.m210projects.Build.Render.Types.Spriteext;
-import ru.m210projects.Build.Render.listeners.PaletteListener;
-import ru.m210projects.Build.Render.listeners.PrecacheListener;
-import ru.m210projects.Build.Render.listeners.TileListener;
-import ru.m210projects.Build.Render.listeners.WorldListener;
+import ru.m210projects.Build.Render.listeners.*;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Script.ModelsInfo.SpriteAnim;
 import ru.m210projects.Build.Types.*;
@@ -64,7 +62,6 @@ import ru.m210projects.Build.settings.GameConfig;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.badlogic.gdx.graphics.GL20.*;
@@ -74,7 +71,7 @@ import static ru.m210projects.Build.Engine.*;
 import static ru.m210projects.Build.Pragmas.*;
 import static ru.m210projects.Build.Render.ModelHandle.MDModel.MDAnimation.*;
 
-public class GDXRenderer extends AbstractRenderer implements PaletteListener, WorldListener, TileListener, PrecacheListener {
+public class GDXRenderer extends AbstractRenderer implements PaletteListener, WorldListener, TileListener, PrecacheListener, LightRenderer {
 
 //	TODO:
 //  Skies panning
@@ -124,8 +121,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     private Mesh fadeMesh;
 
     private GDXLightingManager lightingManager;
-    private GDXDynamicLight cameraLight;
-    private GDXDynamicLight testLight;
 
     private AtomicInteger lightsCount = new AtomicInteger();
 
@@ -145,17 +140,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
         // debug lighting
         lightingManager = new GDXLightingManager();
-        cameraLight = lightingManager.createLight();
-        cameraLight.setPosition(0.0f, 0.0f, 0.0f);
-        cameraLight.setColor(1.0f, 0.7f, 0.5f);
-        cameraLight.setIntensity(10.0f);
-        cameraLight.setRadius(5.0f);
-
-        testLight = lightingManager.createLight();
-        testLight.setPosition(0.0f, 0.0f, 0.0f);
-        testLight.setColor(1.0f, 0.0f, 0.0f);
-        testLight.setIntensity(10.0f);
-        testLight.setRadius(5.0f);
     }
 
     public PaletteManager getPaletteManager() {
@@ -303,10 +287,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         cam.setPosition(globalposx, globalposy, globalposz);
         cam.setDirection(globalang, globalhoriz, inpreparemirror ? -gtang : gtang);
         cam.update(true);
-
-        // debug lighting
-        cameraLight.setPosition(globalposx, globalposy, globalposz); // debug lighting
-        testLight.setPosition(globalposx, globalposy + 10 * cam.xscale, globalposz); // debug lighting
 
         // TODO: do automatically after light is changed
         lightingManager.rebuildBVH();
@@ -1536,9 +1516,11 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     @Override
     public void onLoadBoard(Board board) {
+        lightingManager.clear();
         if (world != null) {
             world.dispose();
         }
+
         world = new WorldMesh(engine);
         scanner.init();
 
@@ -1566,6 +1548,34 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     @Override
     public void onInvalidate(ArtEntry artEntry) {
         invalidatetile(artEntry, -1, -1);
+    }
+
+    @Override
+    public int onCreateLight(LightData lightData) {
+        GDXDynamicLight light = lightingManager.createLight();
+        light.setPosition(lightData.getX(), lightData.getY(), lightData.getZ());
+        light.setColor(lightData.getR(), lightData.getG(), lightData.getB());
+        light.setIntensity(lightData.getIntensity());
+        light.setRadius(lightData.getRadius());
+        lightData.setId(light.getId());
+
+        return light.getId();
+    }
+
+    @Override
+    public void onUpdateLight(LightData lightData) {
+        GDXDynamicLight light = lightingManager.getLight(lightData.getId());
+        if (light != null) {
+            light.setPosition(lightData.getX(), lightData.getY(), lightData.getZ());
+            light.setColor(lightData.getR(), lightData.getG(), lightData.getB());
+            light.setIntensity(lightData.getIntensity());
+            light.setRadius(lightData.getRadius());
+        }
+    }
+
+    @Override
+    public void onRemoveLight(LightData lightData) {
+        lightingManager.removeLight(lightData.getId());
     }
 
     // Debug 2.5D renderer
