@@ -34,6 +34,7 @@ uniform mat4 u_modelView;
 uniform mat4 u_projTrans;
 uniform mat4 u_transform;
 uniform mat3 u_texture_transform;
+uniform vec3 u_cameraPos;
 uniform bool u_mirror;
 
 varying LOWP float v_dist;
@@ -68,6 +69,7 @@ uniform float u_visibility;
 uniform int u_shade;
 uniform bool u_draw255;
 uniform float u_alpha;
+uniform vec3 u_cameraPos;
 
 varying float v_dist;
 varying vec2 v_texCoords;
@@ -147,6 +149,7 @@ uniform bool u_fogEnable;
 uniform vec3 u_fogColor;
 uniform int u_shade;
 uniform float u_visibility;
+uniform vec3 u_cameraPos;
 
 uniform vec3 u_normal;
 
@@ -183,6 +186,23 @@ bool isvisible() {
     return true;
 }
 
+vec3 computeSpecular(vec3 normal, vec3 viewDir, vec3 lightDir, float roughness, vec3 lightColor, vec3 specularColor) {
+    vec3 N = normalize(normal);
+    vec3 V = normalize(viewDir);
+    vec3 L = normalize(lightDir);
+    vec3 H = normalize(V + L); // halfway vector
+
+    float shininess = 1.0 / max(roughness * roughness, 1e-4);
+    float specAngle = max(dot(N, H), 0.0);
+    float spec = pow(specAngle, shininess);
+
+    return specularColor * lightColor * spec;
+}
+
+float luminance(vec3 color) {
+    return dot(color, vec3(0.2126, 0.7152, 0.0722));
+}
+
 void decodeLightData(vec4 encoded, out vec3 color, out float radius, out vec3 direction, out float spotAngleMin, out float spotAngleMax) {
     float maxValue0to1 = 0.98;
     float angleMax = 180.0;
@@ -217,7 +237,7 @@ vec3 computeLighting(vec3 diffuseColor) {
 	float normalLength = length(u_normal);
 	vec3 normal = normalize(u_normal);
 	
-	vec3 worldPos = v_worldPos.xyz;
+	vec3 viewDir = v_worldPos - u_cameraPos;
 
 	for (int i = 0; i < MAX_LIGHTS; ++i) {
 		if (i >= u_numLights)
@@ -232,12 +252,12 @@ vec3 computeLighting(vec3 diffuseColor) {
 		if (intensity == 0.0)
 			continue;
 
-		vec3 color;
+		vec3 lightColor;
 		vec3 spotDir;
 		float radius, spotMin, spotMax;
-		decodeLightData(lightB, color, radius, spotDir, spotMin, spotMax);
+		decodeLightData(lightB, lightColor, radius, spotDir, spotMin, spotMax);
 
-		vec3 lightDir = (lightPos - worldPos.xyz);
+		vec3 lightDir = (lightPos - v_worldPos);
 		float distanceFalloff = 1.0 - min(1.0, length(lightDir) / radius);
 		distanceFalloff *= distanceFalloff;
 
@@ -265,9 +285,17 @@ vec3 computeLighting(vec3 diffuseColor) {
 //			}
 //		}
 
-		vec3 lightContribution = max(vec3(0.0), diffuseColor * color * NdotL * distanceFalloff * intensity * spotEffect);
+		float falloff = max(0.0, distanceFalloff * intensity * spotEffect);
 
-		result += lightContribution;
+		vec3 diffuse = diffuseColor * lightColor * NdotL;
+
+		// TODO: if no specular texture, calculate it from color
+		float specularMask = 1.0 - luminance(diffuseColor);
+		specularMask = 1.0 - specularMask * specularMask;
+
+		vec3 specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask));
+
+		result += (diffuse + specular) * falloff;
 	}
 
 	return result;

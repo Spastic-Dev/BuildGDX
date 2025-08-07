@@ -711,6 +711,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             return;
         }
 
+        // FIXME: move upper in hierarchy
+        manager.cameraPos(cam.position.x, cam.position.y, cam.position.z);
+
         if (surf.count != 0 && (flags == 0 || (surf.visflag & flags) != 0)) {
             int picnum = surf.picnum;
 
