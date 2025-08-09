@@ -43,10 +43,7 @@ import ru.m210projects.Build.Render.ModelHandle.Voxel.GLVoxel;
 import ru.m210projects.Build.Render.TextureHandle.*;
 import ru.m210projects.Build.Render.TextureHandle.TextureManager.ExpandTexture;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
-import ru.m210projects.Build.Render.Types.Color;
-import ru.m210projects.Build.Render.Types.LightData;
-import ru.m210projects.Build.Render.Types.ScreenFade;
-import ru.m210projects.Build.Render.Types.Spriteext;
+import ru.m210projects.Build.Render.Types.*;
 import ru.m210projects.Build.Render.listeners.*;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Script.ModelsInfo.SpriteAnim;
@@ -1553,7 +1550,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     @Override
     public int onCreateLight(LightData lightData) {
         GDXDynamicLight light = lightingManager.createLight();
-        setLightValues(light, lightData);
+        lightData.setLightValues(light);
         lightData.setId(light.getId());
 
         return light.getId();
@@ -1563,23 +1560,13 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     public void onUpdateLight(LightData lightData) {
         GDXDynamicLight light = lightingManager.getLight(lightData.getId());
         if (light != null) {
-            setLightValues(light, lightData);
+            lightData.setLightValues(light);
         }
     }
 
     @Override
     public void onRemoveLight(LightData lightData) {
         lightingManager.removeLight(lightData.getId());
-    }
-
-    private void setLightValues(GDXDynamicLight light, LightData lightData) {
-        light.setPosition(lightData.getX(), lightData.getY(), lightData.getZ());
-        light.setColor(lightData.getR(), lightData.getG(), lightData.getB());
-        light.setIntensity(lightData.getIntensity());
-        light.setRadius(lightData.getRadius());
-        light.setDirection(lightData.getSpotDirX(), lightData.getSpotDirY(), lightData.getSpotDirZ());
-        light.setSpotAngleMin(lightData.getSpotAngleMin());
-        light.setSpotAngleMax(lightData.getSpotAngleMax());
     }
 
     // Debug 2.5D renderer
