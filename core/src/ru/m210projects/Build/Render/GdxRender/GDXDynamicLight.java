@@ -162,21 +162,28 @@ public class GDXDynamicLight {
 		Vector3 color0to1 = color;
 		color0to1.clamp(0.0f, maxValue0to1);
 
-		Vector3 direction0to1 = direction;
-		direction0to1.nor().scl(maxValue0to1).add(0.5f);
-
-		float spotAngleMin0to1 = (spotAngleMin / angleMax) * maxValue0to1;
-		float spotAngleMax0to1 = (spotAngleMax / angleMax) * maxValue0to1;
-
 		encodedPosIntensity[0] = position.x;
 		encodedPosIntensity[1] = position.y;
 		encodedPosIntensity[2] = position.z;
 		encodedPosIntensity[3] = encodedRadiusIntensity;
 
 		encodedLightData[0] = (float) Math.floor(color0to1.x * 255.0f) + color0to1.y;
-		encodedLightData[1] = (float) Math.floor(color0to1.z * 255.0f) + direction0to1.x;
-		encodedLightData[2] = (float) Math.floor(direction0to1.y * 255.0f) + direction0to1.z;
-		encodedLightData[3] = (float) Math.floor(spotAngleMin0to1 * 255.0f) + spotAngleMax0to1;
+		encodedLightData[1] = (float) Math.floor(color0to1.z * 255.0f);
+
+		if (spotAngleMax > 0.0) {
+			Vector3 direction0to1 = direction;
+			direction0to1.nor().scl(maxValue0to1).scl(0.5f).add(0.5f);
+
+			float spotAngleMin0to1 = (Math.min(spotAngleMin, angleMax) / angleMax) * maxValue0to1;
+			float spotAngleMax0to1 = (Math.min(spotAngleMax, angleMax) / angleMax) * maxValue0to1;
+
+			encodedLightData[1] += direction0to1.x;
+			encodedLightData[2] = (float) Math.floor(direction0to1.y * 255.0f) + direction0to1.z;
+			encodedLightData[3] = (float) Math.floor(spotAngleMin0to1 * 255.0f) + spotAngleMax0to1;
+		} else {
+			encodedLightData[2] = 0.0f;
+			encodedLightData[3] = 0.0f;
+		}
 
 		updateAABB();
 
