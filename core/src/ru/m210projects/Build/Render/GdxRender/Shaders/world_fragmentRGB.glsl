@@ -121,30 +121,36 @@ vec3 computeLighting(vec3 diffuseColor) {
 		float distanceFalloff = 1.0 - min(1.0, length(lightDir) / radius);
 		distanceFalloff *= distanceFalloff;
 
-		float NdotL = 1.0;
-		if (normalLength != 0.0) {
-			vec3 L = normalize(lightDir);
-			NdotL = max(dot(normal, L), 0.0);
-		}
-
-		float spotEffect = 1.0;
-		if (spotMin != 0.0 || spotMax != 0.0) {
-			vec3 toFrag = normalize(v_worldPos - lightPos);
-			float angleCos = dot(-spotDir, toFrag);
-			float minCos = cos(radians(spotMax));
-			float maxCos = cos(radians(spotMin));
+        float spotEffect = 1.0;
+        if (spotMin != 0.0 || spotMax != 0.0) {
+            vec3 toFrag = normalize(v_worldPos - lightPos);
+            float angleCos = dot(-spotDir, toFrag);
+            float minCos = cos(radians(spotMax));
+            float maxCos = cos(radians(spotMin));
             spotEffect = smoothstep(minCos, maxCos, angleCos);
-		}
+        }
 
-		float falloff = max(0.0, distanceFalloff * intensity * spotEffect);
+        float falloff = max(0.0, distanceFalloff * intensity * spotEffect);
+        if (falloff == 0.0)
+            continue;
 
-		vec3 diffuse = diffuseColor * lightColor * NdotL;
+        vec3 specular = vec3(0.0);
 
-		// TODO: if no specular texture, calculate it from color
-		float specularMask = 1.0 - luminance(diffuseColor);
-		specularMask = 1.0 - specularMask * specularMask;
+        float NdotL = 1.0;
+		if (normalLength != 0.0) {
+            vec3 L = normalize(lightDir);
+            NdotL = max(dot(normal, L), 0.0);
+            if (NdotL == 0.0)
+                continue;
 
-		vec3 specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask));
+            // TODO: if no specular texture, calculate it from color
+            float specularMask = 1.0 - luminance(diffuseColor);
+            specularMask = 1.0 - specularMask * specularMask;
+
+            specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask));
+        }
+
+        vec3 diffuse = diffuseColor * lightColor * NdotL;
 
 		result += (diffuse + specular) * falloff;
 	}
