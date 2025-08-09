@@ -1543,6 +1543,16 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     @Override
+    public void prepareLights() {
+        lights.prepare();
+    }
+
+    @Override
+    public void updateLights() {
+        lights.update(this);
+    }
+
+    @Override
     public void onAddSprite(int spriteNum) {
         addSpriteCorr(spriteNum);
     }

@@ -114,6 +114,7 @@ public abstract class GameAdapter extends ScreenAdapter implements InputListener
 		pNet.ready2send = false;
 		game.changeScreen(load);
 		load.init(() -> {
+			game.getRenderer().prepareLights();
             if (prepareboard(mapEntry)) {
                 if (prestart != null) {
                     prestart.run();
@@ -186,6 +187,8 @@ public abstract class GameAdapter extends ScreenAdapter implements InputListener
 
 			pEngine.faketimerhandler(); // game timer sync
 			ProcessFrame(pNet);
+
+			game.getRenderer().updateLights();
 		}
 
 		pNet.CheckSync();
