@@ -16,8 +16,9 @@ uniform vec3 u_cameraPos;
 
 uniform vec3 u_normal;
 
-const int MAX_LIGHTS = 8;
-uniform vec4 u_lightsData[8];
+#define MAX_LIGHTS 32
+
+uniform vec4 u_lightsData[MAX_LIGHTS];
 uniform int u_numLights;
 
 const float maxValue0to1 = 0.98;

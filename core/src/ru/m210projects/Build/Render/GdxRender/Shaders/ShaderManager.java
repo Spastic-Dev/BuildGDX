@@ -572,6 +572,10 @@ public class ShaderManager {
         }
     }
 
+    public int getMaxLightsCount() {
+        return 32; // FIXME: look max uniform array size
+    }
+
     public void resetLightsData(Shader shader) {
         check(shader);
 

@@ -697,12 +697,12 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     public void applyLighting(float x, float y, float z) {
-        var lightsData = lightingManager.getIntersectedLightsData(8, new Vector3(x, y, z), lightsCount);
+        var lightsData = lightingManager.getIntersectedLightsData(manager.getMaxLightsCount(), new Vector3(x, y, z), lightsCount);
         manager.lightsData(lightsData, lightsCount.get());
     }
 
     public void applyLighting(float[] aabb) {
-        var lightsData = lightingManager.getIntersectedLightsData(8, aabb, lightsCount);
+        var lightsData = lightingManager.getIntersectedLightsData(manager.getMaxLightsCount(), aabb, lightsCount);
         manager.lightsData(lightsData, lightsCount.get());
     }
 
