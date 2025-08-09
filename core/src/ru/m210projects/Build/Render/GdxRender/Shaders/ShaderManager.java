@@ -514,6 +514,8 @@ public class ShaderManager {
 
     public void normal(float x, float y, float z) {
         Shader shader = this.getShader();
+        if (shader == null)
+            return;
 
         switch (shader) {
             case RGBWorldShader:
@@ -558,6 +560,8 @@ public class ShaderManager {
 
     public void lightsData(float[] lightsData, int lightsCount) {
         Shader shader = this.getShader();
+        if (shader == null)
+            return;
 
         switch (shader) {
             case RGBWorldShader:
