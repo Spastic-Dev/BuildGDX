@@ -79,6 +79,10 @@ public class LightData {
         light.setColor(getR(), getG(), getB());
         light.setIntensity(getIntensity());
         light.setRadius(getRadius());
+
+        light.setDirection(0, 0, 0);
+        light.setSpotAngleMin(0);
+        light.setSpotAngleMax(0);
     }
 
 
