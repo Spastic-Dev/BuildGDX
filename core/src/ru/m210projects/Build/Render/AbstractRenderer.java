@@ -25,6 +25,8 @@ import ru.m210projects.Build.EngineUtils;
 import ru.m210projects.Build.Render.TextureHandle.PixmapOutputStream;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
 import ru.m210projects.Build.Render.Types.DefaultScreenFade;
+import ru.m210projects.Build.Render.Types.LightData;
+import ru.m210projects.Build.Render.listeners.LightUpdateListener;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.TextAlign;
@@ -105,6 +107,8 @@ public abstract class AbstractRenderer implements Renderer {
     protected BoardService boardService;
     private long fpstime = 0;
     public float backBufferScale = 1.0f;
+
+    protected Lights lights = new Lights();
 
     public AbstractRenderer(GameConfig config) {
         this.config = config;
@@ -477,5 +481,10 @@ public abstract class AbstractRenderer implements Renderer {
             fpstime = System.currentTimeMillis();
         }
         EngineUtils.getLargeFont().drawText(this, windowx2 - 1, windowy1 + 1, fpsbuffer, scale, 0, fpscol, TextAlign.Right, Transparent.None, false);
+    }
+
+    @Override
+    public <T extends LightData> void addLightEffect(T lightData, LightUpdateListener<T> action) {
+        lights.addLightEffect(lightData, action);
     }
 }

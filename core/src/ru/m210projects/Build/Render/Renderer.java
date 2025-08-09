@@ -18,7 +18,9 @@ package ru.m210projects.Build.Render;
 
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
+import ru.m210projects.Build.Render.Types.LightData;
 import ru.m210projects.Build.Render.Types.ScreenFade;
+import ru.m210projects.Build.Render.listeners.LightUpdateListener;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Types.PaletteManager;
 import ru.m210projects.Build.Types.Transparent;
@@ -143,6 +145,14 @@ public interface Renderer {
     boolean gotSector(int sect);
 
     PaletteManager getPaletteManager();
+
+    <T extends LightData> void addLightEffect(T lightData, LightUpdateListener<T> action);
+
+    default void prepareLights() {
+    }
+
+    default void updateLights() {
+    }
 
     enum RenderType {
         Software("Classic"), Polymost("Polymost"), PolyGDX("PolyGDX");

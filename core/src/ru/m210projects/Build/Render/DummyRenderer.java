@@ -18,7 +18,9 @@ package ru.m210projects.Build.Render;
 
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
+import ru.m210projects.Build.Render.Types.LightData;
 import ru.m210projects.Build.Render.Types.ScreenFade;
+import ru.m210projects.Build.Render.listeners.LightUpdateListener;
 import ru.m210projects.Build.Render.listeners.PaletteListener;
 import ru.m210projects.Build.Render.listeners.WorldListener;
 import ru.m210projects.Build.Script.DefScript;
@@ -254,6 +256,11 @@ public class DummyRenderer implements Renderer {
     @Override
     public PaletteManager getPaletteManager() {
         return null;
+    }
+
+    @Override
+    public <T extends LightData> void addLightEffect(T lightData, LightUpdateListener<T> action) {
+
     }
 
     @Override
