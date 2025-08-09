@@ -117,9 +117,6 @@ public class GDXModelRenderer {
             }
 		}
 
-		manager.normal(0, 0, 0); // TODO
-		manager.resetLightsData();
-
 		manager.color(r, g, b, alpha);
 		manager.textureTransform(parent.texture_transform.idt(), 0);
 		int vis = getVisibility(tspr);
@@ -129,6 +126,10 @@ public class GDXModelRenderer {
 
 		Gdx.gl.glEnable(GL_BLEND);
 		Tile2model t2m = defs.mdInfo.getParams(tspr.getPicnum());
+
+		manager.normal(0, 0, 0); // don't apply normal shading for sprites now
+		parent.applyLighting(tspr.getX(), tspr.getY(), tspr.getZ());
+
 		m.render(pal, shade, t2m != null ? t2m.skinnum : 0, vis, alpha);
 
 		Gdx.gl.glFrontFace(GL_CW);

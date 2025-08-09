@@ -148,6 +148,8 @@ vec3 computeLighting(vec3 diffuseColor) {
             specularMask = 1.0 - specularMask * specularMask;
 
             specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask));
+        } else {
+            NdotL = 0.33; // ~ 0.5 * median luminace of normal shading
         }
 
         vec3 diffuse = diffuseColor * lightColor * NdotL;

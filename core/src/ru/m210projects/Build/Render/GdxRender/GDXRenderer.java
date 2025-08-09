@@ -26,6 +26,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Plane;
+import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Board;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Gameutils;
@@ -695,6 +696,16 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
     }
 
+    public void applyLighting(float x, float y, float z) {
+        var lightsData = lightingManager.getIntersectedLightsData(8, new Vector3(x, y, z), lightsCount);
+        manager.lightsData(lightsData, lightsCount.get());
+    }
+
+    public void applyLighting(float[] aabb) {
+        var lightsData = lightingManager.getIntersectedLightsData(8, aabb, lightsCount);
+        manager.lightsData(lightsData, lightsCount.get());
+    }
+
     protected void drawSurf(GLSurface surf, int flags, Matrix4 worldTransform, Plane[] clipPlane) {
         if (surf == null) {
             return;
@@ -734,8 +745,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 var normal = surf.getNormal();
                 manager.normal(normal[0], normal[1], normal[2]);
 
-                var lightsData = lightingManager.getIntersectedLightsData(8, surf.getAABB(), lightsCount); // FIXME: fix coordinates and bvh tree
-                manager.lightsData(lightsData, lightsCount.get());
+                applyLighting(surf.getAABB());
 
                 manager.color(1.0f, 1.0f, 1.0f, 1.0f);
                 if (pth.isHighTile()) {

@@ -100,8 +100,6 @@ public class GDXModelManager extends ModelManager {
 				} else {
 					parent.manager.color(1.0f, 1.0f, 1.0f, alpha);
 					parent.calcFog(pal, shade, visibility);
-					parent.manager.resetLightsData();
-					parent.manager.normal(0, 0, 0); // TODO
 				}
 			}
 
