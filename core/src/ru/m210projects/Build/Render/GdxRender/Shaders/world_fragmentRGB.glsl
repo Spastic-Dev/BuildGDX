@@ -128,22 +128,13 @@ vec3 computeLighting(vec3 diffuseColor) {
 		}
 
 		float spotEffect = 1.0;
-		// TODO: debug spotlight
-//		bool isSpot = (spotMin > 0.0 || spotMax > 0.0);
-//
-//		if (isSpot) {
-//			vec3 toFrag = normalize(fragPos - lightPos);
-//			float angleCos = dot(-spotDir, toFrag);
-//			float minCos = cos(radians(spotMax));
-//			float maxCos = cos(radians(spotMin));
-//
-//			if (angleCos < minCos) {
-//				spotEffect = 0.0;
-//			} else if (angleCos < maxCos) {
-//				float t = (angleCos - minCos) / (maxCos - minCos);
-//				spotEffect = clamp(t, 0.0, 1.0);
-//			}
-//		}
+		if (spotMin != 0.0 || spotMax != 0.0) {
+			vec3 toFrag = normalize(v_worldPos - lightPos);
+			float angleCos = dot(-spotDir, toFrag);
+			float minCos = cos(radians(spotMax));
+			float maxCos = cos(radians(spotMin));
+            spotEffect = smoothstep(minCos, maxCos, angleCos);
+		}
 
 		float falloff = max(0.0, distanceFalloff * intensity * spotEffect);
 

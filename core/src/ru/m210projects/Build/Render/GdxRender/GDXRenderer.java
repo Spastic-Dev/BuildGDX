@@ -1553,10 +1553,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     @Override
     public int onCreateLight(LightData lightData) {
         GDXDynamicLight light = lightingManager.createLight();
-        light.setPosition(lightData.getX(), lightData.getY(), lightData.getZ());
-        light.setColor(lightData.getR(), lightData.getG(), lightData.getB());
-        light.setIntensity(lightData.getIntensity());
-        light.setRadius(lightData.getRadius());
+        setLightValues(light, lightData);
         lightData.setId(light.getId());
 
         return light.getId();
@@ -1566,16 +1563,23 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     public void onUpdateLight(LightData lightData) {
         GDXDynamicLight light = lightingManager.getLight(lightData.getId());
         if (light != null) {
-            light.setPosition(lightData.getX(), lightData.getY(), lightData.getZ());
-            light.setColor(lightData.getR(), lightData.getG(), lightData.getB());
-            light.setIntensity(lightData.getIntensity());
-            light.setRadius(lightData.getRadius());
+            setLightValues(light, lightData);
         }
     }
 
     @Override
     public void onRemoveLight(LightData lightData) {
         lightingManager.removeLight(lightData.getId());
+    }
+
+    private void setLightValues(GDXDynamicLight light, LightData lightData) {
+        light.setPosition(lightData.getX(), lightData.getY(), lightData.getZ());
+        light.setColor(lightData.getR(), lightData.getG(), lightData.getB());
+        light.setIntensity(lightData.getIntensity());
+        light.setRadius(lightData.getRadius());
+        light.setDirection(lightData.getSpotDirX(), lightData.getSpotDirY(), lightData.getSpotDirZ());
+        light.setSpotAngleMin(lightData.getSpotAngleMin());
+        light.setSpotAngleMax(lightData.getSpotAngleMax());
     }
 
     // Debug 2.5D renderer
