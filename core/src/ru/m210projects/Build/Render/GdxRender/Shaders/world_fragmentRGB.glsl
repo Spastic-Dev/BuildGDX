@@ -143,11 +143,12 @@ vec3 computeLighting(vec3 diffuseColor) {
             if (NdotL == 0.0)
                 continue;
 
-            // TODO: if no specular texture, calculate it from color
-            float specularMask = 1.0 - luminance(diffuseColor);
-            specularMask = 1.0 - specularMask * specularMask;
-
-            specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask));
+//            // FIXME: specular is broken, need to fix
+//            // TODO: if no specular texture, calculate it from color
+//            float specularMask = 1.0 - luminance(diffuseColor);
+//            specularMask = 1.0 - specularMask * specularMask;
+//
+//            specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask));
         } else {
             NdotL = 0.33; // ~ 0.5 * median luminace of normal shading
         }
