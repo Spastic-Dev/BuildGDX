@@ -20,6 +20,11 @@ const int MAX_LIGHTS = 8;
 uniform vec4 u_lightsData[8];
 uniform int u_numLights;
 
+const float maxValue0to1 = 0.98;
+const float angleMax = 180.0;
+const float radiusMult = 100.0;
+const float intensityMult = 0.01;
+
 float getpalookup(int dashade) {
     float davis = ((-gl_FragCoord.z / gl_FragCoord.w) / 64.0) * u_visibility;
     float shade = (min(max(float(dashade) + davis, 0.0), float(64 - 1)));
@@ -66,32 +71,24 @@ float luminance(vec3 color) {
     return dot(color, vec3(0.2126, 0.7152, 0.0722));
 }
 
-void decodeLightData(vec4 encoded, out vec3 color, out float radius, out vec3 direction, out float spotAngleMin, out float spotAngleMax) {
-    float maxValue0to1 = 0.98;
-    float angleMax = 180.0;
+void decodeLightData(float positionW, vec4 encoded, out vec3 color, out float intensity, out float radius, out vec3 direction, out float spotAngleMin, out float spotAngleMax) {
+    intensity = fract(positionW) / intensityMult;
+    radius = floor(positionW) / radiusMult;
 
-    float a = encoded.x;
-    float b = encoded.y;
-    float c = encoded.z;
-    float d = encoded.w;
-
-    float colorR = floor(a) / 255.0;
-    float colorG = a - floor(a);
-    float colorB = floor(b) / 255.0;
+    float colorR = floor(encoded.x) / 255.0;
+    float colorG = fract(encoded.x);
+    float colorB = floor(encoded.y) / 255.0;
     color = vec3(colorR, colorG, colorB) / maxValue0to1;
 
-    float dirX = b - floor(b);
-    float dirY = floor(c) / 255.0;
-    float dirZ = c - floor(c);
+    float dirX = fract(encoded.y);
+    float dirY = floor(encoded.z) / 255.0;
+    float dirZ = fract(encoded.z);
     direction = normalize((vec3(dirX, dirY, dirZ) - 0.5) / maxValue0to1);
 
-    float spotMin0to1 = floor(d) / 255.0;
-    float spotMax0to1 = d - floor(d);
+    float spotMin0to1 = floor(encoded.w) / 255.0;
+    float spotMax0to1 = fract(encoded.w);
     spotAngleMin = spotMin0to1 / maxValue0to1 * angleMax;
     spotAngleMax = spotMax0to1 / maxValue0to1 * angleMax;
-
-    color = encoded.xyz; // debug
-    radius = encoded.w;
 }
 
 vec3 computeLighting(vec3 diffuseColor) {
@@ -107,18 +104,18 @@ vec3 computeLighting(vec3 diffuseColor) {
 			 break;
 
 		vec4 lightA = u_lightsData[i * 2 + 0]; // pos + intensity
-		vec4 lightB = u_lightsData[i * 2 + 1]; // encoded
+        float intensityRadiusEnc = lightA.w;
 
-		vec3 lightPos = lightA.xyz / vec3(512.0, 512.0, 8192.0); // Engine coords scale;
-		float intensity = lightA.w;
-
-		if (intensity == 0.0)
+		if (intensityRadiusEnc == 0.0)
 			continue;
 
-		vec3 lightColor;
+        vec3 lightPos = lightA.xyz / vec3(512.0, 512.0, 8192.0); // Engine coords scale;
+        vec4 lightB = u_lightsData[i * 2 + 1]; // encoded
+
+        vec3 lightColor;
 		vec3 spotDir;
-		float radius, spotMin, spotMax;
-		decodeLightData(lightB, lightColor, radius, spotDir, spotMin, spotMax);
+		float intensity, radius, spotMin, spotMax;
+		decodeLightData(intensityRadiusEnc, lightB, lightColor, intensity, radius, spotDir, spotMin, spotMax);
 
 		vec3 lightDir = (lightPos - v_worldPos);
 		float distanceFalloff = 1.0 - min(1.0, length(lightDir) / radius);
