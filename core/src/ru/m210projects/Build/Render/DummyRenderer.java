@@ -19,6 +19,7 @@ package ru.m210projects.Build.Render;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
 import ru.m210projects.Build.Render.Types.LightData;
+import ru.m210projects.Build.Render.Types.LightEffect;
 import ru.m210projects.Build.Render.Types.ScreenFade;
 import ru.m210projects.Build.Render.listeners.LightUpdateListener;
 import ru.m210projects.Build.Render.listeners.PaletteListener;
@@ -36,6 +37,7 @@ import ru.m210projects.Build.filehandle.fs.Directory;
 
 import java.io.OutputStream;
 
+import static ru.m210projects.Build.Render.Types.LightEffect.DUMMY_LIGHT_EFFECT;
 import static ru.m210projects.Build.filehandle.art.ArtFile.DUMMY_ART_FILE;
 
 public class DummyRenderer implements Renderer {
@@ -259,8 +261,9 @@ public class DummyRenderer implements Renderer {
     }
 
     @Override
-    public <T extends LightData> void addLightEffect(T lightData, LightUpdateListener<T> action) {
-
+    public <T extends LightData> LightEffect<T> addLightEffect(T lightData, LightUpdateListener<T> action) {
+        //noinspection unchecked
+        return (LightEffect<T>) DUMMY_LIGHT_EFFECT;
     }
 
     @Override

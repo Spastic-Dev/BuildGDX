@@ -19,10 +19,12 @@ package ru.m210projects.Build.Render;
 import ru.m210projects.Build.Engine;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
 import ru.m210projects.Build.Render.Types.LightData;
+import ru.m210projects.Build.Render.Types.LightEffect;
 import ru.m210projects.Build.Render.Types.ScreenFade;
 import ru.m210projects.Build.Render.listeners.LightUpdateListener;
 import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Types.PaletteManager;
+import ru.m210projects.Build.Types.Sprite;
 import ru.m210projects.Build.Types.Transparent;
 import ru.m210projects.Build.Types.collections.BitMap;
 import ru.m210projects.Build.Types.font.Font;
@@ -32,6 +34,8 @@ import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 import ru.m210projects.Build.filehandle.fs.Directory;
 
 import java.io.OutputStream;
+
+import static ru.m210projects.Build.Render.Lights.SpriteUpdateListener.SPRITE_LIGHT_DATA_LISTENER;
 
 public interface Renderer {
 
@@ -146,7 +150,14 @@ public interface Renderer {
 
     PaletteManager getPaletteManager();
 
-    <T extends LightData> void addLightEffect(T lightData, LightUpdateListener<T> action);
+    <T extends LightData> LightEffect<T> addLightEffect(T lightData, LightUpdateListener<T> action);
+
+    default <T extends LightData> void addSpriteLightEffect(T lightData, Sprite sprite) {
+        LightEffect<LightData> effect = addLightEffect(lightData, SPRITE_LIGHT_DATA_LISTENER);
+        if (effect != null) {
+            effect.setSprite(sprite);
+        }
+    }
 
     default void prepareLights() {
     }

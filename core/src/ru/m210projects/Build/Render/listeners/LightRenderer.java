@@ -1,13 +1,13 @@
 package ru.m210projects.Build.Render.listeners;
 
-import ru.m210projects.Build.Render.Types.LightData;
+import ru.m210projects.Build.Render.Types.LightEffect;
 
 public interface LightRenderer {
 
-    int onCreateLight(LightData light);
+    void onCreateLight(LightEffect<?> effect);
 
-    void onUpdateLight(LightData light);
+    void onUpdateLight(LightEffect<?> effect);
 
-    void onRemoveLight(LightData light);
+    void onRemoveLight(LightEffect<?> effect);
 
 }

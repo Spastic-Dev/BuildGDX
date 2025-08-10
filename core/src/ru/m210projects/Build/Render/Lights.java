@@ -26,11 +26,12 @@ public class Lights {
         }
     }
 
-    public <T extends LightData> void addLightEffect(T lightData, LightUpdateListener<T> action) {
+    public <T extends LightData> LightEffect<T> addLightEffect(T lightData, LightUpdateListener<T> action) {
         //noinspection unchecked
         LightEffect<T> effect = (LightEffect<T>) lightEffectPool.obtain();
         effect.init(lightData, action);
         lightEffects.add(effect);
+        return effect;
     }
 
     public void update(LightRenderer renderer) {
@@ -40,19 +41,13 @@ public class Lights {
             LightEffect.State state = effect.getState();
             switch (state) {
                 case NEW:
-                    int id = renderer.onCreateLight(effect.lightData);
-                    if (id != -1) {
-                        effect.state = LightEffect.State.ACTIVE;
-                    } else {
-                        effect.state = LightEffect.State.REMOVED;
-                    }
+                    renderer.onCreateLight(effect);
                     break;
                 case ACTIVE:
-                    effect.update();
-                    renderer.onUpdateLight(effect.lightData);
+                    renderer.onUpdateLight(effect);
                     break;
                 case REMOVED:
-                    renderer.onRemoveLight(effect.lightData);
+                    renderer.onRemoveLight(effect);
                     lightEffectPool.free(lightEffects.removeIndex(i));
                     break;
             }
@@ -61,16 +56,12 @@ public class Lights {
 
     public static class SpriteUpdateListener implements LightUpdateListener<LightData> {
 
-        private Sprite pSprite;
-
-        public SpriteUpdateListener setSprite(Sprite pSprite) {
-            this.pSprite = pSprite;
-            return this;
-        }
+        public static SpriteUpdateListener SPRITE_LIGHT_DATA_LISTENER = new SpriteUpdateListener();
 
         @Override
-        public LightEffect.State update(LightData lightData) {
-            lightData.setPosition(pSprite.getX(), pSprite.getY(), pSprite.getZ());
+        public LightEffect.State update(LightEffect<LightData> effect) {
+            Sprite pSprite = effect.getSprite();
+            effect.setPosition(pSprite.getX(), pSprite.getY(), pSprite.getZ());
             if (pSprite.getStatnum() == MAXSTATUS) {
                 return LightEffect.State.REMOVED;
             }

@@ -26,6 +26,7 @@ import ru.m210projects.Build.Render.TextureHandle.PixmapOutputStream;
 import ru.m210projects.Build.Render.TextureHandle.TileData;
 import ru.m210projects.Build.Render.Types.DefaultScreenFade;
 import ru.m210projects.Build.Render.Types.LightData;
+import ru.m210projects.Build.Render.Types.LightEffect;
 import ru.m210projects.Build.Render.listeners.LightUpdateListener;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.Types.collections.BitMap;
@@ -484,7 +485,7 @@ public abstract class AbstractRenderer implements Renderer {
     }
 
     @Override
-    public <T extends LightData> void addLightEffect(T lightData, LightUpdateListener<T> action) {
-        lights.addLightEffect(lightData, action);
+    public <T extends LightData> LightEffect<T> addLightEffect(T lightData, LightUpdateListener<T> action) {
+        return lights.addLightEffect(lightData, action);
     }
 }

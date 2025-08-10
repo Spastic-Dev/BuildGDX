@@ -1582,25 +1582,31 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     @Override
-    public int onCreateLight(LightData lightData) {
+    public void onCreateLight(LightEffect<?> effect) {
         GDXDynamicLight light = lightingManager.createLight();
-        lightData.setLightValues(light);
-        lightData.setId(light.getId());
-
-        return light.getId();
-    }
-
-    @Override
-    public void onUpdateLight(LightData lightData) {
-        GDXDynamicLight light = lightingManager.getLight(lightData.getId());
-        if (light != null) {
-            lightData.setLightValues(light);
+        int id = light.getId();
+        if (id != -1) {
+            effect.setId(id);
+            effect.setLightValues(light);
+            effect.setState(LightEffect.State.ACTIVE);
+        } else {
+            effect.setState(LightEffect.State.REMOVED);
         }
     }
 
     @Override
-    public void onRemoveLight(LightData lightData) {
-        lightingManager.removeLight(lightData.getId());
+    public void onUpdateLight(LightEffect<?> effect) {
+        effect.update();
+
+        GDXDynamicLight light = lightingManager.getLight(effect.getId());
+        if (light != null) {
+            effect.setLightValues(light);
+        }
+    }
+
+    @Override
+    public void onRemoveLight(LightEffect<?> effect) {
+        lightingManager.removeLight(effect.getId());
     }
 
     // Debug 2.5D renderer
