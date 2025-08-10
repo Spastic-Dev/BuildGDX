@@ -9,6 +9,7 @@
 
 package ru.m210projects.Build.Types;
 
+import com.badlogic.gdx.math.Vector2;
 import ru.m210projects.Build.EngineUtils;
 import ru.m210projects.Build.Types.collections.ListNode;
 import ru.m210projects.Build.filehandle.StreamUtils;
@@ -21,8 +22,8 @@ import java.util.Objects;
 
 public class Wall {
 
-    private int x;
-    private int y; //8
+    private final Vector2 pos = new Vector2();
+
     private short point2;
     private short nextwall;
     private short nextsector;
@@ -168,19 +169,19 @@ public class Wall {
     }
 
     public int getX() {
-        return x;
+        return (int) pos.x;
     }
 
     public void setX(int x) {
-        this.x = x;
+        pos.x = x;
     }
 
     public int getY() {
-        return y;
+        return (int) pos.y;
     }
 
     public void setY(int y) {
-        this.y = y;
+        pos.y = y;
     }
 
     public short getPoint2() {
@@ -326,12 +327,12 @@ public class Wall {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Wall wall = (Wall) o;
-        return x == wall.x && y == wall.y && point2 == wall.point2 && nextwall == wall.nextwall && nextsector == wall.nextsector && cstat == wall.cstat && picnum == wall.picnum && overpicnum == wall.overpicnum && shade == wall.shade && pal == wall.pal && xrepeat == wall.xrepeat && yrepeat == wall.yrepeat && xpanning == wall.xpanning && ypanning == wall.ypanning && lotag == wall.lotag && hitag == wall.hitag && extra == wall.extra && Objects.equals(wall2, wall.wall2);
+        return pos.equals(wall.pos) && point2 == wall.point2 && nextwall == wall.nextwall && nextsector == wall.nextsector && cstat == wall.cstat && picnum == wall.picnum && overpicnum == wall.overpicnum && shade == wall.shade && pal == wall.pal && xrepeat == wall.xrepeat && yrepeat == wall.yrepeat && xpanning == wall.xpanning && ypanning == wall.ypanning && lotag == wall.lotag && hitag == wall.hitag && extra == wall.extra && Objects.equals(wall2, wall.wall2);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(x, y, point2, nextwall, nextsector, cstat, picnum, overpicnum, shade, pal, xrepeat, yrepeat, xpanning, ypanning, lotag, hitag, extra, wall2);
+        return Objects.hash(pos, point2, nextwall, nextsector, cstat, picnum, overpicnum, shade, pal, xrepeat, yrepeat, xpanning, ypanning, lotag, hitag, extra, wall2);
     }
 
     public Node buildNode(int i) {

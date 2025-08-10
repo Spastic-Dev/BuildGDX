@@ -16,14 +16,15 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Objects;
 
+import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.filehandle.StreamUtils;
 
 import static ru.m210projects.Build.Engine.MAXSTATUS;
 
 public class Sprite implements Serializable<Sprite> {
-	private int x;
-	private int y;
-	private int z; //12
+
+	private final Vector3 pos = new Vector3();
+
 	private short cstat = 0;
 	private short picnum; //4
 	private byte shade; //1
@@ -284,31 +285,35 @@ public class Sprite implements Serializable<Sprite> {
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(getX(), getY(), getZ(), getCstat(), getPicnum(), getShade(), getPal(), getDetail(), getClipdist(), getXrepeat(), getYrepeat(), getXoffset(), getYoffset(), getSectnum(), getStatnum(), getAng(), getOwner(), getXvel(), getYvel(), getZvel(), getLotag(), getHitag(), getExtra());
+		return Objects.hash(pos, getCstat(), getPicnum(), getShade(), getPal(), getDetail(), getClipdist(), getXrepeat(), getYrepeat(), getXoffset(), getYoffset(), getSectnum(), getStatnum(), getAng(), getOwner(), getXvel(), getYvel(), getZvel(), getLotag(), getHitag(), getExtra());
+	}
+
+	public Vector3 getPos() {
+		return pos;
 	}
 
 	public int getX() {
-		return x;
+		return (int) pos.x;
 	}
 
 	public void setX(int x) {
-		this.x = x;
+		pos.x = x;
 	}
 
 	public int getY() {
-		return y;
+		return (int) pos.y;
 	}
 
 	public void setY(int y) {
-		this.y = y;
+		pos.y = y;
 	}
 
 	public int getZ() {
-		return z;
+		return (int) pos.z;
 	}
 
 	public void setZ(int z) {
-		this.z = z;
+		pos.z = z;
 	}
 
 //	cstat, bit 0: 1 = Blocking sprite (use with clipmove, getzrange) "B"

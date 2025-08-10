@@ -23,7 +23,9 @@ public class LightEffect<T extends LightData> {
     }
 
     public void update() {
-        state = action.update(lightData);
+        if (action != null) {
+            state = action.update(lightData);
+        }
     }
 
     public State getState() {
