@@ -118,9 +118,11 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     private float glox1, gloy1, glox2, gloy2;
     private Mesh fadeMesh;
 
-    private GDXLightingManager lightingManager;
+    private final GDXLightingManager lightingManager;
 
-    private AtomicInteger lightsCount = new AtomicInteger();
+    private final AtomicInteger currLightsCount = new AtomicInteger();
+    float[] currEncodedLightsData;
+    float[] currAabb = new float[6]; // min XYZ and max XYZ
 
     private float ALPHA_CUT_DISABLE = 0.01f;
 
@@ -696,14 +698,26 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
     }
 
+    private void checkAndInitEncodedLightsData() {
+        int elementsCount = manager.getMaxLightsCount() * 8; // vec4 * 2
+        if (currEncodedLightsData == null || currEncodedLightsData.length != elementsCount) {
+            currEncodedLightsData = new float[elementsCount];
+        }
+    }
+
     public void applyLighting(float x, float y, float z) {
-        var lightsData = lightingManager.getIntersectedLightsData(manager.getMaxLightsCount(), new Vector3(x, y, z), lightsCount);
-        manager.lightsData(lightsData, lightsCount.get());
+        checkAndInitEncodedLightsData();
+        currAabb[0] = currAabb[3] = x;
+        currAabb[1] = currAabb[4] = y;
+        currAabb[2] = currAabb[5] = z;
+        lightingManager.fillIntersectedLightsData(manager.getMaxLightsCount(), currAabb, currEncodedLightsData, currLightsCount);
+        manager.lightsData(currEncodedLightsData, currLightsCount.get());
     }
 
     public void applyLighting(float[] aabb) {
-        var lightsData = lightingManager.getIntersectedLightsData(manager.getMaxLightsCount(), aabb, lightsCount);
-        manager.lightsData(lightsData, lightsCount.get());
+        checkAndInitEncodedLightsData();
+        lightingManager.fillIntersectedLightsData(manager.getMaxLightsCount(), aabb, currEncodedLightsData, currLightsCount);
+        manager.lightsData(currEncodedLightsData, currLightsCount.get());
     }
 
     protected void drawSurf(GLSurface surf, int flags, Matrix4 worldTransform, Plane[] clipPlane) {

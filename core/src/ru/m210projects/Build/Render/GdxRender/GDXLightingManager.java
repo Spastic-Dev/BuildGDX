@@ -16,9 +16,7 @@
 
 package ru.m210projects.Build.Render.GdxRender;
 
-import com.badlogic.gdx.math.Vector3;
-import ru.m210projects.Build.Render.AABB;
-import ru.m210projects.Build.Render.BVHTree;
+import ru.m210projects.Build.Render.GDXDynamicLightBVHTree;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -29,7 +27,7 @@ public class GDXLightingManager {
     }
 
 	private final Map<Integer, GDXDynamicLight> lights = new HashMap<>();
-	private final BVHTree<GDXDynamicLight> bvh = new BVHTree<>();
+	private final GDXDynamicLightBVHTree bvh = new GDXDynamicLightBVHTree();
 
 	private final List<GDXDynamicLight> dirtyLights = new ArrayList<>();
 
@@ -86,80 +84,15 @@ public class GDXLightingManager {
 		}
 	}
 
-	public void updateLightAABB(GDXDynamicLight light) {
-		light.updateAABB();
-		markLightDirty(light);
-	}
-
-	public GDXDynamicLight[] getIntersectedLights(AABB box) {
+	public void fillIntersectedLightsData(int maxLights, float[] aabb, float[] outData, AtomicInteger outLightsCount) {
 		checkAndRefit();
-		var result = bvh.query(box);
-		if (!result.isEmpty())
-			return result.toArray(new GDXDynamicLight[0]);
-
-		return new GDXDynamicLight[0];
-	}
-
-	public GDXDynamicLight[] getIntersectedLights(com.badlogic.gdx.math.Vector3 point) {
-		checkAndRefit();
-		var result = bvh.query(point);
-		return result.toArray(new GDXDynamicLight[0]);
-	}
-
-	public float[] getIntersectedLightsData(Integer maxLights, GDXDynamicLight[] lights, AtomicInteger outLightsCount)
-	{
-		float[] lightsData = new float[maxLights * 8];
-
-		if (lights == null) {
-			outLightsCount.set(0);
-			return lightsData;
-		}
-
-		outLightsCount.set(lights.length);
-
-		var lightsCount = Math.min(lights.length, maxLights);
-		for (int i = 0; i < lightsCount; ++i) {
-			if (lights[i] == null)
-				continue;
-
-			var encodedPosIntensity = lights[i].getEncodedPosIntensity();
-			var encodedLightData = lights[i].getEncodedLightData();
-
-			int offset = i * 8;
-
-			lightsData[offset] = encodedPosIntensity[0];
-			lightsData[offset + 1] = encodedPosIntensity[1];
-			lightsData[offset + 2] = encodedPosIntensity[2];
-			lightsData[offset + 3] = encodedPosIntensity[3];
-			lightsData[offset + 4] = encodedLightData[0];
-			lightsData[offset + 5] = encodedLightData[1];
-			lightsData[offset + 6] = encodedLightData[2];
-			lightsData[offset + 7] = encodedLightData[3];
-		}
-
-		return lightsData;
-	}
-
-	public float[] getIntersectedLightsData(Integer maxLights, AABB box, AtomicInteger outLightsCount) {
-		var lights = getIntersectedLights(box);
-		return getIntersectedLightsData(maxLights, lights, outLightsCount);
-	}
-
-	public float[] getIntersectedLightsData(Integer maxLights, float[] aabb, AtomicInteger outLightsCount) {
-		if (aabb.length < 6)
-			return new float[] {}; // invalid data
-
-		var lights = getIntersectedLights(new AABB(aabb));
-		return getIntersectedLightsData(maxLights, lights, outLightsCount);
-	}
-
-	public float[] getIntersectedLightsData(Integer maxLights, com.badlogic.gdx.math.Vector3 point, AtomicInteger outLightsCount) {
-		var lights = getIntersectedLights(point);
-		return getIntersectedLightsData(maxLights, lights, outLightsCount);
+		outLightsCount.set(0);
+		bvh.setLightsDataAndCount(maxLights, outData, outLightsCount);
+		bvh.traverse(aabb);
 	}
 
 	public void rebuildBVH() {
-		bvh.build(new ArrayList<>(lights.values()), GDXDynamicLight::getAABB);
+		bvh.build(new ArrayList<>(lights.values()));
 		dirtyLights.clear();
 		isBVHDirty = false;
 	}

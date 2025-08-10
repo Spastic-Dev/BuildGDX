@@ -1,17 +1,14 @@
 package ru.m210projects.Build.Render;
 
-import com.badlogic.gdx.math.Vector3;
-
 import java.util.*;
-import java.util.function.Function;
 
-public class BVHTree<T> {
+public abstract class BVHTree<T> {
 
     public static class BVHNode<T> {
         public AABB bounds;
         public BVHNode<T> left;
         public BVHNode<T> right;
-        public T object; // только у листа
+        public T object; // only for leafs
 
         public boolean isLeaf() {
             return object != null;
@@ -19,10 +16,11 @@ public class BVHTree<T> {
     }
 
     private BVHNode<T> root;
-    private Function<T, AABB> getBounds;
 
-    public void build(List<T> objects, Function<T, AABB> getBounds) {
-        this.getBounds = getBounds;
+    protected abstract AABB getBounds(T object);
+    protected abstract void onLeafFound(T object);
+
+    public void build(List<T> objects) {
         this.root = buildRecursive(objects);
     }
 
@@ -34,23 +32,23 @@ public class BVHTree<T> {
 
         if (objects.size() == 1) {
             node.object = objects.getFirst();
-            node.bounds = new AABB(getBounds.apply(node.object));
+            node.bounds = new AABB(getBounds(node.object));
             return node;
         }
 
-        AABB combined = new AABB(getBounds.apply(objects.getFirst()));
+        AABB combined = new AABB(getBounds(objects.getFirst()));
         for (int i = 1; i < objects.size(); i++) {
-            combined.merge(getBounds.apply(objects.get(i)));
+            combined.merge(getBounds(objects.get(i)));
         }
         node.bounds = combined;
 
-        Vector3 size = combined.getMax().cpy().sub(combined.getMin());
-        int axis = size.x > size.y
-                ? (size.x > size.z ? 0 : 2)
-                : (size.y > size.z ? 1 : 2);
+        float dx = combined.getMax().x - combined.getMin().x;
+        float dy = combined.getMax().y - combined.getMin().y;
+        float dz = combined.getMax().z - combined.getMin().z;
+        int axis = dx > dy ? (dx > dz ? 0 : 2) : (dy > dz ? 1 : 2);
 
         objects.sort(Comparator.comparingDouble(o -> {
-            Vector3 center = getBounds.apply(o).getCenter();
+            var center = getBounds(o).getCenter();
             return axis == 0 ? center.x : axis == 1 ? center.y : center.z;
         }));
 
@@ -64,38 +62,28 @@ public class BVHTree<T> {
         return node;
     }
 
-    public List<T> query(AABB box) {
-        List<T> result = new ArrayList<>();
-        queryRecursiveBox(root, box, result);
-        return result;
+    public void traverse(float[] bounds) {
+        if (bounds == null || bounds.length != 6) {
+            throw new IllegalArgumentException("Bounds must be float[6]");
+        }
+        traverseRecursive(root, bounds);
     }
 
-    private void queryRecursiveBox(BVHNode<T> node, AABB box, List<T> result) {
-        if (node == null || !node.bounds.intersects(box)) return;
+    private void traverseRecursive(BVHNode<T> node, float[] box) {
+        if (node == null || !intersects(node.bounds, box)) return;
 
         if (node.isLeaf()) {
-            result.add(node.object);
+            onLeafFound(node.object);
         } else {
-            queryRecursiveBox(node.left, box, result);
-            queryRecursiveBox(node.right, box, result);
+            traverseRecursive(node.left, box);
+            traverseRecursive(node.right, box);
         }
     }
 
-    public List<T> query(Vector3 point) {
-        List<T> result = new ArrayList<>();
-        queryRecursivePoint(root, point, result);
-        return result;
-    }
-
-    private void queryRecursivePoint(BVHNode<T> node, Vector3 point, List<T> result) {
-        if (node == null || !node.bounds.contains(point)) return;
-
-        if (node.isLeaf()) {
-            result.add(node.object);
-        } else {
-            queryRecursivePoint(node.left, point, result);
-            queryRecursivePoint(node.right, point, result);
-        }
+    private boolean intersects(AABB aabb, float[] box) {
+        return !(aabb.getMax().x < box[0] || aabb.getMin().x > box[3] ||
+                aabb.getMax().y < box[1] || aabb.getMin().y > box[4] ||
+                aabb.getMax().z < box[2] || aabb.getMin().z > box[5]);
     }
 
     public void refit() {
@@ -106,7 +94,7 @@ public class BVHTree<T> {
 
     private void refitRecursive(BVHNode<T> node) {
         if (node.isLeaf()) {
-            node.bounds.set(getBounds.apply(node.object));
+            node.bounds.set(getBounds(node.object));
         } else {
             refitRecursive(node.left);
             refitRecursive(node.right);
@@ -128,7 +116,7 @@ public class BVHTree<T> {
     private void printNode(BVHNode<T> node, String prefix, boolean isTail) {
         if (node == null) return;
 
-        Vector3 center = node.bounds.getCenter();
+        var center = node.bounds.getCenter();
         String coords = String.format("(%.2f, %.2f, %.2f)", center.x, center.y, center.z);
 
         if (node.isLeaf()) {
