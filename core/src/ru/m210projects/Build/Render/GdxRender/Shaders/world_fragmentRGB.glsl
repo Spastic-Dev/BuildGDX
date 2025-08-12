@@ -118,9 +118,16 @@ vec3 computeLighting(vec3 diffuseColor) {
 		float intensity, radius, spotMin, spotMax;
 		decodeLightData(intensityRadiusEnc, lightB, lightColor, intensity, radius, spotDir, spotMin, spotMax);
 
-		vec3 lightDir = (lightPos - v_worldPos);
-		float distanceFalloff = 1.0 - min(1.0, length(lightDir) / radius);
-		distanceFalloff *= distanceFalloff;
+        if (radius == 0.0)
+            continue;
+
+        vec3 lightDir = (lightPos - v_worldPos);
+        float lightSqrDistance = min(1.0, dot(lightDir, lightDir) / (radius * radius)); // optimization
+        if (lightSqrDistance == 1.0)
+            continue;
+
+        float falloffLinear = 1.0 - sqrt(lightSqrDistance);
+        float distanceFalloff = falloffLinear * falloffLinear;
 
         float spotEffect = 1.0;
         if (spotMin != 0.0 || spotMax != 0.0) {
