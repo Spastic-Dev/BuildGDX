@@ -86,7 +86,7 @@ public abstract class BVHTree<T> {
     }
 
     private void traverseRecursive(BVHNode<T> node, float[] box) {
-        if (node == null || !intersects(node.bounds, box)) return;
+        if (node == null || !node.bounds.intersects(box)) return;
 
         if (node.isLeaf()) {
             onLeafFound(node.object);
@@ -94,12 +94,6 @@ public abstract class BVHTree<T> {
             traverseRecursive(node.left, box);
             traverseRecursive(node.right, box);
         }
-    }
-
-    private boolean intersects(AABB aabb, float[] box) {
-        return !(aabb.getMax().x < box[0] || aabb.getMin().x > box[3] ||
-                aabb.getMax().y < box[1] || aabb.getMin().y > box[4] ||
-                aabb.getMax().z < box[2] || aabb.getMin().z > box[5]);
     }
 
     public void clearTree() {
