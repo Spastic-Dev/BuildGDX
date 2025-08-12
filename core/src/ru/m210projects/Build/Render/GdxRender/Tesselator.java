@@ -22,6 +22,7 @@ package ru.m210projects.Build.Render.GdxRender;
 
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.IntArray;
@@ -54,12 +55,16 @@ public class Tesselator {
     private final Vertex[] pol = new Vertex[]{new Vertex(0, 0), new Vertex(1, 0), new Vertex(1, 1),
             new Vertex(0, 1)};
     private final Vector3 norm = new Vector3();
+    private final Vector3 temp = new Vector3();
+    private final TangentCalculator tangent = new TangentCalculator();
     private final Vertex[] vertex = new Vertex[3];
     private final IntArray secy = new IntArray();
     private final ArrayList<Float> trapx0 = new ArrayList<Float>();
     private final ArrayList<Float> trapx1 = new ArrayList<Float>();
     private final WorldMesh mesh;
     private int sectnum = -1;
+
+    public static final float NORM_Z_MULT = 512.0f / 8192.0f; // engine scale
 
     public Tesselator(WorldMesh mesh, VertexAttribute... attributes) {
         this.mesh = mesh;
@@ -230,6 +235,7 @@ public class Tesselator {
 
     public SurfaceInfo getSurface(Type type, int num, FloatArray vertices) {
         surf.clear();
+        tangent.reset();
 
         int count = 0;
         switch (type) {
@@ -259,10 +265,10 @@ public class Tesselator {
                                 vertices.add(NumberUtils.intToFloatColor(-1));
                                 break;
                             case Usage.Normal:
-                                vertices.addAll(norm.x, norm.y, norm.z);
+                                vertices.addAll(0, -1, 0);
                                 break;
                             case Usage.Tangent:
-                                vertices.addAll(0, 0, 0);
+                                vertices.addAll(0, 0, 1);
                                 break;
                         }
                     }
@@ -307,11 +313,94 @@ public class Tesselator {
                             vertex[2] = pol[j - 1];
                         }
 
-                        norm.set(vertex[2]).sub(vertex[0]);
-                        float dx = (vertex[1].x - vertex[0].x);
-                        float dy = (vertex[1].y - vertex[0].y);
-                        float dz = (vertex[1].z - vertex[0].z);
-                        norm.crs(dx, dy, dz).nor();
+                        norm.set(vertex[2]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
+                        temp.set(vertex[1]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
+                        norm.crs(temp).nor();
+
+                        tangent.setNormal(norm.x, norm.y, norm.z);
+
+                        // texture coordinates calculation
+                        if (pic.hasSize()) {
+                            for (int v = 0; v < 3; v++) {
+                                Vertex vx = vertex[v];
+
+                                float uptr = vx.x;
+                                float vptr = vx.y;
+
+                                // Texture Relativity
+                                if ((type == Type.Floor) ? sec.isRelativeTexFloor() : sec.isRelativeTexCeiling()) {
+                                    Wall wal = mesh.getWall(sec.getWallptr());
+                                    Wall wal2 = mesh.getWall(wal.getPoint2());
+
+                                    float vecx = wal.getX() - wal2.getX();
+                                    float vecy = wal.getY() - wal2.getY();
+                                    float len = (float) sqrt(vecx * vecx + vecy * vecy);
+                                    vecx /= len;
+                                    vecy /= len;
+
+                                    float nuptr = uptr - wal.getX();
+                                    float nvptr = vptr - wal.getY();
+
+                                    uptr = -nuptr * vecx - vecy * nvptr;
+                                    vptr = nvptr * vecx - vecy * nuptr;
+
+                                    // Hack for slopes w/ relative alignment
+                                    if ((type == Type.Floor) ? sec.isFloorSlope() : sec.isCeilingSlope()) {
+                                        double r = ((type == Type.Floor) ? sec.getFloorheinum() : sec.getCeilingheinum())
+                                                / 4096.0;
+                                        r = sqrt(r * r + 1);
+                                        if ((type == Type.Floor) ? !sec.isTexSwapedFloor() : !sec.isTexSwapedCeiling()) {
+                                            vptr *= r;
+                                        } else {
+                                            uptr *= r;
+                                        }
+                                    }
+                                }
+
+                                float uCoff = 16.0f * pic.getWidth();
+                                float vCoff = -16.0f * pic.getHeight();
+
+                                // Texture's x & y is swapped
+                                if ((type == Type.Floor) ? sec.isTexSwapedFloor() : sec.isTexSwapedCeiling()) {
+                                    float tmp = uptr;
+                                    uptr = -vptr;
+                                    vptr = -tmp;
+                                }
+
+                                // Texture Expansion
+                                if ((type == Type.Floor) ? sec.isTexSmooshedFloor() : sec.isTexSmooshedCeiling()) {
+                                    uCoff /= 2;
+                                    vCoff /= 2;
+                                }
+
+                                // Texture's x is flipped
+                                if ((type == Type.Floor) ? sec.isTexXFlippedFloor() : sec.isTexXFlippedCeiling()) {
+                                    uCoff *= -1;
+                                }
+
+                                // Texture's y is flipped
+                                if ((type == Type.Floor) ? sec.isTexYFlippedFloor() : sec.isTexYFlippedCeiling()) {
+                                    vCoff *= -1;
+                                }
+
+                                float uPanning = ((type == Type.Floor) ? sec.getFloorxpanning() : sec.getCeilingxpanning())
+                                        / 255.0f;
+                                float vPanning = ((type == Type.Floor) ? sec.getFloorypanning() : sec.getCeilingypanning())
+                                        / 255.0f;
+
+                                vx.setTexCoord(uptr / uCoff + uPanning, vptr / vCoff + vPanning);
+
+                                tangent.addPos(vx.x / mesh.scalexy, vx.y / mesh.scalexy, vx.z / mesh.scalez);
+                                tangent.addUV(vx.getTexCoord().x, vx.getTexCoord().y);
+                            }
+                        }
+
+                        for (int a = 0; a < attributes.length; a++) {
+                            if (attributes[a].usage == Usage.Tangent) {
+                                tangent.computeTangent();
+                                break;
+                            }
+                        }
 
                         for (int v = 0; v < 3; v++) {
                             Vertex vx = vertex[v];
@@ -322,75 +411,11 @@ public class Tesselator {
                                         updateAABB(surf, vx.x, vx.y, vx.z);
                                         break;
                                     case Usage.TextureCoordinates:
-                                        float uptr = vx.x;
-                                        float vptr = vx.y;
                                         if (!pic.hasSize()) {
                                             vertices.addAll(0.0f, 0.0f);
-                                            break;
+                                        } else {
+                                            vertices.addAll(vx.getTexCoord().x, vx.getTexCoord().y);
                                         }
-
-                                        // Texture Relativity
-                                        if ((type == Type.Floor) ? sec.isRelativeTexFloor() : sec.isRelativeTexCeiling()) {
-                                            Wall wal = mesh.getWall(sec.getWallptr());
-                                            Wall wal2 = mesh.getWall(wal.getPoint2());
-
-                                            float vecx = wal.getX() - wal2.getX();
-                                            float vecy = wal.getY() - wal2.getY();
-                                            float len = (float) sqrt(vecx * vecx + vecy * vecy);
-                                            vecx /= len;
-                                            vecy /= len;
-
-                                            float nuptr = uptr - wal.getX();
-                                            float nvptr = vptr - wal.getY();
-
-                                            uptr = -nuptr * vecx - vecy * nvptr;
-                                            vptr = nvptr * vecx - vecy * nuptr;
-
-                                            // Hack for slopes w/ relative alignment
-                                            if ((type == Type.Floor) ? sec.isFloorSlope() : sec.isCeilingSlope()) {
-                                                double r = ((type == Type.Floor) ? sec.getFloorheinum() : sec.getCeilingheinum())
-                                                        / 4096.0;
-                                                r = sqrt(r * r + 1);
-                                                if ((type == Type.Floor) ? !sec.isTexSwapedFloor() : !sec.isTexSwapedCeiling()) {
-                                                    vptr *= r;
-                                                } else {
-                                                    uptr *= r;
-                                                }
-                                            }
-                                        }
-
-                                        float uCoff = 16.0f * pic.getWidth();
-                                        float vCoff = -16.0f * pic.getHeight();
-
-                                        // Texture's x & y is swapped
-                                        if ((type == Type.Floor) ? sec.isTexSwapedFloor() : sec.isTexSwapedCeiling()) {
-                                            float tmp = uptr;
-                                            uptr = -vptr;
-                                            vptr = -tmp;
-                                        }
-
-                                        // Texture Expansion
-                                        if ((type == Type.Floor) ? sec.isTexSmooshedFloor() : sec.isTexSmooshedCeiling()) {
-                                            uCoff /= 2;
-                                            vCoff /= 2;
-                                        }
-
-                                        // Texture's x is flipped
-                                        if ((type == Type.Floor) ? sec.isTexXFlippedFloor() : sec.isTexXFlippedCeiling()) {
-                                            uCoff *= -1;
-                                        }
-
-                                        // Texture's y is flipped
-                                        if ((type == Type.Floor) ? sec.isTexYFlippedFloor() : sec.isTexYFlippedCeiling()) {
-                                            vCoff *= -1;
-                                        }
-
-                                        float uPanning = ((type == Type.Floor) ? sec.getFloorxpanning() : sec.getCeilingxpanning())
-                                                / 255.0f;
-                                        float vPanning = ((type == Type.Floor) ? sec.getFloorypanning() : sec.getCeilingypanning())
-                                                / 255.0f;
-
-                                        vertices.addAll(uptr / uCoff + uPanning, vptr / vCoff + vPanning);
                                         break;
                                     case Usage.ColorUnpacked:
                                         vertices.addAll(1, 1, 1, 1);
@@ -402,7 +427,7 @@ public class Tesselator {
                                         vertices.addAll(norm.x, norm.y, norm.z);
                                         break;
                                     case Usage.Tangent:
-                                        vertices.addAll(0, 0, 0);
+                                        vertices.addAll(tangent.x, tangent.y, tangent.y);
                                         break;
                                 }
                             }
@@ -500,7 +525,7 @@ public class Tesselator {
                                     vertices.addAll(norm.x, norm.y, norm.z);
                                     break;
                                 case Usage.Tangent:
-                                    vertices.addAll(0, 0, 0);
+                                    vertices.addAll(0, 0, 1); // TODO: use mirroring for wall tangent calculation
                                     break;
                             }
                         }
@@ -601,6 +626,7 @@ public class Tesselator {
     public static class Vertex extends Vector3 {
         private static final long serialVersionUID = 2322711328782046279L;
         protected float u, v;
+        final protected Vector2 texCoord = new Vector2();
 
         public Vertex(int u, int v) {
             this.u = u;
@@ -611,6 +637,15 @@ public class Tesselator {
             this.set(i.getX(), i.getY(), z);
             this.u = u;
             this.v = v;
+        }
+
+        public void setTexCoord(float u, float v) {
+            this.texCoord.x = u;
+            this.texCoord.y = v;
+        }
+
+        public Vector2 getTexCoord() {
+            return texCoord;
         }
     }
 
@@ -645,6 +680,73 @@ public class Tesselator {
         public Zoid_t() {
             x = new float[4];
             y = new float[2];
+        }
+    }
+
+    public static class TangentCalculator extends Vector3 {
+        private final Vector3 edge1 = new Vector3();
+        private final Vector3 edge2 = new Vector3();
+        private final Vector2 delta1 = new Vector2();
+        private final Vector2 delta2 = new Vector2();
+        private final Vector3 temp = new Vector3();
+        private final Vector3[] pos = { new Vector3(), new Vector3(), new Vector3() };
+        private final Vector2[] uv = { new Vector2(), new Vector2(), new Vector2() };
+        private final Vector3 normal = new Vector3();
+
+        int positionsCount = 0;
+        int uvsCount = 0;
+        Boolean computed = false;
+
+        public void addPos(float x, float y, float z) {
+            if (positionsCount < 3) {
+                pos[positionsCount].set(x, y, z);
+                positionsCount++;
+            }
+        }
+
+        public void addUV(float u, float v) {
+            if (uvsCount < 3) {
+                uv[uvsCount].set(u, v);
+                uvsCount++;
+            }
+        }
+
+        public void setNormal(float x, float y, float z) {
+            normal.set(x, y, z);
+        }
+
+        public void reset() {
+            positionsCount = 0;
+            uvsCount = 0;
+            computed = false;
+        }
+
+        public void computeTangent() {
+            if (computed)
+                return;
+
+            computed = true;
+
+            edge1.set(pos[1]).sub(pos[0]);
+            edge2.set(pos[2]).sub(pos[0]);
+            delta1.set(uv[1]).sub(uv[0]);
+            delta2.set(uv[2]).sub(uv[0]);
+
+            float div = delta1.x * delta2.y - delta2.x * delta1.y;
+            if (div == 0.0f)
+                return; // zero division guard
+
+            temp.set(edge2).scl(delta1.y);
+            this.set(edge1).scl(delta2.y).sub(temp).scl(1.0f / div);
+
+            float dot = temp.set(normal).dot(this);
+            temp.set(normal).scl(dot);
+            this.sub(temp);
+
+            float len = this.len();
+            if (len != 0.0f) {
+                this.scl(1.0f / len);
+            }
         }
     }
 }
