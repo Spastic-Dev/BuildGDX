@@ -756,9 +756,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                     calcFog(surf.getPal(), surf.getShade(), combvis);
                 }
 
-                var normal = surf.getNormal();
-                manager.normal(normal[0], normal[1], normal[2]);
-
                 applyLighting(surf.getAABB());
 
                 manager.color(1.0f, 1.0f, 1.0f, 1.0f);

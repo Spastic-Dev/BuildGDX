@@ -6,6 +6,7 @@
 #endif
 
 attribute vec4 a_position;
+attribute vec3 a_normal;
 attribute vec2 a_texCoord0;
 attribute vec4 a_color;
 
@@ -20,6 +21,7 @@ varying LOWP float v_dist;
 varying vec2 v_texCoords;
 varying vec4 v_color;
 varying vec3 v_worldPos;
+varying vec3 v_normal;
 
 void main() {
     v_texCoords = vec2(u_texture_transform * vec3(a_texCoord0, 1.0));
@@ -31,4 +33,5 @@ void main() {
         gl_Position.x *= -1.0;
     v_dist = mv.z / mv.w;
 	v_worldPos = (u_transform * a_position).xyz;
+    v_normal = a_normal;
 }

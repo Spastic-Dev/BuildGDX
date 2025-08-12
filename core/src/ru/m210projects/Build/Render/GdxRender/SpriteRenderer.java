@@ -456,7 +456,6 @@ public class SpriteRenderer {
         manager.transform(mat);
         manager.frustum(null);
 
-        manager.normal(0, 0, 0); // don't apply normal shading for sprites now
         parent.applyLighting(tspr.getX(), tspr.getY(), tspr.getZ());
 
         parent.world.getQuad().render(manager.getProgram());

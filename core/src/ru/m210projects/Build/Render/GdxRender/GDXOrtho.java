@@ -1089,7 +1089,6 @@ public class GDXOrtho extends OrphoRenderer {
         }
 
         manager.resetLightsData();
-        manager.normal(0, 0, 0);
 
         manager.color(1.0f, 1.0f, 1.0f, 1.0f);
         manager.textureTransform(parent.texture_transform.idt(), 0);

@@ -502,28 +502,6 @@ public class ShaderManager {
         }
     }
 
-    public void normal(Shader shader, float x, float y, float z) {
-        check(shader);
-
-        switch (shader) {
-            case RGBWorldShader:
-                texshader32.setUniformf(world32_normal, x, y, z);
-                break;
-        }
-    }
-
-    public void normal(float x, float y, float z) {
-        Shader shader = this.getShader();
-        if (shader == null)
-            return;
-
-        switch (shader) {
-            case RGBWorldShader:
-                texshader32.setUniformf(world32_normal, x, y, z);
-                break;
-        }
-    }
-
     public void cameraPos(Shader shader, float x, float y, float z) {
         check(shader);
 
@@ -836,7 +814,6 @@ public class ShaderManager {
 
             this.world32_texture_transform = shader.getUniformLocation("u_texture_transform");
             this.world32_color = shader.getUniformLocation("u_color");
-            this.world32_normal = shader.getUniformLocation("u_normal");
             this.world32_cameraPos = shader.getUniformLocation("u_cameraPos");
             this.world32_numLights = shader.getUniformLocation("u_numLights");
             this.world32_lightsData = shader.getUniformLocation("u_lightsData[0]");

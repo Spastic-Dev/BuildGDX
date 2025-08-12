@@ -83,7 +83,7 @@ public class WorldMesh {
     public WorldMesh(Engine engine) {
         this.engine = engine;
         this.boardService = engine.getBoardService();
-        this.tess = new Tesselator(this, VertexAttribute.Position(), VertexAttribute.ColorPacked(),
+        this.tess = new Tesselator(this, VertexAttribute.Position(), VertexAttribute.Normal(), VertexAttribute.ColorPacked(),
                 VertexAttribute.TexCoords(0));
 
         Timer.start();
@@ -997,24 +997,6 @@ public class WorldMesh {
                     return ((Wall) ptr).getShade();
                 default:
                     return 0;
-            }
-        }
-
-        public float[] getNormal() {
-            // FIXME: get normal from Tesselator
-            switch (type) {
-                case Floor:
-                    return new float[]{ 0.0f, 0.0f, -1.0f }; // up
-                case Ceiling:
-                    return new float[]{ 0.0f, 0.0f, 1.0f }; // down
-                case Wall:
-                    Wall wall = ((Wall) ptr);
-                    Wall wall2 = wall.getWall2();
-                    float x = wall2.getX() - wall.getX();
-                    float y = wall2.getY() - wall.getY();
-                    return new float[] { -y, x, 0.0f }; // rotate 90 degrees clockwise
-                default:
-                    return new float[] { 0.0f, 0.0f, 0.0f };
             }
         }
 

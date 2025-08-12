@@ -2,6 +2,7 @@ uniform sampler2D u_texture;
 varying vec2 v_texCoords;
 varying vec4 v_color;
 varying vec3 v_worldPos;
+varying vec3 v_normal;
 
 uniform mat4 u_invProjectionView;
 uniform vec4 u_plane[2];
@@ -13,8 +14,6 @@ uniform vec3 u_fogColor;
 uniform int u_shade;
 uniform float u_visibility;
 uniform vec3 u_cameraPos;
-
-uniform vec3 u_normal;
 
 #define MAX_LIGHTS 32
 
@@ -95,8 +94,8 @@ void decodeLightData(float positionW, vec4 encoded, out vec3 color, out float in
 vec3 computeLighting(vec3 diffuseColor) {
 	vec3 result = vec3(0.0);
 
-	float normalLength = length(u_normal);
-	vec3 normal = normalize(u_normal);
+	float normalLength = length(v_normal);
+	vec3 normal = normalize(v_normal);
 
 	vec3 viewDir = v_worldPos - u_cameraPos;
 

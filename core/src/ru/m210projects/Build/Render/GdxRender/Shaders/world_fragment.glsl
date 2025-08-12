@@ -14,6 +14,7 @@ uniform float u_alpha;
 
 varying float v_dist;
 varying vec2 v_texCoords;
+varying vec3 v_normal;
 
 uniform mat4 u_invProjectionView;
 uniform vec4 u_plane[2];
