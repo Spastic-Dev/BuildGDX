@@ -742,6 +742,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
             setgotpic(picnum);
             GLTile pth = bind(pic, surf.getPal(), surf.getShade(), 0, method);
+            GLTile normalTile = textureCache.get(getTexFormat(), pic, NORMALPAL, 0, method);
+
             if (pth != null) {
                 int combvis = globalvisibility;
                 int vis = surf.getVisibility();
@@ -1249,7 +1251,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     }
 
     protected GLTile bind(ArtEntry tile, int dapalnum, int dashade, int skybox, int method) {
-        if (!engine.getPaletteManager().isValidPalette(dapalnum)) {
+        if (dapalnum < (MAXPALOOKUPS - RESERVEDPALS) && !engine.getPaletteManager().isValidPalette(dapalnum)) {
             dapalnum = 0;
         }
 
