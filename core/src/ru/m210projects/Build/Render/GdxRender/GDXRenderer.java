@@ -742,8 +742,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
             setgotpic(picnum);
             GLTile pth = bind(pic, surf.getPal(), surf.getShade(), 0, method);
-            GLTile normalTile = textureCache.get(getTexFormat(), pic, NORMALPAL, 0, method);
-
             if (pth != null) {
                 int combvis = globalvisibility;
                 int vis = surf.getVisibility();
@@ -1317,6 +1315,12 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             manager.textureTransform(texture_transform, 0);
 
             if (GLInfo.multisample != 0 && config.isUseHighTiles() && RenderingType.Skybox.getIndex() == 0) {
+                GLTile normalTile = textureCache.get(tile.getPixelFormat(), artEntry, NORMALPAL, 0, method);
+                if (normalTile != null) {
+//                    normalTile.bind(GL_TEXTURE0 + 1);
+                    // textureCache.bind(normalTile);
+                }
+
 //				if (Console.Geti("r_detailmapping") != 0) {
 //					GLTile detail = textureCache.get(tile.getPixelFormat(), tilenum, DETAILPAL, 0, method);
 //					if (detail != null) {

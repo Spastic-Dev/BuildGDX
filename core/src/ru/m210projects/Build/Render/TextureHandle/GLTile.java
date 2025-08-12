@@ -28,8 +28,7 @@ import ru.m210projects.Build.filehandle.art.ArtEntry;
 import java.nio.ByteBuffer;
 
 import static com.badlogic.gdx.graphics.GL20.*;
-import static ru.m210projects.Build.Engine.DETAILPAL;
-import static ru.m210projects.Build.Engine.GLOWPAL;
+import static ru.m210projects.Build.Engine.*;
 import static ru.m210projects.Build.Render.GLInfo.gltexmaxsize;
 import static ru.m210projects.Build.Render.GLInfo.supportsGenerateMipmaps;
 
@@ -390,6 +389,10 @@ public class GLTile extends GLTexture implements Comparable<GLTile> {
 
     public boolean isDetailTexture() {
         return hicr != null && (hicr.palnum == DETAILPAL);
+    }
+
+    public boolean isNormalTexture() {
+        return  hicr != null && hicr.palnum == NORMALPAL;
     }
 
     public float getXScale() {
