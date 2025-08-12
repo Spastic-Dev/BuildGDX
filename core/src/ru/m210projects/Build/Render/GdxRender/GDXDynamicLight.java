@@ -27,7 +27,7 @@ public class GDXDynamicLight {
 	public GDXDynamicLight(Integer id, GDXLightingManager parent) {
 		this.parent = parent;
 		this.id = id;
-		this.aabb = new AABB(position.cpy(), new Vector3(radius, radius, radius));
+		this.aabb = new AABB(position.cpy(), radius);
 	}
 
 	private final Integer id;
@@ -69,7 +69,8 @@ public class GDXDynamicLight {
 	}
 
 	public void setPosition(float x, float y, float z) {
-		this.setPosition(new Vector3(x, y, z));
+		position.set(x, y, z);
+		markDirty();
 	}
 
 	public void setColor(Vector3 color) {
@@ -78,7 +79,8 @@ public class GDXDynamicLight {
 	}
 
 	public void setColor(float x, float y, float z) {
-		this.setColor(new Vector3(x, y, z));
+		color.set(x, y, z);
+		markDirty();
 	}
 
 	public void setDirection(Vector3 direction) {
@@ -87,7 +89,8 @@ public class GDXDynamicLight {
 	}
 
 	public void setDirection(float x, float y, float z) {
-		this.setDirection(new Vector3(x, y, z));
+		direction.set(x, y, z);
+		markDirty();
 	}
 
 	public void setIntensity(float intensity) {
@@ -192,7 +195,7 @@ public class GDXDynamicLight {
 	}
 
 	public void updateAABB() {
-		aabb.set(position, new Vector3(radius * 512.0f, radius * 512.0f, radius * 8192.0f)); // Engine coords scale
+		aabb.set(position, radius * 512.0f, radius * 512.0f, radius * 8192.0f); // Engine coords scale
 	}
 
 	private static float getLuminance(float r, float g, float b) {

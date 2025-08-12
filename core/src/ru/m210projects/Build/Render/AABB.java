@@ -17,12 +17,30 @@ public class AABB implements Pool.Poolable {
         set(aabb);
     }
 
+    public AABB(Vector3 center, float radius) {
+        set(center, radius);
+    }
+
     public AABB(Vector3 center, Vector3 halfExtents) {
         set(center, halfExtents);
     }
 
     public AABB(AABB other) {
         set(other);
+    }
+
+    public void set(Vector3 center, float radius) {
+        this.center.set(center);
+        this.halfExtents.set(radius, radius, radius);
+        updateMinMax();
+        centerAndHalfExtentsDirty = false;
+    }
+
+    public void set(Vector3 center, float sizeX, float sizeY, float sizeZ) {
+        this.center.set(center);
+        this.halfExtents.set(sizeX, sizeY, sizeZ);
+        updateMinMax();
+        centerAndHalfExtentsDirty = false;
     }
 
     public void set(Vector3 center, Vector3 halfExtents) {
