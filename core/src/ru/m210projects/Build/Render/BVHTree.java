@@ -1,10 +1,12 @@
 package ru.m210projects.Build.Render;
 
+import ru.m210projects.Build.Types.collections.Pool;
+
 import java.util.*;
 
 public abstract class BVHTree<T> {
 
-    public static class BVHNode<T> {
+    public static class BVHNode<T> implements Pool.Poolable {
         public AABB bounds;
         public BVHNode<T> left;
         public BVHNode<T> right;
@@ -13,7 +15,18 @@ public abstract class BVHTree<T> {
         public boolean isLeaf() {
             return object != null;
         }
+
+        @Override
+        public void reset() {
+            if (bounds != null) bounds.reset();
+            left = null;
+            right = null;
+            object = null;
+        }
     }
+
+    private final Pool<BVHNode<T>> nodePool = new Pool<>(BVHNode::new, 512); // TODO: why 512?
+    private final Pool<AABB> aabbPool = new Pool<>(AABB::new, 512);
 
     private BVHNode<T> root;
 
@@ -21,22 +34,25 @@ public abstract class BVHTree<T> {
     protected abstract void onLeafFound(T object);
 
     public void build(List<T> objects) {
-        this.root = buildRecursive(objects);
+        clearTree();
+        root = buildRecursive(objects);
     }
 
     private BVHNode<T> buildRecursive(List<T> objects) {
         if (objects.isEmpty())
             return null;
 
-        BVHNode<T> node = new BVHNode<>();
+        BVHNode<T> node = nodePool.obtain();
 
         if (objects.size() == 1) {
-            node.object = objects.getFirst();
-            node.bounds = new AABB(getBounds(node.object));
+            node.object = objects.get(0);
+            node.bounds = aabbPool.obtain();
+            node.bounds.set(getBounds(node.object));
             return node;
         }
 
-        AABB combined = new AABB(getBounds(objects.getFirst()));
+        AABB combined = aabbPool.obtain();
+        combined.set(getBounds(objects.getFirst()));
         for (int i = 1; i < objects.size(); i++) {
             combined.merge(getBounds(objects.get(i)));
         }
@@ -86,23 +102,10 @@ public abstract class BVHTree<T> {
                 aabb.getMax().z < box[2] || aabb.getMin().z > box[5]);
     }
 
-    public void refit() {
-        if (root != null) {
-            refitRecursive(root);
-        }
-    }
-
-    private void refitRecursive(BVHNode<T> node) {
-        if (node.isLeaf()) {
-            node.bounds.set(getBounds(node.object));
-        } else {
-            refitRecursive(node.left);
-            refitRecursive(node.right);
-
-            AABB combined = new AABB(node.left.bounds);
-            combined.merge(node.right.bounds);
-            node.bounds = combined;
-        }
+    public void clearTree() {
+        root = null;
+        nodePool.reset();
+        aabbPool.reset();
     }
 
     public BVHNode<T> getRoot() {

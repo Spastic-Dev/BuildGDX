@@ -1,12 +1,15 @@
 package ru.m210projects.Build.Render;
 
 import com.badlogic.gdx.math.Vector3;
+import ru.m210projects.Build.Types.collections.Pool;
 
-public class AABB {
+public class AABB implements Pool.Poolable {
     private final Vector3 center = new Vector3();
     private final Vector3 halfExtents = new Vector3();
     private final Vector3 min = new Vector3();
     private final Vector3 max = new Vector3();
+
+    public AABB() {}
 
     public AABB(float[] aabb) {
         set(aabb);
@@ -40,6 +43,12 @@ public class AABB {
         max.set(aabb[3], aabb[4], aabb[5]);
         center.set(min).add(max).scl(0.5f);
         halfExtents.set(max).sub(center);
+    }
+
+    @Override
+    public void reset() {
+        min.set(0, 0, 0);
+        max.set(0, 0, 0);
     }
 
     private void updateMinMax() {

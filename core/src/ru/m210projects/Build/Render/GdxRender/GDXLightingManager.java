@@ -23,8 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class GDXLightingManager {
 
-    public GDXLightingManager() {
-    }
+    public GDXLightingManager() {}
 
 	private final Map<Integer, GDXDynamicLight> lights = new HashMap<>();
 	private final GDXDynamicLightBVHTree bvh = new GDXDynamicLightBVHTree();
@@ -32,13 +31,11 @@ public class GDXLightingManager {
 	private final List<GDXDynamicLight> dirtyLights = new ArrayList<>();
 
 	private int nextId = 0;
-	private boolean isBVHDirty = false;
 
 	public GDXDynamicLight createLight() {
 		int id = nextId++;
 		GDXDynamicLight light = new GDXDynamicLight(id, this);
 		lights.put(id, light);
-		isBVHDirty = true;
 		return light;
 	}
 
@@ -46,7 +43,6 @@ public class GDXLightingManager {
 		GDXDynamicLight light = lights.remove(id);
 		if (light != null) {
 			dirtyLights.remove(light);
-			isBVHDirty = true;
 		}
 	}
 
@@ -54,14 +50,6 @@ public class GDXLightingManager {
 		Set<Integer> set = new HashSet<>(lights.keySet());
 		for (int id : set) {
 			removeLight(id);
-		}
-	}
-
-	public void removeLight(GDXDynamicLight light) {
-		if (light != null && lights.containsKey(light.getId())) {
-			lights.remove(light.getId());
-			dirtyLights.remove(light);
-			isBVHDirty = true;
 		}
 	}
 
@@ -80,12 +68,10 @@ public class GDXLightingManager {
 	public void markLightDirty(GDXDynamicLight light) {
 		if (!dirtyLights.contains(light)) {
 			dirtyLights.add(light);
-			isBVHDirty = true;
 		}
 	}
 
 	public void fillIntersectedLightsData(int maxLights, float[] aabb, float[] outData, AtomicInteger outLightsCount) {
-		checkAndRefit();
 		outLightsCount.set(0);
 		bvh.setLightsDataAndCount(maxLights, outData, outLightsCount);
 		bvh.traverse(aabb);
@@ -94,18 +80,9 @@ public class GDXLightingManager {
 	public void rebuildBVH() {
 		bvh.build(new ArrayList<>(lights.values()));
 		dirtyLights.clear();
-		isBVHDirty = false;
 	}
 
 	public void printBVH() {
 		bvh.printTree();
-	}
-
-	private void checkAndRefit() {
-		if (isBVHDirty) {
-			bvh.refit();
-			dirtyLights.clear();
-			isBVHDirty = false;
-		}
 	}
 }
