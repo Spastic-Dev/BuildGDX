@@ -28,6 +28,7 @@ import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.NumberUtils;
 import ru.m210projects.Build.BoardService;
 import ru.m210projects.Build.Engine;
+import ru.m210projects.Build.Render.AABB;
 import ru.m210projects.Build.Render.GdxRender.Tesselator.SurfaceInfo;
 import ru.m210projects.Build.Render.GdxRender.Tesselator.Type;
 import ru.m210projects.Build.Render.GdxRender.Tesselator.Vertex;
@@ -334,6 +335,7 @@ public class WorldMesh {
                 surf.type = Type.Floor;
                 surf.vis_ptr = sectnum;
                 surf.visflag = 0;
+                surf.aabb.set(info.aabb);
             }
         }
 
@@ -371,6 +373,7 @@ public class WorldMesh {
                 surf.type = Type.Ceiling;
                 surf.vis_ptr = sectnum;
                 surf.visflag = 0;
+                surf.aabb.set(info.aabb);
             }
         }
 
@@ -398,6 +401,7 @@ public class WorldMesh {
             surf.ptr = info.obj;
             surf.type = Type.Wall;
             surf.vis_ptr = sectnum;
+            surf.aabb.set(info.aabb);
 
             surf.visflag = 0;
         }
@@ -426,6 +430,7 @@ public class WorldMesh {
             surf.ptr = info.obj;
             surf.type = Type.Wall;
             surf.vis_ptr = sectnum;
+            surf.aabb.set(info.aabb);
 
             surf.visflag = 2;
         }
@@ -454,6 +459,7 @@ public class WorldMesh {
             surf.ptr = info.obj;
             surf.type = Type.Wall;
             surf.vis_ptr = sectnum;
+            surf.aabb.set(info.aabb);
 
             surf.visflag = 1;
         }
@@ -481,6 +487,8 @@ public class WorldMesh {
                 surf.ptr = info.obj;
                 surf.type = Type.Wall;
                 surf.vis_ptr = sectnum;
+                surf.aabb.set(info.aabb);
+
                 surf.visflag = 4;
             }
         }
@@ -508,6 +516,7 @@ public class WorldMesh {
             surf.ptr = info.obj;
             surf.type = Type.Floor;
             surf.vis_ptr = sectnum;
+            surf.aabb.set(info.aabb);
         }
 
         if (surf != null && surf.count == 0) {
@@ -524,6 +533,7 @@ public class WorldMesh {
         surf.limit = info.getLimit();
         surf.type = Type.Quad;
         surf.primitiveType = GL20.GL_TRIANGLE_FAN;
+        surf.aabb.set(info.aabb);
         meshOffset += surf.limit;
         return surf;
     }
@@ -544,6 +554,7 @@ public class WorldMesh {
             surf.ptr = info.obj;
             surf.type = Type.Ceiling;
             surf.vis_ptr = sectnum;
+            surf.aabb.set(info.aabb);
         }
 
         if (surf != null && surf.count == 0) {
@@ -929,7 +940,7 @@ public class WorldMesh {
         public int count, limit;
         public int visflag = 0; // 1 - lower, 2 - upper, 4 - masked, 0 - white
         public int primitiveType = GL20.GL_TRIANGLES;
-        public float[] aabb = new float[6];
+        public AABB aabb = new AABB();
 
         public int picnum;
         protected GLSurface next;
@@ -1000,43 +1011,8 @@ public class WorldMesh {
             }
         }
 
-        public float[] getAABB() {
-            switch (type) {
-                case Floor:
-                case Ceiling:
-                    final var sec = ((Sector) ptr);
-                    final int startwall = sec.getWallptr();
-                    final int endwall = startwall + sec.getWallnum();
-
-                    var firstWall = getWall(startwall);
-                    float minX = firstWall.getX();
-                    float maxX = firstWall.getX();
-                    float minY = firstWall.getY();
-                    float maxY = firstWall.getY();
-
-                    for (int i = startwall + 1; i < endwall; i++) {
-                        var wall = getWall(i);
-                        minX = Math.min(minX, wall.getX());
-                        maxX = Math.max(maxX, wall.getX());
-                        minY = Math.min(minY, wall.getY());
-                        maxY = Math.max(maxY, wall.getY());
-                    }
-
-                    float z = type == Type.Floor ? sec.getFloorz() : sec.getCeilingz();
-
-                    return new float[]{ minX, minY, z, maxX, maxY, z };
-                case Wall:
-                    float minZ = -100000000.0f;//((Sector) ptr).getFloorz(); // FIXME: get true wall height
-                    float maxZ = 100000000.0f;//((Sector) ptr).getCeilingz();
-
-                    Wall wall = ((Wall) ptr);
-                    Wall wall2 = wall.getWall2();
-
-                    return new float[]{ Math.min(wall.getX(), wall2.getX()), Math.min(wall.getY(), wall2.getY()), minZ,
-                                        Math.max(wall.getX(), wall2.getX()), Math.max(wall.getY(), wall2.getY()), maxZ};
-                default:
-                    return new float[]{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-            }
+        public AABB getAABB() {
+            return aabb;
         }
     }
 }

@@ -27,6 +27,7 @@ import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.IntArray;
 import com.badlogic.gdx.utils.NumberUtils;
 import ru.m210projects.Build.Engine;
+import ru.m210projects.Build.Render.AABB;
 import ru.m210projects.Build.Render.GLInfo;
 import ru.m210projects.Build.Render.GdxRender.WorldMesh.Heinum;
 import ru.m210projects.Build.Types.Sector;
@@ -260,6 +261,9 @@ public class Tesselator {
                             case Usage.Normal:
                                 vertices.addAll(norm.x, norm.y, norm.z);
                                 break;
+                            case Usage.Tangent:
+                                vertices.addAll(0, 0, 0);
+                                break;
                         }
                     }
                     count++;
@@ -315,6 +319,7 @@ public class Tesselator {
                                 switch (attributes[a].usage) {
                                     case Usage.Position:
                                         vertices.addAll(vx.x / mesh.scalexy, vx.y / mesh.scalexy, vx.z / mesh.scalez);
+                                        updateAABB(surf, vx.x, vx.y, vx.z);
                                         break;
                                     case Usage.TextureCoordinates:
                                         float uptr = vx.x;
@@ -396,6 +401,9 @@ public class Tesselator {
                                     case Usage.Normal:
                                         vertices.addAll(norm.x, norm.y, norm.z);
                                         break;
+                                    case Usage.Tangent:
+                                        vertices.addAll(0, 0, 0);
+                                        break;
                                 }
                             }
                             count++;
@@ -472,6 +480,7 @@ public class Tesselator {
                             switch (attributes[a].usage) {
                                 case Usage.Position:
                                     vertices.addAll(ver.x / mesh.scalexy, ver.y / mesh.scalexy, ver.z / mesh.scalez);
+                                    updateAABB(surf, ver.x, ver.y, ver.z);
                                     break;
                                 case Usage.TextureCoordinates:
                                     if (type != Type.Sky) {
@@ -489,6 +498,9 @@ public class Tesselator {
                                     break;
                                 case Usage.Normal:
                                     vertices.addAll(norm.x, norm.y, norm.z);
+                                    break;
+                                case Usage.Tangent:
+                                    vertices.addAll(0, 0, 0);
                                     break;
                             }
                         }
@@ -579,6 +591,13 @@ public class Tesselator {
         }
     }
 
+    private void updateAABB(SurfaceInfo surf, float x, float y, float z) {
+        Vector3 min = surf.aabb.getMin();
+        Vector3 max = surf.aabb.getMax();
+        min.set(Math.min(min.x, x), Math.min(min.y, y), Math.min(min.z, z));
+        max.set(Math.max(max.x, x), Math.max(max.y, y), Math.max(max.z, z));
+    }
+
     public static class Vertex extends Vector3 {
         private static final long serialVersionUID = 2322711328782046279L;
         protected float u, v;
@@ -599,12 +618,15 @@ public class Tesselator {
         public int picnum;
         public Object obj;
         public int size, limit;
+        public AABB aabb = new AABB();
 
         protected void clear() {
             picnum = -1;
             obj = null;
             size = 0;
             limit = 0;
+            aabb.setMin(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
+            aabb.setMax(Float.MIN_VALUE, Float.MIN_VALUE, Float.MIN_VALUE);
         }
 
         protected int getSize() {

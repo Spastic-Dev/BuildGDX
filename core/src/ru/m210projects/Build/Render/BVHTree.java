@@ -78,21 +78,18 @@ public abstract class BVHTree<T> {
         return node;
     }
 
-    public void traverse(float[] bounds) {
-        if (bounds == null || bounds.length != 6) {
-            throw new IllegalArgumentException("Bounds must be float[6]");
-        }
-        traverseRecursive(root, bounds);
+    public void traverse(AABB aabb) {
+        traverseRecursive(root, aabb);
     }
 
-    private void traverseRecursive(BVHNode<T> node, float[] box) {
-        if (node == null || !node.bounds.intersects(box)) return;
+    private void traverseRecursive(BVHNode<T> node, AABB aabb) {
+        if (node == null || !node.bounds.intersects(aabb)) return;
 
         if (node.isLeaf()) {
             onLeafFound(node.object);
         } else {
-            traverseRecursive(node.left, box);
-            traverseRecursive(node.right, box);
+            traverseRecursive(node.left, aabb);
+            traverseRecursive(node.right, aabb);
         }
     }
 

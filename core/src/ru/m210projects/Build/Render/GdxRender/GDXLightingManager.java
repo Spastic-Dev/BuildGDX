@@ -16,6 +16,7 @@
 
 package ru.m210projects.Build.Render.GdxRender;
 
+import ru.m210projects.Build.Render.AABB;
 import ru.m210projects.Build.Render.GDXDynamicLightBVHTree;
 
 import java.util.*;
@@ -71,7 +72,7 @@ public class GDXLightingManager {
 		}
 	}
 
-	public void fillIntersectedLightsData(int maxLights, float[] aabb, float[] outData, AtomicInteger outLightsCount) {
+	public void fillIntersectedLightsData(int maxLights, AABB aabb, float[] outData, AtomicInteger outLightsCount) {
 		outLightsCount.set(0);
 		bvh.setLightsDataAndCount(maxLights, outData, outLightsCount);
 		bvh.traverse(aabb);

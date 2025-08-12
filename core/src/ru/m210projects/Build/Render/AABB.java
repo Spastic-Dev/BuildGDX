@@ -13,10 +13,6 @@ public class AABB implements Pool.Poolable {
 
     public AABB() {}
 
-    public AABB(float[] aabb) {
-        set(aabb);
-    }
-
     public AABB(Vector3 center, float radius) {
         set(center, radius);
     }
@@ -27,6 +23,26 @@ public class AABB implements Pool.Poolable {
 
     public AABB(AABB other) {
         set(other);
+    }
+
+    public void setMin(float x, float y, float z) {
+        this.min.set(x, y, z);
+        centerAndHalfExtentsDirty = false;
+    }
+
+    public void setMax(float x, float y, float z) {
+        this.max.set(x, y, z);
+        centerAndHalfExtentsDirty = false;
+    }
+
+    public void setMin(Vector3 min) {
+        this.min.set(min);
+        centerAndHalfExtentsDirty = false;
+    }
+
+    public void setMax(Vector3 max) {
+        this.max.set(max);
+        centerAndHalfExtentsDirty = false;
     }
 
     public void set(Vector3 center, float radius) {
@@ -51,18 +67,11 @@ public class AABB implements Pool.Poolable {
     }
 
     public void set(AABB other) {
+        this.min.set(other.min);
+        this.max.set(other.max);
         this.center.set(other.center);
         this.halfExtents.set(other.halfExtents);
-        updateMinMax();
-        centerAndHalfExtentsDirty = false;
-    }
-
-    public void set(float[] aabb) {
-        if (aabb.length < 6) return;
-
-        min.set(aabb[0], aabb[1], aabb[2]);
-        max.set(aabb[3], aabb[4], aabb[5]);
-        centerAndHalfExtentsDirty = true;
+        this.centerAndHalfExtentsDirty = other.centerAndHalfExtentsDirty;
     }
 
     @Override
@@ -109,13 +118,6 @@ public class AABB implements Pool.Poolable {
         if (max.x < other.min.x || min.x > other.max.x) return false;
         if (max.y < other.min.y || min.y > other.max.y) return false;
         if (max.z < other.min.z || min.z > other.max.z) return false;
-        return true;
-    }
-
-    public boolean intersects(float[] rawAABB) {
-        if (max.x < rawAABB[0] || min.x > rawAABB[3]) return false;
-        if (max.y < rawAABB[1] || min.y > rawAABB[4]) return false;
-        if (max.z < rawAABB[2] || min.z > rawAABB[5]) return false;
         return true;
     }
 

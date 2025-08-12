@@ -122,7 +122,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     private final AtomicInteger currLightsCount = new AtomicInteger();
     float[] currEncodedLightsData;
-    float[] currAabb = new float[6]; // min XYZ and max XYZ
+    AABB currAabb = new AABB();
 
     private float ALPHA_CUT_DISABLE = 0.01f;
 
@@ -707,14 +707,13 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     public void applyLighting(float x, float y, float z) {
         checkAndInitEncodedLightsData();
-        currAabb[0] = currAabb[3] = x;
-        currAabb[1] = currAabb[4] = y;
-        currAabb[2] = currAabb[5] = z;
+        currAabb.setMin(x, y, z);
+        currAabb.setMax(x, y, z);
         lightingManager.fillIntersectedLightsData(manager.getMaxLightsCount(), currAabb, currEncodedLightsData, currLightsCount);
         manager.lightsData(currEncodedLightsData, currLightsCount.get());
     }
 
-    public void applyLighting(float[] aabb) {
+    public void applyLighting(AABB aabb) {
         checkAndInitEncodedLightsData();
         lightingManager.fillIntersectedLightsData(manager.getMaxLightsCount(), aabb, currEncodedLightsData, currLightsCount);
         manager.lightsData(currEncodedLightsData, currLightsCount.get());
