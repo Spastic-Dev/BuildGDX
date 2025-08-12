@@ -265,10 +265,10 @@ public class Tesselator {
                                 vertices.add(NumberUtils.intToFloatColor(-1));
                                 break;
                             case Usage.Normal:
-                                vertices.addAll(0, -1, 0);
+                                vertices.addAll(0, 0, 0);
                                 break;
                             case Usage.Tangent:
-                                vertices.addAll(0, 0, 1);
+                                vertices.addAll(0, 0, 0);
                                 break;
                         }
                     }
