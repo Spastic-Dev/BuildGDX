@@ -37,7 +37,7 @@ void main() {
         gl_Position.x *= -1.0;
     v_dist = mv.z / mv.w;
 	v_worldPos = (u_transform * a_position).xyz;
-    v_normal = a_normal;
-    v_tangent = a_tangent;
-    v_binormal = a_binormal;
+    v_normal = (u_transform * vec4(a_normal, 0.0)).xyz;
+    v_tangent = (u_transform * vec4(a_tangent, 0.0)).xyz;
+    v_binormal = (u_transform * vec4(a_binormal, 0.0)).xyz;
 }
