@@ -1,8 +1,12 @@
 uniform sampler2D u_texture;
+uniform sampler2D u_normalMap;
+
 varying vec2 v_texCoords;
 varying vec4 v_color;
 varying vec3 v_worldPos;
 varying vec3 v_normal;
+varying vec3 v_tangent;
+varying vec3 v_binormal;
 
 uniform mat4 u_invProjectionView;
 uniform vec4 u_plane[2];
@@ -91,11 +95,10 @@ void decodeLightData(float positionW, vec4 encoded, out vec3 color, out float in
     spotAngleMax = spotMax0to1 / maxValue0to1 * angleMax;
 }
 
-vec3 computeLighting(vec3 diffuseColor) {
+vec3 computeLighting(vec3 diffuseColor, vec3 normal) {
 	vec3 result = vec3(0.0);
 
-	float normalLength = length(v_normal);
-	vec3 normal = normalize(v_normal);
+	float normalLength = length(normal);
 
 	vec3 viewDir = v_worldPos - u_cameraPos;
 
@@ -178,11 +181,17 @@ void main() {
 
     vec4 tex_color = texture2D(u_texture, v_texCoords);
 
-	vec4 base = u_color * v_color * tex_color;
+    vec3 normal = texture2D(u_normalMap, v_texCoords).xyz;
+    mat3 TBN = mat3(v_binormal, v_tangent, v_normal);
+    normal = normalize(TBN * (normal * 2.0 - vec3(1.0)));
 
-	vec3 litColor = computeLighting(tex_color.rgb);
+    tex_color = vec4(0.5, 0.5, 0.5, tex_color.a); // gray material for normals debug
 
-	vec4 src = base + vec4(litColor, 0.0);
+    vec4 base = u_color * v_color * tex_color;
+
+	vec3 litColor = computeLighting(tex_color.rgb, normal);
+
+	vec4 src = (base + vec4(litColor, 0.0));
 
     if(u_fogEnable) {
         gl_FragColor = mix(src, vec4(u_fogColor, 1.0), getpalookup(u_shade));

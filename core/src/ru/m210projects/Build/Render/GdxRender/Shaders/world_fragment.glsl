@@ -6,6 +6,7 @@
 uniform sampler2D u_texture;
 uniform sampler2D u_palette;
 uniform sampler2D u_palookup;
+
 uniform int u_numshades;
 uniform float u_visibility;
 uniform int u_shade;
