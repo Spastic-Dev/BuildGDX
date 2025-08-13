@@ -185,7 +185,7 @@ void main() {
     mat3 TBN = mat3(v_binormal, v_tangent, v_normal);
     normal = normalize(TBN * (normal * 2.0 - vec3(1.0)));
 
-    tex_color = vec4(0.5, 0.5, 0.5, tex_color.a); // gray material for normals debug
+    // tex_color = vec4(0.5, 0.5, 0.5, tex_color.a); // gray material for normals debug
 
     vec4 base = u_color * v_color * tex_color;
 
