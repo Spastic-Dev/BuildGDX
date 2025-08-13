@@ -85,7 +85,7 @@ public class WorldMesh {
         this.engine = engine;
         this.boardService = engine.getBoardService();
         this.tess = new Tesselator(this, VertexAttribute.Position(), VertexAttribute.Normal(), VertexAttribute.ColorPacked(),
-                VertexAttribute.TexCoords(0), VertexAttribute.Tangent());
+                VertexAttribute.TexCoords(0), VertexAttribute.Tangent(), VertexAttribute.Binormal());
 
         Timer.start();
         FloatArray vertices = new FloatArray();

@@ -182,7 +182,7 @@ void main() {
     vec4 tex_color = texture2D(u_texture, v_texCoords);
 
     vec3 normal = texture2D(u_normalMap, v_texCoords).xyz;
-    mat3 TBN = mat3(v_binormal, v_tangent, v_normal);
+    mat3 TBN = mat3(v_tangent, v_binormal, v_normal);
     normal = normalize(TBN * (normal * 2.0 - vec3(1.0)));
 
     // tex_color = vec4(0.5, 0.5, 0.5, tex_color.a); // gray material for normals debug

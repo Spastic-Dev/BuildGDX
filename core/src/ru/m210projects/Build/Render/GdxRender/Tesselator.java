@@ -43,6 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static java.lang.Math.sqrt;
+import static java.lang.Math.tan;
 
 public class Tesselator {
 
@@ -270,6 +271,9 @@ public class Tesselator {
                             case Usage.Tangent:
                                 vertices.addAll(0, 0, 0);
                                 break;
+                            case Usage.BiNormal:
+                                vertices.addAll(0, 0, 0);
+                                break;
                         }
                     }
                     count++;
@@ -395,12 +399,7 @@ public class Tesselator {
                             }
                         }
 
-                        for (int a = 0; a < attributes.length; a++) {
-                            if (attributes[a].usage == Usage.Tangent) {
-                                tangent.computeTangent();
-                                break;
-                            }
-                        }
+                        tangent.compute();
 
                         for (int v = 0; v < 3; v++) {
                             Vertex vx = vertex[v];
@@ -427,7 +426,10 @@ public class Tesselator {
                                         vertices.addAll(norm.x, norm.y, norm.z);
                                         break;
                                     case Usage.Tangent:
-                                        vertices.addAll(tangent.x, tangent.y, tangent.y);
+                                        vertices.addAll(tangent.x, tangent.y, tangent.z);
+                                        break;
+                                    case Usage.BiNormal:
+                                        vertices.addAll(tangent.binormal.x, tangent.binormal.y, tangent.binormal.z);
                                         break;
                                 }
                             }
@@ -493,11 +495,27 @@ public class Tesselator {
                     vertex[1] = pol.get(j - 1);
                     vertex[2] = pol.get(j);
 
-                    norm.set(vertex[2]).sub(vertex[0]);
-                    float dx = (vertex[1].x - vertex[0].x);
-                    float dy = (vertex[1].y - vertex[0].y);
-                    float dz = (vertex[1].z - vertex[0].z);
-                    norm.crs(dx, dy, dz).nor();
+                    norm.set(vertex[2]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
+                    temp.set(vertex[1]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
+                    norm.crs(temp).nor();
+
+                    tangent.setNormal(norm.x, norm.y, norm.z);
+
+                    for (int i = 0; i < 3; i++) {
+                        Vertex ver = vertex[i];
+
+                        if (type != Type.Sky) {
+                            ver.setTexCoord(uCoff * ver.u + uPanning,
+                                    (vCoff * (vOffs - ver.z) / mesh.scalez) + vPanning);
+                        } else {
+                            ver.setTexCoord(ver.u, ver.v);
+                        }
+
+                        tangent.addPos(ver.x / mesh.scalexy, ver.y / mesh.scalexy, ver.z / mesh.scalez);
+                        tangent.addUV(ver.getTexCoord().x, ver.getTexCoord().y);
+                    }
+
+                    tangent.compute();
 
                     for (int i = 0; i < 3; i++) {
                         Vertex ver = vertex[i];
@@ -508,12 +526,7 @@ public class Tesselator {
                                     updateAABB(surf, ver.x, ver.y, ver.z);
                                     break;
                                 case Usage.TextureCoordinates:
-                                    if (type != Type.Sky) {
-                                        vertices.addAll(uCoff * ver.u + uPanning,
-                                                (vCoff * (vOffs - ver.z) / mesh.scalez) + vPanning);
-                                    } else {
-                                        vertices.addAll(ver.u, ver.v);
-                                    }
+                                    vertices.addAll(ver.getTexCoord().x, ver.getTexCoord().y);
                                     break;
                                 case Usage.ColorUnpacked:
                                     vertices.addAll(1, 1, 1, 1);
@@ -525,7 +538,10 @@ public class Tesselator {
                                     vertices.addAll(norm.x, norm.y, norm.z);
                                     break;
                                 case Usage.Tangent:
-                                    vertices.addAll(0, 0, 1); // TODO: use mirroring for wall tangent calculation
+                                    vertices.addAll(tangent.x, tangent.y, tangent.z);
+                                    break;
+                                case Usage.BiNormal:
+                                    vertices.addAll(tangent.binormal.x, tangent.binormal.y, tangent.binormal.z);
                                     break;
                             }
                         }
@@ -692,10 +708,10 @@ public class Tesselator {
         private final Vector3[] pos = { new Vector3(), new Vector3(), new Vector3() };
         private final Vector2[] uv = { new Vector2(), new Vector2(), new Vector2() };
         private final Vector3 normal = new Vector3();
+        private final Vector3 binormal = new Vector3();
 
         int positionsCount = 0;
         int uvsCount = 0;
-        Boolean computed = false;
 
         public void addPos(float x, float y, float z) {
             if (positionsCount < 3) {
@@ -718,15 +734,9 @@ public class Tesselator {
         public void reset() {
             positionsCount = 0;
             uvsCount = 0;
-            computed = false;
         }
 
-        public void computeTangent() {
-            if (computed)
-                return;
-
-            computed = true;
-
+        public void compute() {
             edge1.set(pos[1]).sub(pos[0]);
             edge2.set(pos[2]).sub(pos[0]);
             delta1.set(uv[1]).sub(uv[0]);
@@ -736,17 +746,13 @@ public class Tesselator {
             if (div == 0.0f)
                 return; // zero division guard
 
+            // Tangent
             temp.set(edge2).scl(delta1.y);
-            this.set(edge1).scl(delta2.y).sub(temp).scl(1.0f / div);
+            this.set(edge1).scl(delta2.y).sub(temp).scl(1.0f / div).nor();
 
-            float dot = temp.set(normal).dot(this);
-            temp.set(normal).scl(dot);
-            this.sub(temp);
-
-            float len = this.len();
-            if (len != 0.0f) {
-                this.scl(1.0f / len);
-            }
+            // Bitangent
+            temp.set(edge1).scl(delta2.x);
+            binormal.set(edge2).scl(delta1.x).sub(temp).scl(1.0f / div).nor();
         }
     }
 }

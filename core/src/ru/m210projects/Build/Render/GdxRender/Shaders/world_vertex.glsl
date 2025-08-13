@@ -10,6 +10,7 @@ attribute vec3 a_normal;
 attribute vec2 a_texCoord0;
 attribute vec4 a_color;
 attribute vec3 a_tangent;
+attribute vec3 a_binormal;
 
 uniform mat4 u_modelView;
 uniform mat4 u_projTrans;
@@ -38,5 +39,5 @@ void main() {
 	v_worldPos = (u_transform * a_position).xyz;
     v_normal = a_normal;
     v_tangent = a_tangent;
-    v_binormal = cross(a_normal, a_tangent);
+    v_binormal = a_binormal;
 }
