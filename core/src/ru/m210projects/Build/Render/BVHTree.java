@@ -31,6 +31,9 @@ public abstract class BVHTree<T> {
 
     private BVHNode<T> root;
 
+    private long traverseTimeNs = 0;
+    private long traverseCount = 0;
+
     private final Comparator<T> comparatorX = (a, b) ->
             Float.compare(getBounds(a).getCenter().x, getBounds(b).getCenter().x);
 
@@ -44,10 +47,22 @@ public abstract class BVHTree<T> {
     protected abstract void onLeafFound(T object);
 
     public void build(List<T> objects) {
+//        if (traverseCount != 0) {
+//            float time = traverseTimeNs / 1000.0f;
+//            System.out.println("Full BVH traverse time: " + time + " µs. Average time: " + time / traverseCount + " µs");
+//            traverseTimeNs = 0;
+//            traverseCount = 0;
+//        }
+
         clearTree();
 
         if (!objects.isEmpty()) {
+            //long startTime = System.nanoTime();
+
             root = buildRecursive(objects, 0, objects.size());
+
+            //long endTime = System.nanoTime();
+            //System.out.println("BVH build time: " + ((endTime - startTime) / 1000.0) + " µs");
         }
     }
 
@@ -92,7 +107,12 @@ public abstract class BVHTree<T> {
     }
 
     public void traverse(AABB aabb) {
+//        long startTime = System.nanoTime();
+
         traverseRecursive(root, aabb);
+
+//        traverseTimeNs += (System.nanoTime() - startTime);
+//        traverseCount++;
     }
 
     private void traverseRecursive(BVHNode<T> node, AABB aabb) {
