@@ -1317,8 +1317,10 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             if (GLInfo.multisample != 0 && config.isUseHighTiles() && RenderingType.Skybox.getIndex() == 0) {
                 GLTile normalTile = textureCache.get(tile.getPixelFormat(), artEntry, NORMALPAL, 0, method);
                 if (normalTile != null) {
-                    normalTile.bind(GL_TEXTURE0 + 1);
-                    // textureCache.bind(normalTile);
+                    manager.setNormalMapping(true);
+                    manager.bindNormalMap(normalTile);
+                } else {
+                    manager.setNormalMapping(false);
                 }
 
 //				if (Console.Geti("r_detailmapping") != 0) {

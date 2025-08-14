@@ -17,11 +17,13 @@
 package ru.m210projects.Build.Render.GdxRender.Shaders;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Plane;
 import ru.m210projects.Build.Render.GdxRender.BuildCamera;
+import ru.m210projects.Build.Render.TextureHandle.GLTile;
 import ru.m210projects.Build.Render.TextureHandle.IndexedShader;
 import ru.m210projects.Build.Render.TextureHandle.TextureManager;
 import ru.m210projects.Build.Render.TextureHandle.TileData.PixelFormat;
@@ -50,12 +52,18 @@ public class ShaderManager {
     private int world_transform;
     private int world_texture_transform;
     private int world_texSize;
+
+    final private int world32_texture_slot = 0;
+    final private int world32_normalMap_slot = 1;
+    private int world32_texture_loc;
+    private int world32_normalMap_loc;
+    private int world32_normalMapping;
     private int world32_texture_transform;
     private int world32_color;
-    private int world32_normal;
     private int world32_numLights;
     private int world32_lightsData;
     private int world32_cameraPos;
+
     private int palette_numshades;
 
     // Without it Shader.values() will create Shader array every frame in reset()
@@ -536,6 +544,48 @@ public class ShaderManager {
         }
     }
 
+    public void bindNormalMap(Shader shader, GLTile normalMap) {
+        check(shader);
+
+        switch (shader) {
+            case RGBWorldShader:
+                // TODO: move to shader init?
+                Gdx.gl.glUniform1i(world32_texture_loc, world32_texture_slot);
+                Gdx.gl.glUniform1i(world32_normalMap_loc, world32_normalMap_slot);
+
+                Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0 + world32_normalMap_slot); // change slot to normal map
+                normalMap.bind();
+                Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0 + world32_texture_slot); // restore default slot for later bindings
+                break;
+        }
+    }
+
+    public void bindNormalMap(GLTile normalMap) {
+        Shader shader = this.getShader();
+        if (shader == null)
+            return;
+
+        bindNormalMap(shader, normalMap);
+    }
+
+    public void setNormalMapping(Shader shader, Boolean enabled) {
+        check(shader);
+
+        switch (shader) {
+            case RGBWorldShader:
+                texshader32.setUniformi(world32_normalMapping, enabled ? 1 : 0);
+                break;
+        }
+    }
+
+    public void setNormalMapping(Boolean enabled) {
+        Shader shader = this.getShader();
+        if (shader == null)
+            return;
+
+        setNormalMapping(shader, enabled);
+    }
+
     public void lightsData(float[] lightsData, int lightsCount) {
         Shader shader = this.getShader();
         if (shader == null)
@@ -551,7 +601,7 @@ public class ShaderManager {
     }
 
     public int getMaxLightsCount() {
-        return 32; // FIXME: look max uniform array size
+        return 64; // FIXME: look max uniform array size
     }
 
     public void resetLightsData(Shader shader) {
@@ -817,6 +867,10 @@ public class ShaderManager {
             this.world32_cameraPos = shader.getUniformLocation("u_cameraPos");
             this.world32_numLights = shader.getUniformLocation("u_numLights");
             this.world32_lightsData = shader.getUniformLocation("u_lightsData[0]");
+            this.world32_texture_loc = shader.getUniformLocation("u_texture");
+            this.world32_normalMap_loc = shader.getUniformLocation("u_normalMap");
+            this.world32_normalMapping = shader.getUniformLocation("u_normalMapping");
+
             return shader;
         } catch (Exception e) {
             e.printStackTrace();
