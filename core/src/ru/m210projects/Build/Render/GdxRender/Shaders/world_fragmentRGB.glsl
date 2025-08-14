@@ -29,6 +29,8 @@ const float maxValue0to1 = 0.98;
 const float angleMax = 180.0;
 const float radiusMult = 100.0;
 const float intensityMult = 0.01;
+const float specularLevel = 0.75; // 1.0 is so... wet? 0.5 have bad visibility
+const float specularMaskContrast = 0.5;
 
 float getpalookup(int dashade) {
     float davis = ((-gl_FragCoord.z / gl_FragCoord.w) / 64.0) * u_visibility;
@@ -154,19 +156,20 @@ vec3 computeLighting(vec3 diffuseColor, vec3 normal) {
             if (NdotL == 0.0)
                 continue;
 
-//            // FIXME: specular is broken, need to fix
-//            // TODO: if no specular texture, calculate it from color
-//            float specularMask = 1.0 - luminance(diffuseColor);
-//            specularMask = 1.0 - specularMask * specularMask;
-//
-//            specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask));
+            float falloffSpecular = max(0.0, falloffLinear * spotEffect) * specularLevel;
+
+            // TODO: if no specular texture, calculate it from color
+            float specularMask = 1.0 - luminance(diffuseColor);
+            specularMask = max(0.0, 1.0 - specularMask * specularMask * specularMaskContrast);
+
+            specular = computeSpecular(normal, -viewDir, lightDir, 0.3, lightColor, vec3(specularMask)) * falloffSpecular;
         } else {
             NdotL = 0.33; // ~ 0.5 * median luminace of normal shading
         }
 
-        vec3 diffuse = diffuseColor * lightColor * NdotL;
+        vec3 diffuse = diffuseColor * lightColor * NdotL * falloff;
 
-		result += (diffuse + specular) * falloff;
+		result += diffuse + specular;
 	}
 
 	return result;
