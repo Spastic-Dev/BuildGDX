@@ -23,6 +23,9 @@ import ru.m210projects.Build.filehandle.art.DynamicArtEntry;
 import ru.m210projects.Build.osd.Console;
 
 import java.util.concurrent.atomic.AtomicInteger;
+
+import static ru.m210projects.Build.Types.MemChart.MEM_USAGE_CHART;
+import static ru.m210projects.Build.filehandle.Entry.FILE_ACCESSES_CHART;
 import static ru.m210projects.Build.net.Mmulti.*;
 
 public class Engine {
@@ -266,11 +269,15 @@ public class Engine {
         faketimerhandler();
         Console.out.draw();
 
+        int chartX = 10;
+        int chartY = 10;
+        FILE_ACCESSES_CHART
+                .setColor(0, 31)
+                .setColor(1, 251);
+        FILE_ACCESSES_CHART.render(game.getRenderer(), chartX, chartY);
 
-//        int chartY = 0;
-//        timer.smoothRate.render(game.getRenderer(), 0, chartY);
-//        chartY += timer.smoothRate.getHeight() + 20;
-//        timer.timerCount.render(game.getRenderer(), 0, chartY);
+        MEM_USAGE_CHART.render(game.getRenderer(), chartX, chartY + FILE_ACCESSES_CHART.getHeight() + 10);
+        MEM_USAGE_CHART.update();
     }
 
     public int neartag(int xs, int ys, int zs, int sectnum, int ange, Neartag near, int neartagrange, int tagsearch) { // jfBuild
