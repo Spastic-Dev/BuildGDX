@@ -13,7 +13,7 @@ import static ru.m210projects.Build.Engine.MAXSTATUS;
 public class Lights {
 
     private final Array<LightEffect<?>> lightEffects = new Array<>(false, 16, LightEffect.class);
-    private final Pool<LightEffect<? extends LightData>> lightEffectPool = new Pool<>() {
+    private final Pool<LightEffect<? extends LightData>> lightEffectPool = new Pool<LightEffect<? extends LightData>>() {
         @Override
         protected LightEffect<? extends LightData> newObject() {
             return new LightEffect<>();

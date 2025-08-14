@@ -1,5 +1,6 @@
 package ru.m210projects.Build.Render;
 
+import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Types.collections.Pool;
 
 import java.util.*;
@@ -75,10 +76,12 @@ public abstract class BVHTree<T> {
         float dz = combined.getHalfExtents().z;
         int axis = dx > dy ? (dx > dz ? 0 : 2) : (dy > dz ? 1 : 2);
 
-        switch (axis) {
-            case 0 -> objects.subList(start, end).sort(comparatorX);
-            case 1 -> objects.subList(start, end).sort(comparatorY);
-            default -> objects.subList(start, end).sort(comparatorZ);
+        if (axis == 0) {
+            objects.subList(start, end).sort(comparatorX);
+        } else if (axis == 1) {
+            objects.subList(start, end).sort(comparatorY);
+        } else {
+            objects.subList(start, end).sort(comparatorZ);
         }
 
         int mid = start + (end - start) / 2;
@@ -120,7 +123,7 @@ public abstract class BVHTree<T> {
     private void printNode(BVHNode<T> node, String prefix, boolean isTail) {
         if (node == null) return;
 
-        var center = node.bounds.getCenter();
+        Vector3 center = node.bounds.getCenter();
         String coords = String.format("(%.2f, %.2f, %.2f)", center.x, center.y, center.z);
 
         if (node.isLeaf()) {

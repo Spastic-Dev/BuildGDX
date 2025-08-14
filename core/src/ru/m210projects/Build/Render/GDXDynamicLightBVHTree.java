@@ -31,8 +31,8 @@ public class GDXDynamicLightBVHTree extends BVHTree<GDXDynamicLight> {
 
         int offset = outLightsCount.getAndIncrement() * 8;
 
-        var encodedPosIntensity = light.getEncodedPosIntensity();
-        var encodedLightData = light.getEncodedLightData();
+        float[] encodedPosIntensity = light.getEncodedPosIntensity();
+        float[] encodedLightData = light.getEncodedLightData();
 
         outData[offset] = encodedPosIntensity[0];
         outData[offset + 1] = encodedPosIntensity[1];
