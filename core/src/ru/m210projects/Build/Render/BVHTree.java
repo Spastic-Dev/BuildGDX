@@ -25,55 +25,65 @@ public abstract class BVHTree<T> {
         }
     }
 
-    private final Pool<BVHNode<T>> nodePool = new Pool<>(BVHNode::new, 512); // TODO: why 512?
+    private final Pool<BVHNode<T>> nodePool = new Pool<>(BVHNode::new, 512);
     private final Pool<AABB> aabbPool = new Pool<>(AABB::new, 512);
 
     private BVHNode<T> root;
+
+    private final Comparator<T> comparatorX = (a, b) ->
+            Float.compare(getBounds(a).getCenter().x, getBounds(b).getCenter().x);
+
+    private final Comparator<T> comparatorY = (a, b) ->
+            Float.compare(getBounds(a).getCenter().y, getBounds(b).getCenter().y);
+
+    private final Comparator<T> comparatorZ = (a, b) ->
+            Float.compare(getBounds(a).getCenter().z, getBounds(b).getCenter().z);
 
     protected abstract AABB getBounds(T object);
     protected abstract void onLeafFound(T object);
 
     public void build(List<T> objects) {
         clearTree();
-        root = buildRecursive(objects);
+
+        if (!objects.isEmpty()) {
+            root = buildRecursive(objects, 0, objects.size());
+        }
     }
 
-    private BVHNode<T> buildRecursive(List<T> objects) {
-        if (objects.isEmpty())
+    private BVHNode<T> buildRecursive(List<T> objects, int start, int end) {
+        if (start >= end)
             return null;
 
         BVHNode<T> node = nodePool.obtain();
 
-        if (objects.size() == 1) {
-            node.object = objects.get(0);
+        if (end - start == 1) {
+            node.object = objects.get(start);
             node.bounds = aabbPool.obtain();
             node.bounds.set(getBounds(node.object));
             return node;
         }
 
         AABB combined = aabbPool.obtain();
-        combined.set(getBounds(objects.getFirst()));
-        for (int i = 1; i < objects.size(); i++) {
+        combined.set(getBounds(objects.get(start)));
+        for (int i = start + 1; i < end; i++) {
             combined.merge(getBounds(objects.get(i)));
         }
         node.bounds = combined;
 
-        float dx = combined.getMax().x - combined.getMin().x;
-        float dy = combined.getMax().y - combined.getMin().y;
-        float dz = combined.getMax().z - combined.getMin().z;
+        float dx = combined.getHalfExtents().x;
+        float dy = combined.getHalfExtents().y;
+        float dz = combined.getHalfExtents().z;
         int axis = dx > dy ? (dx > dz ? 0 : 2) : (dy > dz ? 1 : 2);
 
-        objects.sort(Comparator.comparingDouble(o -> {
-            var center = getBounds(o).getCenter();
-            return axis == 0 ? center.x : axis == 1 ? center.y : center.z;
-        }));
+        switch (axis) {
+            case 0 -> objects.subList(start, end).sort(comparatorX);
+            case 1 -> objects.subList(start, end).sort(comparatorY);
+            default -> objects.subList(start, end).sort(comparatorZ);
+        }
 
-        int mid = objects.size() / 2;
-        List<T> leftList = objects.subList(0, mid);
-        List<T> rightList = objects.subList(mid, objects.size());
-
-        node.left = buildRecursive(leftList);
-        node.right = buildRecursive(rightList);
+        int mid = start + (end - start) / 2;
+        node.left = buildRecursive(objects, start, mid);
+        node.right = buildRecursive(objects, mid, end);
 
         return node;
     }
