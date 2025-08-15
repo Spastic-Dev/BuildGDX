@@ -1,8 +1,6 @@
-#version 110
-
 #ifdef GL_ES
-    precision mediump float;
-    precision mediump int;
+precision mediump float;
+precision mediump int;
 #endif
 
 uniform sampler2D u_texture;

@@ -53,6 +53,15 @@ public class ShaderManager {
     private int world_texture_transform;
     private int world_texSize;
 
+    final private int world_texture_slot = 0;
+    final private int world_normalMap_slot = 1;
+    private int world_texture_loc;
+    private int world_normalMap_loc;
+    private int world_normalMapping;
+    private int world_numLights;
+    private int world_lightsData;
+    private int world_cameraPos;
+
     final private int world32_texture_slot = 0;
     final private int world32_normalMap_slot = 1;
     private int world32_texture_loc;
@@ -63,6 +72,7 @@ public class ShaderManager {
     private int world32_numLights;
     private int world32_lightsData;
     private int world32_cameraPos;
+    private int world32_alphaloc;
 
     private int palette_numshades;
 
@@ -431,6 +441,9 @@ public class ShaderManager {
                 skyshader.setDrawLastIndex(lastIndex);
                 skyshader.setTransparent(alpha);
                 break;
+            case RGBWorldShader:
+                texshader32.setUniformf(world32_alphaloc, alpha);
+                break;
         }
     }
 
@@ -548,6 +561,15 @@ public class ShaderManager {
         check(shader);
 
         switch (shader) {
+            case IndexedWorldShader:
+                // TODO: move to shader init?
+                Gdx.gl.glUniform1i(world_texture_loc, world_texture_slot);
+                Gdx.gl.glUniform1i(world_normalMap_loc, world_normalMap_slot);
+
+                Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0 + world_normalMap_slot); // change slot to normal map
+                normalMap.bind();
+                Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0 + world_texture_slot); // restore default slot for later bindings
+                break;
             case RGBWorldShader:
                 // TODO: move to shader init?
                 Gdx.gl.glUniform1i(world32_texture_loc, world32_texture_slot);
@@ -572,6 +594,9 @@ public class ShaderManager {
         check(shader);
 
         switch (shader) {
+            case IndexedWorldShader:
+                texshader32.setUniformi(world_normalMapping, enabled ? 1 : 0);
+                break;
             case RGBWorldShader:
                 texshader32.setUniformi(world32_normalMapping, enabled ? 1 : 0);
                 break;
@@ -592,6 +617,11 @@ public class ShaderManager {
             return;
 
         switch (shader) {
+            case IndexedWorldShader:
+                if (lightsData.length > 0)
+                    texshader.setUniform4fv(world_lightsData, lightsData, 0, lightsData.length);
+                texshader.setUniformi(world_numLights, lightsCount);
+                break;
             case RGBWorldShader:
                 if (lightsData.length > 0)
                     texshader32.setUniform4fv(world32_lightsData, lightsData, 0, lightsData.length);
@@ -608,6 +638,9 @@ public class ShaderManager {
         check(shader);
 
         switch (shader) {
+            case IndexedWorldShader:
+                texshader.setUniformi(world_numLights, 0);
+                break;
             case RGBWorldShader:
                 texshader32.setUniformi(world32_numLights, 0);
                 break;
@@ -618,6 +651,9 @@ public class ShaderManager {
         Shader shader = this.getShader();
 
         switch (shader) {
+            case IndexedWorldShader:
+                texshader.setUniformi(world_numLights, 0);
+                break;
             case RGBWorldShader:
                 texshader32.setUniformi(world32_numLights, 0);
                 break;
@@ -805,9 +841,13 @@ public class ShaderManager {
 
     public IndexedShader allocIndexedShader(final TextureManager textureCache) {
         try {
+            final String ADD_OPTIONS = "#define INDEXED_SHADER 1\n" +
+                                       "#define DYNAMIC_LIGHTING 1\n" +
+                                       "#define MAX_LIGHTS " + getMaxLightsCount() + "\n";
+
             IndexedShader shader = new IndexedShader(
                     Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_vertex.glsl").readString(),
-                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_fragment.glsl").readString(),
+                    ADD_OPTIONS + Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_fragment.glsl").readString(),
                     palette_numshades) {
                 @Override
                 public void bindPalette(int unit) {
@@ -839,6 +879,13 @@ public class ShaderManager {
             this.world_transform = shader.getUniformLocation("u_transform");
             this.world_texture_transform = shader.getUniformLocation("u_texture_transform");
 
+            this.world_cameraPos = shader.getUniformLocation("u_cameraPos");
+            this.world_numLights = shader.getUniformLocation("u_numLights");
+            this.world_lightsData = shader.getUniformLocation("u_lightsData[0]");
+            this.world_texture_loc = shader.getUniformLocation("u_texture");
+            this.world_normalMap_loc = shader.getUniformLocation("u_normalMap");
+            this.world_normalMapping = shader.getUniformLocation("u_normalMapping");
+
             return shader;
         } catch (Exception e) {
             e.printStackTrace();
@@ -849,9 +896,12 @@ public class ShaderManager {
 
     public ShaderProgram allocRgbShader() {
         try {
+            final String ADD_OPTIONS = "#define DYNAMIC_LIGHTING 1\n" +
+                                       "#define MAX_LIGHTS " + getMaxLightsCount() + "\n";
+
             ShaderProgram shader = new ShaderProgram(
                     Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_vertex.glsl").readString(),
-                    Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_fragmentRGB.glsl").readString()) {
+                    ADD_OPTIONS + Gdx.files.classpath("ru/m210projects/Build/Render/GdxRender/Shaders/world_fragment.glsl").readString()) {
                 @Override
                 public void bind() {
                     super.bind();
@@ -870,6 +920,7 @@ public class ShaderManager {
             this.world32_texture_loc = shader.getUniformLocation("u_texture");
             this.world32_normalMap_loc = shader.getUniformLocation("u_normalMap");
             this.world32_normalMapping = shader.getUniformLocation("u_normalMapping");
+            this.world32_alphaloc = shader.getUniformLocation("u_alpha");
 
             return shader;
         } catch (Exception e) {
