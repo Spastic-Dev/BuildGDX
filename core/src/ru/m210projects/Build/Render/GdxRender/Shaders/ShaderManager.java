@@ -54,7 +54,7 @@ public class ShaderManager {
     private int world_texSize;
 
     final private int world_texture_slot = 0;
-    final private int world_normalMap_slot = 1;
+    final private int world_normalMap_slot = 3;
     private int world_texture_loc;
     private int world_normalMap_loc;
     private int world_normalMapping;
@@ -595,7 +595,7 @@ public class ShaderManager {
 
         switch (shader) {
             case IndexedWorldShader:
-                texshader32.setUniformi(world_normalMapping, enabled ? 1 : 0);
+                texshader.setUniformi(world_normalMapping, enabled ? 1 : 0);
                 break;
             case RGBWorldShader:
                 texshader32.setUniformi(world32_normalMapping, enabled ? 1 : 0);
