@@ -88,8 +88,9 @@ const float maxValue0to1 = 0.98;
 const float angleMax = 180.0;
 const float radiusMult = 100.0;
 const float intensityMult = 0.01;
-const float specularLevel = 0.75; // 1.0 is so... wet? 0.5 have bad visibility
+const float specularLevel = 0.2;
 const float specularMaskContrast = 0.5;
+const float dynamicLightStrengh = 2.0;
 
 #endif // DYNAMIC_LIGHTING
 
@@ -242,8 +243,18 @@ void decodeLightData(float positionW, vec4 encoded, out vec3 color, out float in
     spotAngleMax = spotMax0to1 / maxValue0to1 * angleMax;
 }
 
-vec3 computeLighting(vec3 diffuseColor, vec3 normal) {
+vec3 SRGBtoLinear(vec3 srgbColor) {
+    return pow(srgbColor, vec3(2.2));
+}
+
+vec3 LinearToSRGB(vec3 linearColor) {
+    return pow(linearColor, vec3(1.0 / 2.2));
+}
+
+vec3 computeLighting(vec3 diffuseColorSrc, vec3 normal) {
     vec3 result = vec3(0.0);
+
+    vec3 diffuseColor = SRGBtoLinear(diffuseColorSrc);
 
     float normalLength = length(normal);
 
@@ -274,6 +285,8 @@ vec3 computeLighting(vec3 diffuseColor, vec3 normal) {
         float lightSqrDistance = min(1.0, dot(lightDir, lightDir) / (radius * radius)); // optimization
         if (lightSqrDistance == 1.0)
         continue;
+
+        lightColor = SRGBtoLinear(lightColor);
 
         float falloffLinear = 1.0 - sqrt(lightSqrDistance);
         float distanceFalloff = falloffLinear * falloffLinear;
@@ -387,7 +400,7 @@ void main() {
 
     vec3 litColor = computeLighting(colourUnlit, normal);
 
-    colour += vec4(litColor, 0.0);
+    colour.xyz = LinearToSRGB(SRGBtoLinear(colour.xyz) + litColor * dynamicLightStrengh);
 
 //    if (length(v_normal) != 0.0) { // normals debug
 //        colour.xyz = colour.xyz * 0.1 + 0.9 * normalize(v_normal) * 0.5 + vec3(0.5);
