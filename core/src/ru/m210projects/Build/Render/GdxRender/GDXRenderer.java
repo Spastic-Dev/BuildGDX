@@ -163,7 +163,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 @Override
                 protected Matrix4 getSpriteMatrix(Sprite tspr) {
                     ArtEntry pic = getTile(tspr.getPicnum());
-                    return sprR.getMatrix(tspr, pic.getWidth(), pic.getHeight());
+                    return sprR.getMatrix(tspr, pic.getWidth(), pic.getHeight(), false);
                 }
             };
             this.setDefs(engine.getDefs());
@@ -692,6 +692,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
             manager.fog(false, 0, 0, 0);
             manager.transform(worldTransform);
+            manager.resetNormalsTransform();
+
             manager.frustum(null);
 
             surf.render(manager.getProgram());
@@ -788,6 +790,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                         manager.color(r, g, b, 1.0f);
                     }
                 }
+
+                manager.resetNormalsTransform();
 
                 if (worldTransform == null) {
                     manager.transform(identity);

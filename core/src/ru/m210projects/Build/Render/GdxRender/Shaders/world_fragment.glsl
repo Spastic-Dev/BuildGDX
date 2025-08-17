@@ -375,7 +375,7 @@ void main() {
 
 #endif // !INDEXED_SHADER
 
-    // colourUnlit = vec4(0.5, 0.5, 0.5, tex_color.a); // gray material for normals debug
+    // colourUnlit = vec3(0.5); // gray material for lighting debug
 
     vec3 normal = v_normal;
 
@@ -388,6 +388,10 @@ void main() {
     vec3 litColor = computeLighting(colourUnlit, normal);
 
     colour += vec4(litColor, 0.0);
+
+//    if (length(v_normal) != 0.0) { // normals debug
+//        colour.xyz = colour.xyz * 0.1 + 0.9 * normalize(v_normal) * 0.5 + vec3(0.5);
+//    }
 
 #endif //DYNAMIC_LIGHTING
 

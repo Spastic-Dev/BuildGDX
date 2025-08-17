@@ -93,6 +93,8 @@ public class GDXModelRenderer {
 		}
 
 		manager.transform(transport);
+		manager.resetNormalsTransform();
+
 		manager.frustum(null);
 
 		int shade = tspr.getShade();

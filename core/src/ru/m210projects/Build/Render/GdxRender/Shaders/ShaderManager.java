@@ -51,6 +51,7 @@ public class ShaderManager {
     private int world_plane1;
     private int world_transform;
     private int world_texture_transform;
+    private int world_normals_transform;
     private int world_texSize;
 
     final private int world_texture_slot = 0;
@@ -64,6 +65,8 @@ public class ShaderManager {
 
     final private int world32_texture_slot = 0;
     final private int world32_normalMap_slot = 1;
+    private int world32_transform;
+    private int world32_normals_transform;
     private int world32_texture_loc;
     private int world32_normalMap_loc;
     private int world32_normalMapping;
@@ -75,6 +78,8 @@ public class ShaderManager {
     private int world32_alphaloc;
 
     private int palette_numshades;
+
+    Matrix3 mat3Identity = new Matrix3();
 
     // Without it Shader.values() will create Shader array every frame in reset()
     private Shader[] shaders = Shader.values();
@@ -343,7 +348,7 @@ public class ShaderManager {
                 texshader.setUniformMatrix(world_transform, transform);
                 break;
             case RGBWorldShader:
-                texshader32.setUniformMatrix("u_transform", transform); // XXX
+                texshader32.setUniformMatrix(world32_transform, transform);
                 break;
             case IndexedSkyShader:
                 skyshader.transform(transform);
@@ -354,6 +359,28 @@ public class ShaderManager {
         }
 
         return this;
+    }
+
+    public ShaderManager normalsTransform(Matrix3 transform) {
+        Shader shader = this.getShader();
+        if (shader == null) {
+            return this;
+        }
+
+        switch (shader) {
+            case IndexedWorldShader:
+                texshader.setUniformMatrix(world_normals_transform, transform);
+                break;
+            case RGBWorldShader:
+                texshader32.setUniformMatrix(world32_normals_transform, transform);
+                break;
+        }
+
+        return this;
+    }
+
+    public ShaderManager resetNormalsTransform() {
+        return normalsTransform(mat3Identity.idt());
     }
 
     public ShaderManager textureTransform(Matrix3 transform, int unit) {
@@ -416,7 +443,7 @@ public class ShaderManager {
                 texshader.setUniformMatrix(world_transform, transform);
                 break;
             case RGBWorldShader:
-                texshader32.setUniformMatrix("u_transform", transform); // XXX
+                texshader32.setUniformMatrix(world32_transform, transform);
                 break;
             case IndexedSkyShader:
                 skyshader.transform(transform);
@@ -760,6 +787,7 @@ public class ShaderManager {
             this.viewport(sh, 0, 0, 0, 0);
             this.color(sh, 0, 0, 0, 0);
             this.mirror(sh, false);
+            this.resetNormalsTransform();
         }
 
         unbind();
@@ -878,6 +906,7 @@ public class ShaderManager {
             this.world_plane1 = shader.getUniformLocation("u_plane[1]");
             this.world_transform = shader.getUniformLocation("u_transform");
             this.world_texture_transform = shader.getUniformLocation("u_texture_transform");
+            this.world_normals_transform = shader.getUniformLocation("u_normals_transform");
 
             this.world_cameraPos = shader.getUniformLocation("u_cameraPos");
             this.world_numLights = shader.getUniformLocation("u_numLights");
@@ -912,7 +941,9 @@ public class ShaderManager {
                 throw new IllegalArgumentException("Error compiling shader: " + shader.getLog());
             }
 
+            this.world32_transform = shader.getUniformLocation("u_transform");
             this.world32_texture_transform = shader.getUniformLocation("u_texture_transform");
+            this.world32_normals_transform = shader.getUniformLocation("u_normals_transform");
             this.world32_color = shader.getUniformLocation("u_color");
             this.world32_cameraPos = shader.getUniformLocation("u_cameraPos");
             this.world32_numLights = shader.getUniformLocation("u_numLights");

@@ -260,19 +260,19 @@ public class Tesselator {
                                 vertices.addAll(vx.u, vx.v);
                                 break;
                             case Usage.ColorUnpacked:
-                                vertices.addAll(1, 1, 1, 1);
+                                vertices.addAll(1.0f, 1.0f, 1.0f, 1.0f);
                                 break;
                             case Usage.ColorPacked:
                                 vertices.add(NumberUtils.intToFloatColor(-1));
                                 break;
                             case Usage.Normal:
-                                vertices.addAll(0, 0, 0);
+                                vertices.addAll(1.0f, 0.0f, 0.0f);
                                 break;
                             case Usage.Tangent:
-                                vertices.addAll(0, 0, 0);
+                                vertices.addAll(0.0f, 1.0f, 0.0f);
                                 break;
                             case Usage.BiNormal:
-                                vertices.addAll(0, 0, 0);
+                                vertices.addAll(0.0f, 0.0f, 1.0f);
                                 break;
                         }
                     }

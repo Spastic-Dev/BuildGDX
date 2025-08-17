@@ -16,6 +16,7 @@ uniform mat4 u_modelView;
 uniform mat4 u_projTrans;
 uniform mat4 u_transform;
 uniform mat3 u_texture_transform;
+uniform mat3 u_normals_transform;
 uniform vec3 u_cameraPos;
 uniform bool u_mirror;
 
@@ -37,7 +38,12 @@ void main() {
         gl_Position.x *= -1.0;
     v_dist = mv.z / mv.w;
 	v_worldPos = (u_transform * a_position).xyz;
-    v_normal = (u_transform * vec4(a_normal, 0.0)).xyz;
-    v_tangent = (u_transform * vec4(a_tangent, 0.0)).xyz;
-    v_binormal = (u_transform * vec4(a_binormal, 0.0)).xyz;
+
+    v_normal = normalize(u_normals_transform * a_normal);
+    v_tangent = normalize(u_normals_transform * a_tangent);
+    v_binormal = normalize(u_normals_transform * a_binormal);
+
+    if (dot(v_normal, normalize(u_cameraPos - v_worldPos)) < 0.0) {
+        v_normal *= -1.0;
+    }
 }

@@ -18,6 +18,7 @@ package ru.m210projects.Build.Render.GdxRender;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.utils.IntArray;
 import ru.m210projects.Build.BoardService;
@@ -44,6 +45,7 @@ import static ru.m210projects.Build.Pragmas.mulscale;
 public class SpriteRenderer {
 
     private final Matrix4 transform;
+    private final Matrix3 normalsTransform;
     private final SpriteComparator comp;
     private final GDXRenderer parent;
     private final Engine engine;
@@ -52,6 +54,7 @@ public class SpriteRenderer {
 
     public SpriteRenderer(Engine engine, GDXRenderer parent) {
         transform = new Matrix4();
+        normalsTransform = new Matrix3();
         comp = new SpriteComparator();
         this.parent = parent;
         this.engine = engine;
@@ -92,7 +95,7 @@ public class SpriteRenderer {
         this.cam = cam;
     }
 
-    public Matrix4 getMatrix(Sprite tspr, int texx, int texy) {
+    public Matrix4 getMatrix(Sprite tspr, int texx, int texy, Boolean forNormals) {
         int picnum = tspr.getPicnum();
         int orientation = tspr.getCstat();
         int spritenum = tspr.getOwner();
@@ -228,6 +231,14 @@ public class SpriteRenderer {
 
                 transform.translate(0, 0, (tspr.getYrepeat() * texy * (yflip ? 2.0f : -2.0f)));
                 transform.rotate(0, 0, 1, (int) Gameutils.AngleToDegrees(ang));
+
+                if (forNormals) {
+                    if (xflip)
+                        transform.rotate(0, 0, 1, 90);
+                    else
+                        transform.rotate(0, 0, 1, -90);
+                }
+
                 transform.translate((tspr.getXrepeat() * xoff) / (5.0f), 0, -((yoff * tspr.getYrepeat()) << 2));
 
                 if ((tsizx & 1) == 0) {
@@ -249,7 +260,9 @@ public class SpriteRenderer {
                     transform.translate(0, 0, (tspr.getYrepeat() * (texy - tsizy)) * 4.0f);
                 }
 
-                transform.scale((tspr.getXrepeat() * texx) / 5.0f, 0, 4 * tspr.getYrepeat() * texy);
+                if (!forNormals) {
+                    transform.scale((tspr.getXrepeat() * texx) / 5.0f, 0, 4 * tspr.getYrepeat() * texy);
+                }
                 break;
             case 1: // Wall sprite
                 if (yflip) {
@@ -278,6 +291,14 @@ public class SpriteRenderer {
 
                 transform.translate(0, 0, (tspr.getYrepeat() * texy * (yflip ? 2.0f : -2.0f)));
                 transform.rotate(0, 0, 1, wang);
+
+                if (forNormals) {
+                    if (xflip)
+                        transform.rotate(0, 0, 1, 90);
+                    else
+                        transform.rotate(0, 0, 1, -90);
+                }
+
                 transform.translate((tspr.getXrepeat() * xoff) / 4.0f, 0, -(tspr.getYrepeat() * yoff) * 4.0f);
                 if ((orientation & 128) != 0) {
                     transform.translate(0, 0, (tspr.getYrepeat() * tsizy) * 2.0f);
@@ -294,7 +315,9 @@ public class SpriteRenderer {
                     transform.translate(0, 0, (tspr.getYrepeat() * (texy - tsizy)) * 4.0f);
                 }
 
-                transform.scale((tspr.getXrepeat() * texx) / 4.0f, 0, (tspr.getYrepeat() * texy) * 4.0f);
+                if (!forNormals) {
+                    transform.scale((tspr.getXrepeat() * texx) / 4.0f, 0, (tspr.getYrepeat() * texy) * 4.0f);
+                }
                 break;
             case 2: // Floor sprite
                 if (yflip) {
@@ -318,6 +341,10 @@ public class SpriteRenderer {
                     xspans = -xspans;
                 }
 
+                if (forNormals) {
+                    transform.rotate(0, 0, 1, -90);
+                }
+
                 transform.rotate(0, 0, 1, (int) Gameutils.AngleToDegrees((tspr.getAng() + (xflip ? 512 : 1536)) & 0x7FF));
                 transform.rotate(1, 0, 0, xflip ? -90 : 90);
 
@@ -326,7 +353,12 @@ public class SpriteRenderer {
                 }
 
                 transform.translate((tspr.getXrepeat() * xoff) / 4.0f, 0, -(tspr.getYrepeat() * yoff) / 4.0f);
-                transform.scale((tspr.getXrepeat() * texx) / 4.0f, 0, (tspr.getYrepeat() * texy) / 4.0f);
+
+                if (!forNormals) {
+                    transform.scale((tspr.getXrepeat() * texx) / 4.0f, 0, (tspr.getYrepeat() * texy) / 4.0f);
+                } else {
+                    transform.rotate(0, 0, 1, -90);
+                }
                 break;
         }
 
@@ -434,7 +466,8 @@ public class SpriteRenderer {
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
         Gdx.gl.glDepthRangef(0.0f, 0.99999f);
 
-        Matrix4 mat = getMatrix(tspr, tsizx, tsizy);
+        Matrix4 mat = getMatrix(tspr, tsizx, tsizy, false);
+
         float invscalex = 1.0f / cam.xscale;
         float invscaley = 1.0f / cam.yscale;
 
@@ -454,7 +487,11 @@ public class SpriteRenderer {
         mat.val[Matrix4.M23] *= invscaley;
 
         manager.transform(mat);
+        manager.normalsTransform(normalsTransform);
         manager.frustum(null);
+
+        normalsTransform.set(getMatrix(tspr, tsizx, tsizy, true));
+        manager.normalsTransform(normalsTransform);
 
         parent.applyLighting(tspr.getX(), tspr.getY(), tspr.getZ());
 
