@@ -89,8 +89,8 @@ const float angleMax = 180.0;
 const float radiusMult = 100.0;
 const float intensityMult = 0.01;
 const float specularLevel = 0.2;
-const float specularMaskContrast = 0.5;
-const float dynamicLightStrengh = 2.0;
+const float specularMaskContrast = 0.8;
+const float dynamicLightStrengh = 4.0;
 
 #endif // DYNAMIC_LIGHTING
 
