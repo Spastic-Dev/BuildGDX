@@ -252,6 +252,10 @@ public class SpriteRenderer {
                     transform.translate(0, 0, (tspr.getYrepeat() * (texy - tsizy)) * 4.0f);
                 }
 
+                if (forNormals) {
+                    transform.rotate(0, 1, 0, -90); // not sure why tangent and binormal are swapped
+                }
+
                 if (!forNormals) {
                     transform.scale((tspr.getXrepeat() * texx) / 5.0f, 0, 4 * tspr.getYrepeat() * texy);
                 }
