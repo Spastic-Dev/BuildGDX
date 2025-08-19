@@ -402,8 +402,8 @@ void main() {
 
     colour.xyz = LinearToSRGB(SRGBtoLinear(colour.xyz) + litColor * dynamicLightStrengh);
 
-//    if (length(v_normal) != 0.0) { // normals debug
-//        colour.xyz = colour.xyz * 0.1 + 0.9 * normalize(v_normal) * 0.5 + vec3(0.5);
+//    if (length(normal) != 0.0) { // normals debug
+//        colour.xyz = colour.xyz * 0.1 + 0.9 * normalize(normal) * 0.5 + vec3(0.5);
 //    }
 
 #endif //DYNAMIC_LIGHTING

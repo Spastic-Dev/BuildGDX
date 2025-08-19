@@ -266,13 +266,13 @@ public class Tesselator {
                                 vertices.add(NumberUtils.intToFloatColor(-1));
                                 break;
                             case Usage.Normal:
-                                vertices.addAll(1.0f, 0.0f, 0.0f);
+                                vertices.addAll(0.0f, 0.0f, 1.0f);
                                 break;
                             case Usage.Tangent:
                                 vertices.addAll(0.0f, 1.0f, 0.0f);
                                 break;
                             case Usage.BiNormal:
-                                vertices.addAll(0.0f, 0.0f, 1.0f);
+                                vertices.addAll(1.0f, 0.0f, 0.0f);
                                 break;
                         }
                     }

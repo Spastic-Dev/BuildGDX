@@ -231,14 +231,6 @@ public class SpriteRenderer {
 
                 transform.translate(0, 0, (tspr.getYrepeat() * texy * (yflip ? 2.0f : -2.0f)));
                 transform.rotate(0, 0, 1, (int) Gameutils.AngleToDegrees(ang));
-
-                if (forNormals) {
-                    if (xflip)
-                        transform.rotate(0, 0, 1, 90);
-                    else
-                        transform.rotate(0, 0, 1, -90);
-                }
-
                 transform.translate((tspr.getXrepeat() * xoff) / (5.0f), 0, -((yoff * tspr.getYrepeat()) << 2));
 
                 if ((tsizx & 1) == 0) {
@@ -291,14 +283,6 @@ public class SpriteRenderer {
 
                 transform.translate(0, 0, (tspr.getYrepeat() * texy * (yflip ? 2.0f : -2.0f)));
                 transform.rotate(0, 0, 1, wang);
-
-                if (forNormals) {
-                    if (xflip)
-                        transform.rotate(0, 0, 1, 90);
-                    else
-                        transform.rotate(0, 0, 1, -90);
-                }
-
                 transform.translate((tspr.getXrepeat() * xoff) / 4.0f, 0, -(tspr.getYrepeat() * yoff) * 4.0f);
                 if ((orientation & 128) != 0) {
                     transform.translate(0, 0, (tspr.getYrepeat() * tsizy) * 2.0f);
@@ -313,6 +297,10 @@ public class SpriteRenderer {
                     transform.translate(0, 0, (tspr.getYrepeat() * texy) * 4.0f);
                 } else {
                     transform.translate(0, 0, (tspr.getYrepeat() * (texy - tsizy)) * 4.0f);
+                }
+
+                if (forNormals) {
+                    transform.rotate(0, 1, 0, 90); // not sure why tangent and binormal are swapped
                 }
 
                 if (!forNormals) {
@@ -341,10 +329,6 @@ public class SpriteRenderer {
                     xspans = -xspans;
                 }
 
-                if (forNormals) {
-                    transform.rotate(0, 0, 1, -90);
-                }
-
                 transform.rotate(0, 0, 1, (int) Gameutils.AngleToDegrees((tspr.getAng() + (xflip ? 512 : 1536)) & 0x7FF));
                 transform.rotate(1, 0, 0, xflip ? -90 : 90);
 
@@ -354,10 +338,12 @@ public class SpriteRenderer {
 
                 transform.translate((tspr.getXrepeat() * xoff) / 4.0f, 0, -(tspr.getYrepeat() * yoff) / 4.0f);
 
+                if (forNormals) {
+                    transform.rotate(0, 1, 0, -90); // not sure why tangent and binormal are swapped
+                }
+
                 if (!forNormals) {
                     transform.scale((tspr.getXrepeat() * texx) / 4.0f, 0, (tspr.getYrepeat() * texy) / 4.0f);
-                } else {
-                    transform.rotate(0, 0, 1, -90);
                 }
                 break;
         }
