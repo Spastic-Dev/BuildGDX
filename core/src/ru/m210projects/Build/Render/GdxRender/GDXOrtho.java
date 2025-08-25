@@ -485,7 +485,8 @@ public class GDXOrtho extends OrphoRenderer {
                 }
             }
 
-            setColor(r, g, b, alpha);
+            setColor(r, g, b, 1.0f);
+            manager.alpha(alpha);
         } else {
             switchTextureParams(dapalnum, dashade, alpha, blendingDisabled || (method & 256) != 0);
         }

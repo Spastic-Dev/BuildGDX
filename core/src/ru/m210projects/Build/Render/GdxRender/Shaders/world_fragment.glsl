@@ -3,6 +3,10 @@ precision mediump float;
 precision mediump int;
 #endif
 
+#ifndef NUM_SHADES
+#define NUM_SHADES 64
+#endif
+
 #ifdef INDEXED_SHADER
 
 uniform sampler2D u_texture;
@@ -69,8 +73,8 @@ uniform float u_visibility;
 
 float getpalookup(int dashade) {
     float davis = ((-gl_FragCoord.z / gl_FragCoord.w) / 64.0) * u_visibility;
-    float shade = (min(max(float(dashade) + davis, 0.0), float(64 - 1)));
-    return shade / 64.0;
+    float shade = (min(max(float(dashade) + davis, 0.0), float(NUM_SHADES - 1)));
+    return shade / float(NUM_SHADES);
 }
 
 #endif // !INDEXED_SHADER

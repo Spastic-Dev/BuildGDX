@@ -494,6 +494,22 @@ public class ShaderManager {
         }
     }
 
+    public void alpha(float alpha) {
+        Shader shader = this.getShader();
+
+        switch (shader) {
+            case IndexedWorldShader:
+                texshader.setTransparent(alpha);
+                break;
+            case IndexedSkyShader:
+                skyshader.setTransparent(alpha);
+                break;
+            case RGBWorldShader:
+                texshader32.setUniformf(world32_alphaloc, alpha);
+                break;
+        }
+    }
+
     public void textureSize(int width, int height) {
         Shader shader = this.getShader();
 
@@ -928,7 +944,8 @@ public class ShaderManager {
 
     public ShaderProgram allocRgbShader() {
         try {
-            final String ADD_OPTIONS = "#define DYNAMIC_LIGHTING 1\n" +
+            final String ADD_OPTIONS = "#define NUM_SHADES " + palette_numshades +  "\n" +
+                                       "#define DYNAMIC_LIGHTING 1\n" +
                                        "#define MAX_LIGHTS " + getMaxLightsCount() + "\n";
 
             ShaderProgram shader = new ShaderProgram(
