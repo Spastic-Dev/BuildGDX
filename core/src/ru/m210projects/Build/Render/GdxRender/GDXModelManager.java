@@ -98,6 +98,7 @@ public class GDXModelManager extends ModelManager {
 					parent.manager.textureParams8(pal, shade, alpha, true);
 					((IndexedShader) parent.manager.getProgram()).setVisibility((int) (-visibility / 64.0f));
 				} else {
+					parent.manager.textureParams8(pal, shade, alpha, true);
 					parent.manager.color(1.0f, 1.0f, 1.0f, alpha);
 					parent.calcFog(pal, shade, visibility);
 				}

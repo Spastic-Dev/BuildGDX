@@ -488,6 +488,9 @@ public class ShaderManager {
                 skyshader.setDrawLastIndex(lastIndex);
                 skyshader.setTransparent(alpha);
                 break;
+            case RGBWorldShader:
+                texshader32.setUniformf(world32_alphaloc, alpha);
+                break;
         }
     }
 

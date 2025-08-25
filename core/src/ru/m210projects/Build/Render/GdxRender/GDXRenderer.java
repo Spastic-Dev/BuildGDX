@@ -1317,6 +1317,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 texture_transform.scale(tile.getHiresXScale(), tile.getHiresYScale());
             }
             manager.textureTransform(texture_transform, 0);
+            manager.textureParams8(pal, shade, alpha, (method & 3) == 0 || !textureCache.alphaMode(method));
 
             if (GLInfo.multisample != 0 && config.isUseHighTiles() && RenderingType.Skybox.getIndex() == 0) {
                 GLTile normalTile = textureCache.get(tile.getPixelFormat(), artEntry, NORMALPAL, 0, method);

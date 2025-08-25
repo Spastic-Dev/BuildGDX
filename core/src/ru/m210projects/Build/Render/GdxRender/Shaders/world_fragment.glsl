@@ -358,9 +358,15 @@ void main() {
     else
         colour = textureSample(v_texCoords, false);
 
+    if (colour.a < 0.33) // Transparent bit2
+        discard;
+
 #else // !INDEXED_SHADER
 
     vec4 tex_color = texture2D(u_texture, v_texCoords);
+    if (tex_color.a < 0.001) // total transparent
+        discard;
+
     vec4 colour = u_color * v_color * tex_color;
 
     if (u_fogEnable) {
@@ -369,9 +375,6 @@ void main() {
     }
 
 #endif // !INDEXED_SHADER
-
-    if (colour.a < 0.33) // Transparent bit2
-        discard;
 
 #ifdef DYNAMIC_LIGHTING
 #ifdef INDEXED_SHADER
@@ -408,5 +411,5 @@ void main() {
 
 #endif //DYNAMIC_LIGHTING
 
-    gl_FragColor = vec4(colour.xyz / colour.a, colour.a /** u_alpha*/);
+    gl_FragColor = vec4(colour.xyz / colour.a, colour.a * u_alpha);
 }
