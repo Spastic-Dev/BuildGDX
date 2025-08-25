@@ -411,5 +411,5 @@ void main() {
 
 #endif //DYNAMIC_LIGHTING
 
-    gl_FragColor = vec4(colour.xyz / colour.a, colour.a * u_alpha);
+    gl_FragColor = vec4(colour.rgb, colour.a * u_alpha);
 }
