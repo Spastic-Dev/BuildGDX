@@ -103,13 +103,8 @@ const float ALPHA_CUT_DISABLE = 0.01;
 vec4 getPos() {
     vec4 ndc;
 
-#ifdef INDEXED_SHADER
-    vec2 xy = gl_FragCoord.xy - vec2(u_viewport.xy);    ndc.xy = (2.0 * xy) / u_viewport.zw - 1.0;
-#else // !INDEXED_SHADER
     vec2 xy = gl_FragCoord.xy - vec2(u_viewport.xy);
     ndc.xy = (2.0 * xy) / u_viewport.zw - 1.0;
-#endif // !INDEXED_SHADER
-
     ndc.z = (2.0 * gl_FragCoord.z) - 1.0;
     ndc.w = 1.0;
 
