@@ -1310,6 +1310,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             manager.softShading(config.getSoftShading());
             manager.textureTransform(texture_transform.idt(), 0);
             manager.textureParams8(pal, shade, alpha, (method & 3) == 0 || !textureCache.alphaMode(method));
+            manager.setNormalMapping(false);
         } else {
             texture_transform.idt();
             if (tile.isHighTile() && ((tile.getHiresXScale() != 1.0f) || (tile.getHiresYScale() != 1.0f))

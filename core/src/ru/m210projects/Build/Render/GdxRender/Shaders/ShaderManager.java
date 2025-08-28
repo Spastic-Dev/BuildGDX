@@ -573,6 +573,9 @@ public class ShaderManager {
         check(shader);
 
         switch (shader) {
+            case IndexedWorldShader:
+                texshader.setUniformf(world_cameraPos, x, y, z);
+                break;
             case RGBWorldShader:
                 texshader32.setUniformf(world32_cameraPos, x, y, z);
                 break;
@@ -585,6 +588,9 @@ public class ShaderManager {
             return;
 
         switch (shader) {
+            case IndexedWorldShader:
+                texshader.setUniformf(world_cameraPos, x, y, z);
+                break;
             case RGBWorldShader:
                 texshader32.setUniformf(world32_cameraPos, x, y, z);
                 break;
