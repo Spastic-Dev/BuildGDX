@@ -25,6 +25,7 @@ import static java.lang.Math.min;
 import static ru.m210projects.Build.Pragmas.mulscale;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 
 import ru.m210projects.Build.BoardService;
@@ -47,12 +48,14 @@ import ru.m210projects.Build.filehandle.art.ArtEntry;
 public class GDXModelRenderer {
 
 	private final Matrix4 transform;
+	private final Matrix3 normalsTransform;
 	private final GDXRenderer parent;
 	private final Engine engine;
 	private final BoardService boardService;
 
 	public GDXModelRenderer(GDXRenderer parent) {
 		this.transform = new Matrix4();
+		this.normalsTransform = new Matrix3();
 		this.parent = parent;
 		this.engine = parent.getEngine();
 		this.boardService = engine.getBoardService();
@@ -77,7 +80,7 @@ public class GDXModelRenderer {
 		DefScript defs = parent.defs;
 		ShaderManager manager = parent.manager;
 
-		Matrix4 transport = prepareTransform(m, tspr);
+		prepareTransform(m, tspr, false);
 		if (m.getType() == Type.Voxel) {
 			GLVoxel vox = (GLVoxel) m;
 			transform.translate(-vox.xpiv / 64.0f, -vox.ypiv / 64.0f, -vox.zpiv / 64.0f);
@@ -92,8 +95,16 @@ public class GDXModelRenderer {
             }
 		}
 
-		manager.transform(transport);
-		manager.resetNormalsTransform();
+		manager.transform(transform);
+
+		// normals transform
+		transform.idt();
+		prepareTransform(m, tspr, true);
+		if (m.getType() == Type.Voxel && isFloorAligned) {
+			transform.rotate(-1.0f, 0.0f, 0.0f, 90);
+		}
+		normalsTransform.set(transform);
+		manager.normalsTransform(normalsTransform);
 
 		manager.frustum(null);
 
@@ -146,7 +157,7 @@ public class GDXModelRenderer {
 		return vis;
 	}
 
-	private Matrix4 prepareTransform(GLModel m, Sprite tspr) {
+	private Matrix4 prepareTransform(GLModel m, Sprite tspr, Boolean forNormals) {
 		BuildCamera cam = parent.cam;
 
 		ArtEntry pic = parent.getTile(tspr.getPicnum());
@@ -186,14 +197,21 @@ public class GDXModelRenderer {
             f *= 0.8f;
         }
 
-		transform.setToTranslation(posx / cam.xscale, posy / cam.xscale, posz / cam.yscale);
+		if (!forNormals) {
+			transform.setToTranslation(posx / cam.xscale, posy / cam.xscale, posz / cam.yscale);
+		} else {
+			transform.idt();
+		}
+
 		float yoffset = 0;
-		if (m instanceof MDModel) {
+		if (m instanceof MDModel && !forNormals) {
 			MDModel md = (MDModel) m;
 			transform.translate(0, 0, -md.getYOffset(false) * g);
 			yoffset = md.getYOffset(true);
 		}
-		transform.scale(f, f, yflip ? -g : g);
+
+		if (!forNormals)
+			transform.scale(f, f, yflip ? -g : g);
 
 		Spriteext sprext = parent.defs.mapInfo.getSpriteInfo(tspr.getOwner());
 		float ang = tspr.getAng() + (sprext != null ? sprext.angoff : 0);
@@ -202,7 +220,10 @@ public class GDXModelRenderer {
 		if (m.getType() == Type.Voxel) {
             transform.rotate(0, 0, -1, 90.0f);
         }
-		transform.translate(-xoff / 64.0f, 0, (-yoff / 64.0f) - yoffset);
+
+		if (!forNormals)
+			transform.translate(-xoff / 64.0f, 0, (-yoff / 64.0f) - yoffset);
+
 		if (m.isRotating()) {
             transform.rotate(0, 0, -1, engine.getTotalClock() % 360);
         }
@@ -262,7 +283,7 @@ public class GDXModelRenderer {
 //		parent.switchShader(Shader.RGBWorldShader);
 //
 //		ShaderManager manager = parent.manager;
-//		manager.transform(prepareTransform(m, tspr));
+//		manager.transform(prepareTransform(m, tspr, false));
 //		manager.frustum(null);
 //
 //		float alpha = 1.0f;

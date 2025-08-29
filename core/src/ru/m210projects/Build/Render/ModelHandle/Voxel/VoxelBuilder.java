@@ -24,10 +24,12 @@ import java.util.HashMap;
 
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.NumberUtils;
 import com.badlogic.gdx.utils.ShortArray;
 
+import ru.m210projects.Build.Render.GdxRender.TangentCalculator;
 import ru.m210projects.Build.Types.Tile;
 
 public class VoxelBuilder {
@@ -88,6 +90,12 @@ public class VoxelBuilder {
 	private final Tile texture;
 	private final int vertexSize;
 
+	private final Vector3[] pos = { new Vector3(), new Vector3(), new Vector3(), new Vector3() };
+	private final Vector2[] uv = { new Vector2(), new Vector2(), new Vector2(), new Vector2() };
+	private final Vector3 norm = new Vector3();
+	private final Vector3 temp = new Vector3();
+	TangentCalculator tangent = new TangentCalculator();
+
 	public static final byte FILL_COLOR = (byte) 0;
 	public static final int MARGIN_SIZE = 0;
 
@@ -117,7 +125,7 @@ public class VoxelBuilder {
 	}
 
 	public VertexAttribute[] getAttributes() {
-		return new VertexAttribute[] { VertexAttribute.Position(), VertexAttribute.ColorPacked(), VertexAttribute.TexCoords(0) };
+		return new VertexAttribute[] { VertexAttribute.Position(), VertexAttribute.ColorPacked(), VertexAttribute.TexCoords(0), VertexAttribute.Normal(), VertexAttribute.Tangent(), VertexAttribute.Binormal() };
 	}
 
 	public float[] getVertices() {
@@ -397,11 +405,30 @@ public class VoxelBuilder {
 			qfacind[face] = qcnt;
 		}
 
-		int vertexOffset = vertices.size / 6;
+		tangent.reset();
 		for (i = 0; i < 4; i++) {
-			vertices.addAll(qptr.v[i].x / 64.0f, qptr.v[i].y / 64.0f, qptr.v[i].z / 64.0f);
+			pos[i].set(qptr.v[i].x / 64.0f, qptr.v[i].y / 64.0f, qptr.v[i].z / 64.0f);
+			uv[i].set(qptr.v[i].u / (float) mytexx, qptr.v[i].v / (float) mytexy);
+
+			tangent.addPos(pos[i].x, pos[i].y, pos[i].z);
+			tangent.addUV(uv[i].x, uv[i].y);
+		}
+
+		norm.set(pos[2]).sub(pos[0]).nor();
+		temp.set(pos[1]).sub(pos[0]).nor();
+		norm.crs(temp).nor();
+
+		tangent.setNormal(norm.x, norm.y, norm.z);
+		tangent.compute();
+
+		int vertexOffset = vertices.size / 15; // 15 is count of floats
+		for (i = 0; i < 4; i++) {
+			vertices.addAll(pos[i].x, pos[i].y, pos[i].z);
 			vertices.add(NumberUtils.intToFloatColor(-1));
-			vertices.addAll(qptr.v[i].u / (float) mytexx, qptr.v[i].v / (float) mytexy);
+			vertices.addAll(uv[i].x, uv[i].y);
+			vertices.addAll(norm.x, norm.y, norm.z);
+			vertices.addAll(tangent.x, tangent.y, tangent.z);
+			vertices.addAll(tangent.binormal.x, tangent.binormal.y, tangent.binormal.z);
 		}
 		indices.addAll((short) vertexOffset, (short) (vertexOffset + 1), (short) (vertexOffset + 2),
 				(short) vertexOffset, (short) (vertexOffset + 2), (short) (vertexOffset + 3));
