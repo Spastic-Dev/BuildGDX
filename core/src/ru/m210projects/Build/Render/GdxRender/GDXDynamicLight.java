@@ -66,6 +66,10 @@ public class GDXDynamicLight {
 		isDirty = false;
 	}
 
+	public Vector3 getPosition() {
+		return this.position;
+	}
+
 	public void setPosition(Vector3 position) {
 		this.position.set(position);
 		markDirty();

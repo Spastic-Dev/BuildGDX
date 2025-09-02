@@ -16,8 +16,10 @@
 
 package ru.m210projects.Build.Render.GdxRender;
 
+import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Render.AABB;
 import ru.m210projects.Build.Render.GDXDynamicLightBVHTree;
+import ru.m210projects.Build.Render.GDXFloorsRORBVHTree;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -30,6 +32,8 @@ public class GDXLightingManager {
 	private final GDXDynamicLightBVHTree bvh = new GDXDynamicLightBVHTree();
 
 	private final List<GDXDynamicLight> dirtyLights = new ArrayList<>();
+
+	private final GDXFloorsRORBVHTree ror = new GDXFloorsRORBVHTree();
 
 	private int nextId = 0;
 
@@ -85,5 +89,21 @@ public class GDXLightingManager {
 
 	public void printBVH() {
 		bvh.printTree();
+	}
+
+	public void setCurrentRORIsUpper(Boolean isUpper) {
+		ror.setCurrentRORIsUpper(isUpper);
+	}
+
+	public void clearRORFloors() {
+		ror.clearRORFloors();
+	}
+
+	public void addRORFloor(AABB aabb, Vector3 lowerOffset, Vector3 upperOffset, float height) {
+		ror.addRORFloor(aabb, lowerOffset, upperOffset, height);
+	}
+
+	public void updateRORCorrection(ArrayList<GDXDynamicLight> lights, Boolean isUpper) {
+		ror.updateRORCorrection(lights, isUpper);
 	}
 }
