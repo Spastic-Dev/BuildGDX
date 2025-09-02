@@ -37,18 +37,21 @@ public class GDXDynamicLight {
 	private boolean isUpdated = true;
 
 	private final Vector3 position = new Vector3();
+	private final Vector3 offset = new Vector3();
 	private final Vector3 color = new Vector3(1f, 1f, 1f);
 	private final Vector3 direction = new Vector3(0f, -1f, 0f);
 	private float intensity = 1.0f;
 	private float spotAngleMin = 180f;
 	private float spotAngleMax = 360f;
 
+	private final Vector3 temp = new Vector3();
+
 	private float radius = 1.0f;
 	private final AABB aabb;
 
 	private float visibleIntensity = 1.0f;
-	private float[] encodedPosIntensity = new float[]{0, 0, 0, 0};
-	private float[] encodedLightData = new float[]{0, 0, 0, 0};
+	private final float[] encodedPosIntensity = new float[]{0, 0, 0, 0};
+	private final float[] encodedLightData = new float[]{0, 0, 0, 0};
 
 	public boolean isLightUpdated() {
 		return isUpdated || isDirty;
@@ -69,7 +72,17 @@ public class GDXDynamicLight {
 	}
 
 	public void setPosition(float x, float y, float z) {
-		position.set(x, y, z);
+		this.position.set(x, y, z);
+		markDirty();
+	}
+
+	public void setOffset(Vector3 offset) {
+		this.offset.set(offset);
+		markDirty();
+	}
+
+	public void setOffset(float x, float y, float z) {
+		this.offset.set(x, y, z);
 		markDirty();
 	}
 
@@ -79,7 +92,7 @@ public class GDXDynamicLight {
 	}
 
 	public void setColor(float x, float y, float z) {
-		color.set(x, y, z);
+		this.color.set(x, y, z);
 		markDirty();
 	}
 
@@ -89,7 +102,7 @@ public class GDXDynamicLight {
 	}
 
 	public void setDirection(float x, float y, float z) {
-		direction.set(x, y, z);
+		this.direction.set(x, y, z);
 		markDirty();
 	}
 
@@ -165,9 +178,9 @@ public class GDXDynamicLight {
 		Vector3 color0to1 = color;
 		color0to1.clamp(0.0f, maxValue0to1);
 
-		encodedPosIntensity[0] = position.x;
-		encodedPosIntensity[1] = position.y;
-		encodedPosIntensity[2] = position.z;
+		encodedPosIntensity[0] = position.x + offset.x;
+		encodedPosIntensity[1] = position.y + offset.y;
+		encodedPosIntensity[2] = position.z + offset.z;
 		encodedPosIntensity[3] = encodedRadiusIntensity;
 
 		encodedLightData[0] = (float) Math.floor(color0to1.x * 255.0f) + color0to1.y;
@@ -195,7 +208,8 @@ public class GDXDynamicLight {
 	}
 
 	public void updateAABB() {
-		aabb.set(position, radius * 512.0f, radius * 512.0f, radius * 8192.0f); // Engine coords scale
+		temp.set(position).add(offset);
+		aabb.set(temp, radius * 512.0f, radius * 512.0f, radius * 8192.0f); // Engine coords scale
 	}
 
 	private static float getLuminance(float r, float g, float b) {
