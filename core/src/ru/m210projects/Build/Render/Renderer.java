@@ -165,6 +165,9 @@ public interface Renderer {
     default void updateLights() {
     }
 
+    default void setupROR(Boolean isUpper, float x, float y, float z) {
+    }
+
     enum RenderType {
         Software("Classic"), Polymost("Polymost"), PolyGDX("PolyGDX");
 

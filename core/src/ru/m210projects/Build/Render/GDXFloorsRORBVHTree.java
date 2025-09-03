@@ -4,46 +4,51 @@ import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Render.GdxRender.GDXDynamicLight;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
-class FloorRORInfo {
-    public final AABB aabb = new AABB();
-    public final Vector3 lowerOffset = new Vector3();
-    public final Vector3 upperOffset = new Vector3();
-    public float height = 0.0f;
-
-    FloorRORInfo(AABB aabb, Vector3 lowerOffset, Vector3 upperOffset, float height) {
-        this.aabb.set(aabb);
-        this.upperOffset.set(upperOffset);
-        this.lowerOffset.set(lowerOffset);
-        this.height = height;
-    }
-}
-
-public class GDXFloorsRORBVHTree extends BVHTree<FloorRORInfo> {
-
+public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
+    private final List<AABB> floors = new ArrayList<>();
     GDXDynamicLight currentLight = null;
-    Boolean currentRORIsUpper = false;
-    Boolean rorFloorsIsDirty = true;
-
-    public void setCurrentRORIsUpper(Boolean isUpper) {
-        this.currentRORIsUpper = isUpper;
-    }
+    Boolean isUpper = false;
+    Vector3 offset = new Vector3();
+    Vector3 invOffset = new Vector3();
+    Boolean isDirty = true;
 
     public void clearRORFloors() {
-        floorsROR.clear();
-        rorFloorsIsDirty = true;
+        floors.clear();
+        clearTree();
+        isDirty = true;
     }
 
-    public void addRORFloor(AABB aabb, Vector3 lowerOffset, Vector3 upperOffset, float height) {
-        floorsROR.add(new FloorRORInfo(aabb, lowerOffset, upperOffset, height));
-        rorFloorsIsDirty = true;
+    public void addRORFloor(AABB aabb) {
+        AABB ror = new AABB();
+        ror.set(aabb);
+        ror.add(invOffset);
+        floors.add(ror);
+
+        isDirty = true;
     }
 
-    public void updateRORCorrection(ArrayList<GDXDynamicLight> lights, Boolean isUpper) {
-        if (rorFloorsIsDirty) {
-            rorFloorsIsDirty = false;
-            build(floorsROR);
+    public void beginRORCorrection(Boolean isUpper, Vector3 offset) {
+        this.isUpper = isUpper;
+        this.offset.set(offset);
+        this.invOffset.set(offset).scl(-1.0f);
+
+        clearRORFloors();
+
+        isDirty = true;
+
+        System.out.println("isUpper " + isUpper);
+    }
+
+    public void applyRORCorrection(Collection<GDXDynamicLight> lights) {
+        if (floors.isEmpty())
+            return;
+
+        if (isDirty) {
+            isDirty = false;
+            build(floors);
         }
 
         for (GDXDynamicLight light : lights) {
@@ -53,21 +58,18 @@ public class GDXFloorsRORBVHTree extends BVHTree<FloorRORInfo> {
         }
     }
 
-    private final List<FloorRORInfo> floorsROR = new ArrayList<>();
-
     @Override
-    protected AABB getBounds(FloorRORInfo ror) {
-        return ror.aabb;
+    protected AABB getBounds(AABB ror) {
+        return ror;
     }
 
     @Override
-    protected void onLeafFound(FloorRORInfo ror) {
-        Boolean isUpper = currentLight.getPosition().y >= ror.height;
+    protected void onLeafFound(AABB ror) {
+        Boolean lightIsUpper = currentLight.getPosition().y >= ror.getMin().y;
 
-        if (currentRORIsUpper && isUpper) {
-            currentLight.setOffset(ror.upperOffset);
-        } else if (!currentRORIsUpper && !isUpper) {
-            currentLight.setOffset(ror.lowerOffset);
+        if ((lightIsUpper && !isUpper) ||
+            (!lightIsUpper && isUpper)) {
+            currentLight.setOffset(offset);
         }
     }
 }

@@ -119,6 +119,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     private Mesh fadeMesh;
 
     private final GDXLightingManager lightingManager;
+    private final Vector3 rorOffset = new Vector3();
+    private final Vector3 zeroOffset = new Vector3();
+    private Boolean rorIsUpper = false;
 
     private final AtomicInteger currLightsCount = new AtomicInteger();
     float[] currEncodedLightsData;
@@ -309,6 +312,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         scanner.clear();
         scanner.setShowInvisibility(showinvisibility);
         scanner.process(sectors, cam, world, globalcursectnum, windowx2 + 1, windowy2 + 1);
+
+        lightsRORCorrection();
 
         renderingType = RenderingType.Nothing;
         if (inpreparemirror) {
@@ -1617,6 +1622,35 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     @Override
     public void onRemoveLight(LightEffect<?> effect) {
         lightingManager.removeLight(effect.getId());
+    }
+
+    @Override
+    public void setupROR(Boolean isUpper, float x, float y, float z) {
+        rorIsUpper = isUpper;
+        rorOffset.set(x, y, z);
+    }
+
+    private void lightsRORCorrection()
+    {
+        lightingManager.beginRORCorrection(rorIsUpper, rorOffset);
+
+        for (int i = inpreparemirror ? 1 : 0; i < sectors.size(); i++) {
+            int sectnum = sectors.get(i).index;
+
+            if (rorIsUpper) {
+                var floor = world.getFloor(sectnum);
+                if (floor != null && mirrorTextures.getBit(floor.picnum)) {
+                    lightingManager.addRORFloor(floor.getAABB());
+                }
+            } else {
+                var ceiling = world.getCeiling(sectnum);
+                if (ceiling != null && mirrorTextures.getBit(ceiling.picnum)) {
+                    lightingManager.addRORFloor(ceiling.getAABB());
+                }
+            }
+        }
+
+        lightingManager.applyRORCorrection();
     }
 
     // Debug 2.5D renderer

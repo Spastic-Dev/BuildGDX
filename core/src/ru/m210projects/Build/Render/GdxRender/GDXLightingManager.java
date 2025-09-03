@@ -91,19 +91,15 @@ public class GDXLightingManager {
 		bvh.printTree();
 	}
 
-	public void setCurrentRORIsUpper(Boolean isUpper) {
-		ror.setCurrentRORIsUpper(isUpper);
+	public void addRORFloor(AABB aabb) {
+		ror.addRORFloor(aabb);
 	}
 
-	public void clearRORFloors() {
-		ror.clearRORFloors();
+	public void beginRORCorrection(Boolean isUpper, Vector3 offset) {
+		ror.beginRORCorrection(isUpper, offset);
 	}
 
-	public void addRORFloor(AABB aabb, Vector3 lowerOffset, Vector3 upperOffset, float height) {
-		ror.addRORFloor(aabb, lowerOffset, upperOffset, height);
-	}
-
-	public void updateRORCorrection(ArrayList<GDXDynamicLight> lights, Boolean isUpper) {
-		ror.updateRORCorrection(lights, isUpper);
+	public void applyRORCorrection() {
+		ror.applyRORCorrection(lights.values());
 	}
 }
