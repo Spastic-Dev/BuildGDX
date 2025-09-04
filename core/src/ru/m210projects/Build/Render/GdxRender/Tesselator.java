@@ -676,8 +676,8 @@ public class Tesselator {
             obj = null;
             size = 0;
             limit = 0;
-            aabb.setMin(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE);
-            aabb.setMax(Float.MIN_VALUE, Float.MIN_VALUE, Float.MIN_VALUE);
+            aabb.setMinMax(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE,
+                           Float.MIN_VALUE, Float.MIN_VALUE, Float.MIN_VALUE);
         }
 
         protected int getSize() {

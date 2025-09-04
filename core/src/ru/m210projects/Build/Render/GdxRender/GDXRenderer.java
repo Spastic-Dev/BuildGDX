@@ -714,8 +714,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     public void applyLighting(float x, float y, float z) {
         checkAndInitEncodedLightsData();
-        currAabb.setMin(x, y, z);
-        currAabb.setMax(x, y, z);
+        currAabb.set(x, y, z, 0.0f);
         lightingManager.fillIntersectedLightsData(manager.getMaxLightsCount(), currAabb, currEncodedLightsData, currLightsCount);
         manager.lightsData(currEncodedLightsData, currLightsCount.get());
     }
