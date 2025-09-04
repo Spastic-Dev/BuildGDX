@@ -669,7 +669,7 @@ public class Tesselator {
             obj = null;
             size = 0;
             limit = 0;
-            aabb.clear();
+            aabb.reset();
         }
 
         protected int getSize() {

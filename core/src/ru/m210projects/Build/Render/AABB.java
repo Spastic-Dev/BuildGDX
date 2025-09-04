@@ -164,13 +164,4 @@ public class AABB implements Pool.Poolable {
 
         centerAndHalfExtentsDirty = true;
     }
-
-    public void clear() {
-        min.set(0.0f, 0.0f, 0.0f);
-        max.set(0.0f, 0.0f, 0.0f);
-        center.set(0.0f, 0.0f, 0.0f);
-        halfExtents.set(0.0f, 0.0f, 0.0f);
-        isInited = false;
-        centerAndHalfExtentsDirty = false;
-    }
 }
