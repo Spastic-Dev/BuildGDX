@@ -10,6 +10,7 @@ public class AABB implements Pool.Poolable {
     private final Vector3 max = new Vector3();
 
     private boolean centerAndHalfExtentsDirty = false;
+    private boolean isInited = false;
 
     public AABB() {}
 
@@ -30,12 +31,14 @@ public class AABB implements Pool.Poolable {
         this.min.set(minX, minY, minZ);
         this.max.set(maxX, maxY, maxZ);
         centerAndHalfExtentsDirty = true;
+        isInited = true;
     }
 
     public void setMinMax(Vector3 min, Vector3 max) {
         this.min.set(min);
         this.max.set(max);
         centerAndHalfExtentsDirty = true;
+        isInited = true;
     }
 
     public void set(float x, float y, float z, float radius) {
@@ -43,6 +46,7 @@ public class AABB implements Pool.Poolable {
         this.halfExtents.set(radius, radius, radius);
         updateMinMax();
         centerAndHalfExtentsDirty = false;
+        isInited = true;
     }
 
     public void set(Vector3 center, float radius) {
@@ -50,6 +54,7 @@ public class AABB implements Pool.Poolable {
         this.halfExtents.set(radius, radius, radius);
         updateMinMax();
         centerAndHalfExtentsDirty = false;
+        isInited = true;
     }
 
     public void set(Vector3 center, float sizeX, float sizeY, float sizeZ) {
@@ -57,6 +62,7 @@ public class AABB implements Pool.Poolable {
         this.halfExtents.set(sizeX, sizeY, sizeZ);
         updateMinMax();
         centerAndHalfExtentsDirty = false;
+        isInited = true;
     }
 
     public void set(Vector3 center, Vector3 halfExtents) {
@@ -64,6 +70,7 @@ public class AABB implements Pool.Poolable {
         this.halfExtents.set(halfExtents);
         updateMinMax();
         centerAndHalfExtentsDirty = false;
+        isInited = true;
     }
 
     public void add(Vector3 vec) {
@@ -71,6 +78,7 @@ public class AABB implements Pool.Poolable {
         this.min.add(vec);
         this.max.add(vec);
         this.center.add(vec);
+        isInited = true;
     }
 
     public void set(AABB other) {
@@ -79,6 +87,7 @@ public class AABB implements Pool.Poolable {
         this.max.set(other.max);
         this.center.set(other.center);
         this.halfExtents.set(other.halfExtents);
+        isInited = true;
     }
 
     @Override
@@ -88,6 +97,7 @@ public class AABB implements Pool.Poolable {
         center.set(0, 0, 0);
         halfExtents.set(0, 0, 0);
         centerAndHalfExtentsDirty = false;
+        isInited = false;
     }
 
     private void updateMinMax() {
@@ -135,8 +145,32 @@ public class AABB implements Pool.Poolable {
     }
 
     public void merge(AABB other) {
+        if (!isInited) {
+            set(other);
+        }
+
         min.set(Math.min(min.x, other.min.x), Math.min(min.y, other.min.y), Math.min(min.z, other.min.z));
         max.set(Math.max(max.x, other.max.x), Math.max(max.y, other.max.y), Math.max(max.z, other.max.z));
         centerAndHalfExtentsDirty = true;
+    }
+
+    public void merge(float x, float y, float z) {
+        if (!isInited) {
+            set(x, y, z, 0.0f);
+        }
+
+        min.set(Math.min(min.x, x), Math.min(min.y, y), Math.min(min.z, z));
+        max.set(Math.max(max.x, x), Math.max(max.y, y), Math.max(max.z, z));
+
+        centerAndHalfExtentsDirty = true;
+    }
+
+    public void clear() {
+        min.set(0.0f, 0.0f, 0.0f);
+        max.set(0.0f, 0.0f, 0.0f);
+        center.set(0.0f, 0.0f, 0.0f);
+        halfExtents.set(0.0f, 0.0f, 0.0f);
+        isInited = false;
+        centerAndHalfExtentsDirty = false;
     }
 }

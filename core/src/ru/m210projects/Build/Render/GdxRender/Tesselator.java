@@ -407,7 +407,7 @@ public class Tesselator {
                                 switch (attributes[a].usage) {
                                     case Usage.Position:
                                         vertices.addAll(vx.x / mesh.scalexy, vx.y / mesh.scalexy, vx.z / mesh.scalez);
-                                        updateAABB(surf, vx.x, vx.y, vx.z);
+                                        surf.aabb.merge(vx.x, vx.y, vx.z);
                                         break;
                                     case Usage.TextureCoordinates:
                                         if (!pic.hasSize()) {
@@ -523,7 +523,7 @@ public class Tesselator {
                             switch (attributes[a].usage) {
                                 case Usage.Position:
                                     vertices.addAll(ver.x / mesh.scalexy, ver.y / mesh.scalexy, ver.z / mesh.scalez);
-                                    updateAABB(surf, ver.x, ver.y, ver.z);
+                                    surf.aabb.merge(ver.x, ver.y, ver.z);
                                     break;
                                 case Usage.TextureCoordinates:
                                     vertices.addAll(ver.getTexCoord().x, ver.getTexCoord().y);
@@ -632,13 +632,6 @@ public class Tesselator {
         }
     }
 
-    private void updateAABB(SurfaceInfo surf, float x, float y, float z) {
-        Vector3 min = surf.aabb.getMin();
-        Vector3 max = surf.aabb.getMax();
-        min.set(Math.min(min.x, x), Math.min(min.y, y), Math.min(min.z, z));
-        max.set(Math.max(max.x, x), Math.max(max.y, y), Math.max(max.z, z));
-    }
-
     public static class Vertex extends Vector3 {
         private static final long serialVersionUID = 2322711328782046279L;
         protected float u, v;
@@ -676,8 +669,7 @@ public class Tesselator {
             obj = null;
             size = 0;
             limit = 0;
-            aabb.setMinMax(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE,
-                           Float.MIN_VALUE, Float.MIN_VALUE, Float.MIN_VALUE);
+            aabb.clear();
         }
 
         protected int getSize() {
