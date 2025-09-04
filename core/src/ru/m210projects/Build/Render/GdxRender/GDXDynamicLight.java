@@ -60,21 +60,25 @@ public class GDXDynamicLight {
 
 	public void setPosition(Vector3 position) {
 		this.position.set(position);
+		updateAABB();
 		markDirty();
 	}
 
 	public void setPosition(float x, float y, float z) {
 		this.position.set(x, y, z);
+		updateAABB();
 		markDirty();
 	}
 
 	public void setOffset(Vector3 offset) {
 		this.offset.set(offset);
+		updateAABB();
 		markDirty();
 	}
 
 	public void setOffset(float x, float y, float z) {
 		this.offset.set(x, y, z);
+		updateAABB();
 		markDirty();
 	}
 
@@ -115,13 +119,11 @@ public class GDXDynamicLight {
 
 	public void setRadius(float radius) {
 		this.radius = radius;
+		updateAABB();
 		markDirty();
 	}
 
 	public AABB getAABB() {
-		if (isDirty)
-			updateEncodedData();
-
 		return aabb;
 	}
 
@@ -182,8 +184,6 @@ public class GDXDynamicLight {
 			encodedLightData[2] = 0.0f;
 			encodedLightData[3] = 0.0f;
 		}
-
-		updateAABB();
 
 		isDirty = false;
 	}
