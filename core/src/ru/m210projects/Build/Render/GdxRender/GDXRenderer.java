@@ -1632,6 +1632,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     private void lightsRORCorrection()
     {
+        lightingManager.resetOffsets();
         lightingManager.beginRORCorrection(rorIsUpper, rorOffset);
 
         for (int i = inpreparemirror ? 1 : 0; i < sectors.size(); i++) {

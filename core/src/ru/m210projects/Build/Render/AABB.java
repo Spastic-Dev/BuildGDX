@@ -70,7 +70,6 @@ public class AABB implements Pool.Poolable {
         this.min.add(vec);
         this.max.add(vec);
         this.center.add(vec);
-        this.centerAndHalfExtentsDirty = true;
     }
 
     public void set(AABB other) {

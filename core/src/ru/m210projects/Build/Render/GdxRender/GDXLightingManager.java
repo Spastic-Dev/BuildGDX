@@ -31,8 +31,6 @@ public class GDXLightingManager {
 	private final Map<Integer, GDXDynamicLight> lights = new HashMap<>();
 	private final GDXDynamicLightBVHTree bvh = new GDXDynamicLightBVHTree();
 
-	private final List<GDXDynamicLight> dirtyLights = new ArrayList<>();
-
 	private final GDXFloorsRORBVHTree ror = new GDXFloorsRORBVHTree();
 
 	private int nextId = 0;
@@ -46,9 +44,6 @@ public class GDXLightingManager {
 
 	public void removeLight(int id) {
 		GDXDynamicLight light = lights.remove(id);
-		if (light != null) {
-			dirtyLights.remove(light);
-		}
 	}
 
 	public void clear() {
@@ -70,12 +65,6 @@ public class GDXLightingManager {
 		return lights.values();
 	}
 
-	public void markLightDirty(GDXDynamicLight light) {
-		if (!dirtyLights.contains(light)) {
-			dirtyLights.add(light);
-		}
-	}
-
 	public void fillIntersectedLightsData(int maxLights, AABB aabb, float[] outData, AtomicInteger outLightsCount) {
 		outLightsCount.set(0);
 		bvh.setLightsDataAndCount(maxLights, outData, outLightsCount);
@@ -84,7 +73,6 @@ public class GDXLightingManager {
 
 	public void rebuildBVH() {
 		bvh.build(new ArrayList<>(lights.values()));
-		dirtyLights.clear();
 	}
 
 	public void printBVH() {
@@ -93,6 +81,12 @@ public class GDXLightingManager {
 
 	public void addRORFloor(AABB aabb) {
 		ror.addRORFloor(aabb);
+	}
+
+	public void resetOffsets() {
+		for (GDXDynamicLight light : lights.values()) {
+			light.setOffset(0.0f, 0.0f, 0.0f);
+		}
 	}
 
 	public void beginRORCorrection(Boolean isUpper, Vector3 offset) {
