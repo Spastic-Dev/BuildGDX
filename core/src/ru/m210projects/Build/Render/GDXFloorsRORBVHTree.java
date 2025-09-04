@@ -13,6 +13,7 @@ public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
     Boolean isUpper = false;
     Vector3 offset = new Vector3();
     Vector3 invOffset = new Vector3();
+    Vector3 temp = new Vector3();
     Boolean isDirty = true;
 
     public void clearRORFloors() {
@@ -67,9 +68,21 @@ public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
     protected void onLeafFound(AABB ror) {
         Boolean lightIsUpper = currentLight.getPosition().y >= ror.getMin().y;
 
-        if ((lightIsUpper && !isUpper) ||
-            (!lightIsUpper && isUpper)) {
-            currentLight.setOffset(offset);
+        Boolean allUpper = lightIsUpper && isUpper;
+        Boolean allLower = !lightIsUpper && !isUpper;
+
+        // outside of ROR
+        if (!allUpper && !allLower)
+            return;
+
+        // conflict
+        if (allUpper && allLower) {
+            float toOtherSide = temp.set(ror.getCenter()).sub(currentLight.getPosition()).len();
+            float toNearSide = temp.set(ror.getCenter()).add(offset).sub(currentLight.getPosition()).len();
+            if (toNearSide > toOtherSide)
+                return;
         }
+
+        currentLight.setOffset(offset);
     }
 }
