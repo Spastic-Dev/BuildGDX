@@ -39,8 +39,6 @@ public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
         clearRORFloors();
 
         isDirty = true;
-
-        System.out.println("isUpper " + isUpper);
     }
 
     public void applyRORCorrection(Collection<GDXDynamicLight> lights) {
