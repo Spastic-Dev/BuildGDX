@@ -1654,7 +1654,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             }
         }
 
-        lightingManager.applyRORCorrection(rorOffset);
+        lightingManager.applyRORCorrection(rorIsUpper, rorOffset);
     }
 
     // Debug 2.5D renderer

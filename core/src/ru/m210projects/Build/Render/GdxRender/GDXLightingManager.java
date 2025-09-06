@@ -33,6 +33,7 @@ public class GDXLightingManager {
 
 	private final GDXSimpleBVHTree ror = new GDXSimpleBVHTree();
 	private final GDXSimpleBVHTree floors = new GDXSimpleBVHTree();
+	private float rorSurfaceHeight = 0.0f;
 
 	private final AABB tempAABB =  new AABB();
 	private final Vector3 invROROffset = new Vector3();
@@ -87,6 +88,7 @@ public class GDXLightingManager {
 		tempAABB.set(aabb);
 		tempAABB.add(invROROffset);
 		ror.add(tempAABB);
+		rorSurfaceHeight = tempAABB.getMin().z;
 	}
 
 	public void addVisibleSector(AABB floor, AABB ceiling) {
@@ -101,14 +103,19 @@ public class GDXLightingManager {
 		floors.clear();
 	}
 
-	public void applyRORCorrection(Vector3 offset) {
+	public void applyRORCorrection(Boolean isUpper, Vector3 offset) {
 		ror.buildTree();
 		floors.buildTree();
+
 		for (GDXDynamicLight light : lights.values()) {
 			light.setOffset(0.0f, 0.0f, 0.0f);
-			if (ror.isTouched(light.getAABB())) {
-				if (!floors.isPointInside(light.getPosition())) {
-					light.setOffset(offset);
+
+			Boolean isLightUpper = light.getPosition().z > rorSurfaceHeight;
+			if ((isUpper && isLightUpper) || (!isUpper && !isLightUpper)) {
+				if (ror.isTouched(light.getAABB())) {
+					if (!floors.isPointInside(light.getPosition())) {
+						light.setOffset(offset);
+					}
 				}
 			}
 		}
