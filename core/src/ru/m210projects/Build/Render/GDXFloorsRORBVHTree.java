@@ -67,6 +67,8 @@ public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
         nearROR.set(ror);
         nearROR.add(offset);
         Boolean intersectNear = nearROR.intersects(currentLight.getAABB());
+
+        // accurate check without misunderstandings
         if (!intersectNear) {
             currentLight.setOffset(offset);
             return;
@@ -75,16 +77,23 @@ public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
         Boolean upperThanFar = currentLight.getPosition().y >= ror.getMin().y;
         Boolean upperThanNear = currentLight.getPosition().y >= nearROR.getMin().y;
 
+        // try to fix conflicts with two floors
         if ((isUpper && upperThanFar && !upperThanNear) ||
             (!isUpper && !upperThanFar && upperThanNear)) {
             currentLight.setOffset(offset);
         } else {
-            float toOtherSide = temp.set(ror.getCenter()).sub(currentLight.getPosition()).len();
+            // isn't this a wierd check?
+            float toFarSide = temp.set(ror.getCenter()).sub(currentLight.getPosition()).len();
             float toNearSide = temp.set(ror.getCenter()).add(offset).sub(currentLight.getPosition()).len();
-            if (toNearSide > toOtherSide) {
-                if ((isUpper && upperThanFar) ||
-                    (!isUpper && !upperThanFar)) {
-                    currentLight.setOffset(offset);
+            if (toNearSide > toFarSide) {
+                if (isUpper) {
+                    if (!upperThanFar || upperThanNear) {
+                        currentLight.setOffset(offset);
+                    }
+                } else {
+                    if (upperThanFar || !upperThanNear) {
+                        currentLight.setOffset(offset);
+                    }
                 }
             }
         }
