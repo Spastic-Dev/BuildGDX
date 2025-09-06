@@ -19,7 +19,7 @@ package ru.m210projects.Build.Render.GdxRender;
 import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Render.AABB;
 import ru.m210projects.Build.Render.GDXDynamicLightBVHTree;
-import ru.m210projects.Build.Render.GDXFloorsRORBVHTree;
+import ru.m210projects.Build.Render.GDXSimpleBVHTree;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -31,7 +31,11 @@ public class GDXLightingManager {
 	private final Map<Integer, GDXDynamicLight> lights = new HashMap<>();
 	private final GDXDynamicLightBVHTree bvh = new GDXDynamicLightBVHTree();
 
-	private final GDXFloorsRORBVHTree ror = new GDXFloorsRORBVHTree();
+	private final GDXSimpleBVHTree ror = new GDXSimpleBVHTree();
+	private final GDXSimpleBVHTree floors = new GDXSimpleBVHTree();
+
+	private final AABB tempAABB =  new AABB();
+	private final Vector3 invROROffset = new Vector3();
 
 	private int nextId = 0;
 
@@ -80,20 +84,33 @@ public class GDXLightingManager {
 	}
 
 	public void addRORFloor(AABB aabb) {
-		ror.addRORFloor(aabb);
+		tempAABB.set(aabb);
+		tempAABB.add(invROROffset);
+		ror.add(tempAABB);
 	}
 
-	public void resetOffsets() {
+	public void addVisibleSector(AABB floor, AABB ceiling) {
+		tempAABB.set(floor);
+		tempAABB.merge(ceiling);
+		floors.add(tempAABB);
+	}
+
+	public void beginRORCorrection(Vector3 offset) {
+		invROROffset.set(offset).scl(-1.0f);
+		ror.clear();
+		floors.clear();
+	}
+
+	public void applyRORCorrection(Vector3 offset) {
+		ror.buildTree();
+		floors.buildTree();
 		for (GDXDynamicLight light : lights.values()) {
 			light.setOffset(0.0f, 0.0f, 0.0f);
+			if (ror.isTouched(light.getAABB())) {
+				if (!floors.isPointInside(light.getPosition())) {
+					light.setOffset(offset);
+				}
+			}
 		}
-	}
-
-	public void beginRORCorrection(Boolean isUpper, Vector3 offset) {
-		ror.beginRORCorrection(isUpper, offset);
-	}
-
-	public void applyRORCorrection() {
-		ror.applyRORCorrection(lights.values());
 	}
 }

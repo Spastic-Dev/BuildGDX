@@ -85,7 +85,7 @@ public class AABB implements Pool.Poolable {
         this.max.set(other.max);
         this.center.set(other.center);
         this.halfExtents.set(other.halfExtents);
-        isInited = true;
+        isInited = other.isInited;
     }
 
     @Override

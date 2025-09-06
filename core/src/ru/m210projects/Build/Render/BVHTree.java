@@ -27,7 +27,7 @@ public abstract class BVHTree<T> {
     }
 
     private final Pool<BVHNode<T>> nodePool = new Pool<>(BVHNode::new, 512);
-    private final Pool<AABB> aabbPool = new Pool<>(AABB::new, 512);
+    protected final Pool<AABB> aabbPool = new Pool<>(AABB::new, 512);
 
     private BVHNode<T> root;
 

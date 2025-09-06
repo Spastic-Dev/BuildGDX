@@ -1629,26 +1629,32 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     private void lightsRORCorrection()
     {
-        lightingManager.resetOffsets();
-        lightingManager.beginRORCorrection(rorIsUpper, rorOffset);
+        lightingManager.beginRORCorrection(rorOffset);
 
         for (int i = inpreparemirror ? 1 : 0; i < sectors.size(); i++) {
             int sectnum = sectors.get(i).index;
 
+            // add all visible sectors
+            var floor = world.getFloor(sectnum);
+            var ceiling = world.getCeiling(sectnum);
+            if (floor != null || ceiling != null) {
+                lightingManager.addVisibleSector(floor != null ? floor.getAABB() : ceiling.getAABB(),
+                                                 ceiling != null ? ceiling.getAABB() : floor.getAABB());
+            }
+
+            // add ror surfaces
             if (rorIsUpper) {
-                var floor = world.getFloor(sectnum);
                 if (floor != null && mirrorTextures.getBit(floor.picnum)) {
                     lightingManager.addRORFloor(floor.getAABB());
                 }
             } else {
-                var ceiling = world.getCeiling(sectnum);
                 if (ceiling != null && mirrorTextures.getBit(ceiling.picnum)) {
                     lightingManager.addRORFloor(ceiling.getAABB());
                 }
             }
         }
 
-        lightingManager.applyRORCorrection();
+        lightingManager.applyRORCorrection(rorOffset);
     }
 
     // Debug 2.5D renderer
