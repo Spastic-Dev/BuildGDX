@@ -37,7 +37,7 @@ public class GDXLightingManager {
 
 	public GDXDynamicLight createLight() {
 		int id = nextId++;
-		GDXDynamicLight light = new GDXDynamicLight(id, this);
+		GDXDynamicLight light = new GDXDynamicLight(id);
 		lights.put(id, light);
 		return light;
 	}

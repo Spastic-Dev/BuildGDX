@@ -291,10 +291,6 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         cam.setDirection(globalang, globalhoriz, inpreparemirror ? -gtang : gtang);
         cam.update(true);
 
-        // TODO: do automatically after light is changed
-        lightingManager.rebuildBVH();
-        //lightingManager.printBVH(); // print lights tree hierarchy
-
         globalvisibility = visibility << 2;
         if (globalcursectnum >= boardService.getSectorCount()) {
             globalcursectnum -= boardService.getSectorCount();
@@ -314,6 +310,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         scanner.process(sectors, cam, world, globalcursectnum, windowx2 + 1, windowy2 + 1);
 
         lightsRORCorrection();
+        lightingManager.rebuildBVH();
+        //lightingManager.printBVH(); // print lights tree hierarchy
 
         renderingType = RenderingType.Nothing;
         if (inpreparemirror) {

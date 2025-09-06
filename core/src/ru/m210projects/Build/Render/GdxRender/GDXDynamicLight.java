@@ -21,9 +21,8 @@ import ru.m210projects.Build.Render.AABB;
 
 public class GDXDynamicLight {
 
-	public GDXDynamicLight(Integer id, GDXLightingManager parent) {
+	public GDXDynamicLight(Integer id) {
 		this.id = id;
-		this.aabb = new AABB(position.cpy(), radius);
 	}
 
 	private final Integer id;
@@ -39,7 +38,7 @@ public class GDXDynamicLight {
 	private final Vector3 temp = new Vector3();
 
 	private float radius = 1.0f;
-	private final AABB aabb;
+	private final AABB aabb = new AABB();
 
 	private boolean needToRebuildEncodedData = true;
 	private final float[] encodedPosIntensity = new float[]{0, 0, 0, 0};
@@ -62,14 +61,12 @@ public class GDXDynamicLight {
 	}
 
 	public void setPosition(Vector3 position) {
-		System.out.println("light is changed");
 		this.position.set(position);
 		updateAABB();
 		needToRebuildEncodedData = true;
 	}
 
 	public void setPosition(float x, float y, float z) {
-		System.out.println("light is changed");
 		this.position.set(x, y, z);
 		updateAABB();
 		needToRebuildEncodedData = true;
