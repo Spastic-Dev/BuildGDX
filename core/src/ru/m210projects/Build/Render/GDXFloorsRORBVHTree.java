@@ -2,6 +2,7 @@ package ru.m210projects.Build.Render;
 
 import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Render.GdxRender.GDXDynamicLight;
+import ru.m210projects.Build.Types.collections.Pool;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -9,51 +10,47 @@ import java.util.List;
 
 public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
     private final List<AABB> floors = new ArrayList<>();
+    private final Pool<AABB> floorsPool = new Pool<>(AABB::new, 32);
     GDXDynamicLight currentLight = null;
     Boolean isUpper = false;
     Vector3 offset = new Vector3();
     Vector3 invOffset = new Vector3();
     Vector3 temp = new Vector3();
-    Boolean isDirty = true;
+    AABB nearROR = new AABB();
 
     public void clearRORFloors() {
         floors.clear();
+        floorsPool.reset();
         clearTree();
-        isDirty = true;
     }
 
     public void addRORFloor(AABB aabb) {
-        AABB ror = new AABB();
+        AABB ror = floorsPool.obtain();
+        ror.reset();
         ror.set(aabb);
         ror.add(invOffset);
         floors.add(ror);
-
-        isDirty = true;
     }
 
     public void beginRORCorrection(Boolean isUpper, Vector3 offset) {
         this.isUpper = isUpper;
         this.offset.set(offset);
-        this.invOffset.set(offset).scl(-1.0f);
+        this.invOffset.set(this.offset).scl(-1.0f);
 
         clearRORFloors();
-
-        isDirty = true;
     }
 
     public void applyRORCorrection(Collection<GDXDynamicLight> lights) {
         if (floors.isEmpty())
             return;
 
-        if (isDirty) {
-            isDirty = false;
-            build(floors);
-        }
+        build(floors);
 
         for (GDXDynamicLight light : lights) {
             currentLight = light;
             light.setOffset(0.0f, 0.0f, 0.0f);
             traverse(light.getAABB());
+            currentLight = null;
         }
     }
 
@@ -64,23 +61,32 @@ public class GDXFloorsRORBVHTree extends BVHTree<AABB> {
 
     @Override
     protected void onLeafFound(AABB ror) {
-        Boolean lightIsUpper = currentLight.getPosition().y >= ror.getMin().y;
-
-        Boolean allUpper = lightIsUpper && isUpper;
-        Boolean allLower = !lightIsUpper && !isUpper;
-
-        // outside of ROR
-        if (!allUpper && !allLower)
+        if (currentLight.haveOffset())
             return;
 
-        // conflict
-        if (allUpper && allLower) {
-            float toOtherSide = temp.set(ror.getCenter()).sub(currentLight.getPosition()).len();
-            float toNearSide = temp.set(ror.getCenter()).add(offset).sub(currentLight.getPosition()).len();
-            if (toNearSide > toOtherSide)
-                return;
+        nearROR.set(ror);
+        nearROR.add(offset);
+        Boolean intersectNear = nearROR.intersects(currentLight.getAABB());
+        if (!intersectNear) {
+            currentLight.setOffset(offset);
+            return;
         }
 
-        currentLight.setOffset(offset);
+        Boolean upperThanFar = currentLight.getPosition().y >= ror.getMin().y;
+        Boolean upperThanNear = currentLight.getPosition().y >= nearROR.getMin().y;
+
+        if ((isUpper && upperThanFar && !upperThanNear) ||
+            (!isUpper && !upperThanFar && upperThanNear)) {
+            currentLight.setOffset(offset);
+        } else {
+            float toOtherSide = temp.set(ror.getCenter()).sub(currentLight.getPosition()).len();
+            float toNearSide = temp.set(ror.getCenter()).add(offset).sub(currentLight.getPosition()).len();
+            if (toNearSide > toOtherSide) {
+                if ((isUpper && upperThanFar) ||
+                    (!isUpper && !upperThanFar)) {
+                    currentLight.setOffset(offset);
+                }
+            }
+        }
     }
 }

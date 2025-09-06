@@ -74,10 +74,8 @@ public class AABB implements Pool.Poolable {
     }
 
     public void add(Vector3 vec) {
-        updateCenterAndHalfExtents();
-        this.min.add(vec);
-        this.max.add(vec);
         this.center.add(vec);
+        updateMinMax();
         isInited = true;
     }
 
@@ -151,6 +149,7 @@ public class AABB implements Pool.Poolable {
 
         min.set(Math.min(min.x, other.min.x), Math.min(min.y, other.min.y), Math.min(min.z, other.min.z));
         max.set(Math.max(max.x, other.max.x), Math.max(max.y, other.max.y), Math.max(max.z, other.max.z));
+
         centerAndHalfExtentsDirty = true;
     }
 

@@ -28,8 +28,6 @@ public class GDXDynamicLight {
 
 	private final Integer id;
 
-	private boolean isDirty = true;
-
 	private final Vector3 position = new Vector3();
 	private final Vector3 offset = new Vector3();
 	private final Vector3 color = new Vector3(1f, 1f, 1f);
@@ -43,6 +41,7 @@ public class GDXDynamicLight {
 	private float radius = 1.0f;
 	private final AABB aabb;
 
+	private boolean needToRebuildEncodedData = true;
 	private final float[] encodedPosIntensity = new float[]{0, 0, 0, 0};
 	private final float[] encodedLightData = new float[]{0, 0, 0, 0};
 
@@ -50,77 +49,83 @@ public class GDXDynamicLight {
 		return id;
 	}
 
-	public void update() {
-		isDirty = false;
-	}
-
 	public Vector3 getPosition() {
 		return this.position;
 	}
 
+	public Vector3 getOffset() {
+		return this.offset;
+	}
+
+	public Boolean haveOffset() {
+		return this.offset.x != 0.0f && this.offset.y != 0.0f && this.offset.z != 0.0f;
+	}
+
 	public void setPosition(Vector3 position) {
+		System.out.println("light is changed");
 		this.position.set(position);
 		updateAABB();
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setPosition(float x, float y, float z) {
+		System.out.println("light is changed");
 		this.position.set(x, y, z);
 		updateAABB();
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setOffset(Vector3 offset) {
 		this.offset.set(offset);
 		updateAABB();
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setOffset(float x, float y, float z) {
 		this.offset.set(x, y, z);
 		updateAABB();
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setColor(Vector3 color) {
 		this.color.set(color);
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
-	public void setColor(float x, float y, float z) {
-		this.color.set(x, y, z);
-		markDirty();
+	public void setColor(float r, float g, float b) {
+		this.color.set(r, g, b);
+		needToRebuildEncodedData = true;
 	}
 
 	public void setDirection(Vector3 direction) {
 		this.direction.set(direction);
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setDirection(float x, float y, float z) {
 		this.direction.set(x, y, z);
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setIntensity(float intensity) {
 		this.intensity = intensity;
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setSpotAngleMin(float spotAngleMin) {
 		this.spotAngleMin = spotAngleMin;
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setSpotAngleMax(float spotAngleMax) {
 		this.spotAngleMax = spotAngleMax;
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public void setRadius(float radius) {
 		this.radius = radius;
 		updateAABB();
-		markDirty();
+		needToRebuildEncodedData = true;
 	}
 
 	public AABB getAABB() {
@@ -128,28 +133,20 @@ public class GDXDynamicLight {
 	}
 
 	public float[] getEncodedPosIntensity() {
-		if (isDirty)
-			updateEncodedData();
-
+		updateEncodedData();
 		return encodedPosIntensity;
 	}
 
 	public float[] getEncodedLightData() {
-		if (isDirty)
-			updateEncodedData();
-
+		updateEncodedData();
 		return encodedLightData;
 	}
 
-	private void markDirty() {
-		if (!isDirty) {
-			isDirty = true;
-		}
-	}
-
 	public void updateEncodedData() {
-		if (!isDirty)
+		if (!needToRebuildEncodedData)
 			return;
+
+		needToRebuildEncodedData = false;
 
 		final float maxValue0to1 = 0.98f;
 		final float angleMax = 180.0f;
@@ -184,8 +181,6 @@ public class GDXDynamicLight {
 			encodedLightData[2] = 0.0f;
 			encodedLightData[3] = 0.0f;
 		}
-
-		isDirty = false;
 	}
 
 	public void updateAABB() {
