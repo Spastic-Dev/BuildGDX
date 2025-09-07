@@ -1635,8 +1635,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             int sectnum = sectors.get(i).index;
 
             // add all visible sectors
-            var floor = world.getFloor(sectnum);
-            var ceiling = world.getCeiling(sectnum);
+            GLSurface floor = world.getFloor(sectnum);
+            GLSurface ceiling = world.getCeiling(sectnum);
             if (floor != null || ceiling != null) {
                 lightingManager.addVisibleSector(floor != null ? floor.getAABB() : ceiling.getAABB(),
                                                  ceiling != null ? ceiling.getAABB() : floor.getAABB());
