@@ -8,7 +8,7 @@ import java.util.List;
 
 public class GDXSimpleBVHTree extends BVHTree<AABB> {
     private final List<AABB> aabbs = new ArrayList<>();
-    protected final Pool<AABB> aabbListPool = new Pool<>(AABB::new, 512);
+    private final Pool<AABB> aabbListPool = new Pool<>(AABB::new, 512);
     private Boolean inside = false;
     private AABB temp = new AABB();
 

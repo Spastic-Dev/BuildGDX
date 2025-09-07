@@ -109,9 +109,7 @@ public class GDXLightingManager {
 
 		for (GDXDynamicLight light : lights.values()) {
 			light.setOffset(0.0f, 0.0f, 0.0f);
-
-			Boolean isLightUpper = light.getPosition().z > rorSurfaceHeight;
-			if ((isUpper && isLightUpper) || (!isUpper && !isLightUpper)) {
+			if (isUpper == light.getPosition().z > rorSurfaceHeight) {
 				if (ror.isTouched(light.getAABB())) {
 					if (!floors.isPointInside(light.getPosition())) {
 						light.setOffset(offset);
