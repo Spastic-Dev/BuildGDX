@@ -1581,6 +1581,18 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
     @Override
     public void onAddSprite(int spriteNum) {
         addSpriteCorr(spriteNum);
+
+        Sprite sprite = boardService.getSprite(spriteNum);
+        if (sprite != null) {
+            LightData data = defs.lightsInfo.getLightData(sprite.getPicnum());
+            if (data != null) {
+                LightEffect<?> effect = addSpriteLightEffect(data, sprite);
+                Vector3 offset = defs.lightsInfo.getLightOffset(sprite.getPicnum());
+                if (offset != null) {
+                    effect.setOffset(offset);
+                }
+            }
+        }
     }
 
     @Override
@@ -1601,6 +1613,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             effect.setId(id);
             effect.setLightValues(light);
             effect.setState(LightEffect.State.ACTIVE);
+            effect.update(); // update light position
         } else {
             effect.setState(LightEffect.State.REMOVED);
         }

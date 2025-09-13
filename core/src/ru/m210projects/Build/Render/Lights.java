@@ -61,7 +61,7 @@ public class Lights {
         @Override
         public LightEffect.State update(LightEffect<LightData> effect) {
             Sprite pSprite = effect.getSprite();
-            effect.setPosition(pSprite.getX(), pSprite.getY(), pSprite.getZ());
+            effect.setPosition(pSprite.getX() + effect.getOffsetX(), pSprite.getY() + effect.getOffsetY(), pSprite.getZ() + effect.getOffsetZ());
             if (pSprite.getStatnum() == MAXSTATUS) {
                 return LightEffect.State.REMOVED;
             }

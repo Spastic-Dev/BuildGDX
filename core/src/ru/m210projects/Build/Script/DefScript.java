@@ -28,7 +28,10 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Pixmap.Filter;
 import com.badlogic.gdx.graphics.Pixmap.Format;
 
+import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Engine;
+import ru.m210projects.Build.Render.Types.LightData;
+import ru.m210projects.Build.Render.Types.SpotLightData;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.Types.collections.DynamicArray;
 import ru.m210projects.Build.filehandle.Cache;
@@ -55,6 +58,7 @@ public class DefScript {
 	public final ModelsInfo mdInfo;
 	public final AudioInfo audInfo;
 	public final MapHackInfo mapInfo;
+	public final LightsInfo lightsInfo;
 	protected final Engine engine;
 
 	/**
@@ -123,6 +127,7 @@ public class DefScript {
 		this.mdInfo = new ModelsInfo(src.mdInfo, src.disposable);
 		this.audInfo = new AudioInfo(src.audInfo);
 		this.mapInfo = createMapHackInfo(src.mapInfo);
+		this.lightsInfo = new LightsInfo(src.lightsInfo);
 		this.engine = src.engine;
 		int lastIndex = src.tiles.getLastIndex();
 		for (int i = 0; i <= lastIndex; i++) {
@@ -155,6 +160,7 @@ public class DefScript {
 		mdInfo = new ModelsInfo();
 		audInfo = new AudioInfo();
 		mapInfo = createMapHackInfo(null);
+		lightsInfo = new LightsInfo();
 
 		this.engine = engine;
 	}
@@ -437,6 +443,7 @@ public class DefScript {
 			put("music", tok);
 			put("includeif", new AddonToken());
 			put("echo", new EchoToken());
+			put("light", new LightToken());
 		}
 	};
 
@@ -2022,6 +2029,144 @@ public class DefScript {
 
 			Console.out.println("Loading tint " + pal);
 			texInfo.setPaletteTint(pal, r, g, b, f);
+
+			return BaseToken.Ok;
+		}
+	}
+
+	protected enum LightTokens {
+		COLOR, TILE, TYPE, RADIUS, INTENSITY, MINANG, MAXANG, OFFSET
+	}
+
+	protected class LightToken implements Token {
+
+		private final Map<String, LightTokens> tokens = new HashMap<String, LightTokens>() {
+			private static final long serialVersionUID = 1L;
+			{
+				put("tile", LightTokens.TILE);
+				put("type", LightTokens.TYPE);
+				put("radius", LightTokens.RADIUS);
+				put("intensity", LightTokens.INTENSITY);
+				put("color", LightTokens.COLOR);
+				put("offset", LightTokens.OFFSET);
+				put("minspotang", LightTokens.MINANG);
+				put("maxspotang", LightTokens.MAXANG);
+			}
+		};
+
+		@Override
+		public BaseToken parse(Scriptfile script) {
+			int tile = -1;
+			int lightType = 0;
+			double lightRadius = 0.0;
+			double lightIntensity = 0.0f;
+			double minSpotAngle = 0, maxSpotAngle = 0;
+			int r = 0, g = 0, b = 0;
+			Vector3 offsets = null;
+
+			Integer ivalue;
+			Double dvalue;
+			int send;
+
+			if ((send = script.getbraces()) == -1) {
+				return BaseToken.Error;
+			}
+
+			while (script.textptr < send) {
+				try {
+					Object tk = gettoken(script, tokens);
+					if (tk instanceof BaseToken) {
+						int line = script.getlinum(script.ltextptr);
+						Console.out.println(script.filename + " has unknown token \""
+										+ toLowerCase(script.textbuf.substring(script.ltextptr, script.textptr))
+										+ "\" on line: "
+										+ toLowerCase(script.textbuf.substring(getPtr(script, line), getPtr(script, line + 1))),
+								OsdColor.RED);
+						continue;
+					}
+
+					switch ((LightTokens) tk) {
+						case OFFSET:
+							double xoff = 0, yoff = 0, zoff = 0;
+							if ((dvalue = script.getdouble()) != null) {
+								xoff = dvalue;
+							}
+							if ((dvalue = script.getdouble()) != null) {
+								yoff = dvalue;
+							}
+							if ((dvalue = script.getdouble()) != null) {
+								zoff = dvalue;
+							}
+							offsets = new Vector3((float) xoff, (float) yoff, (float) zoff);
+							break;
+						case TYPE:
+							if ((ivalue = script.getsymbol()) != null) {
+								lightType = ivalue;
+							}
+							break;
+						case RADIUS:
+							if ((dvalue = script.getdouble()) != null) {
+								lightRadius = dvalue;
+							}
+							break;
+						case MINANG:
+							if ((dvalue = script.getdouble()) != null) {
+								minSpotAngle = dvalue;
+							}
+							break;
+						case MAXANG:
+							if ((dvalue = script.getdouble()) != null) {
+								maxSpotAngle = dvalue;
+							}
+							break;
+						case INTENSITY:
+							if ((dvalue = script.getdouble()) != null) {
+								lightIntensity = dvalue;
+							}
+							break;
+						case COLOR:
+							if ((ivalue = script.getsymbol()) != null) {
+								r = ivalue;
+							}
+							if ((ivalue = script.getsymbol()) != null) {
+								g = ivalue;
+							}
+							if ((ivalue = script.getsymbol()) != null) {
+								b = ivalue;
+							}
+							break;
+						case TILE:
+							if ((ivalue = script.getsymbol()) != null) {
+								tile = ivalue;
+							}
+						default:
+							break;
+					}
+				} catch (Exception ignored) {
+				}
+			}
+			script.skipbrace(send); // close bracke
+			if (tile == -1) {
+				Console.out.println("Light texture is not found!", OsdColor.RED);
+				return BaseToken.Error;
+			}
+
+			LightData lightData;
+			if (lightType == 0) {
+				lightData = new LightData(r / 255.0f, g / 255.0f, b / 255.0f, (float) lightIntensity, (float) lightRadius);
+			} else if (lightType == 1) {
+				lightData = new SpotLightData(r / 255.0f, g / 255.0f, b / 255.0f, (float) lightIntensity, (float) lightRadius, (float) minSpotAngle, (float) maxSpotAngle);
+			} else {
+				Console.out.println("Unknown light type: " + lightType, OsdColor.RED);
+				return BaseToken.Error;
+			}
+
+			Console.out.println("Loading light for tile " + tile + " " + r + " " + g + " " + b);
+
+			lightsInfo.addLightInfo(tile, lightData);
+			if (offsets != null) {
+				lightsInfo.addLightOffset(tile, offsets);
+			}
 
 			return BaseToken.Ok;
 		}

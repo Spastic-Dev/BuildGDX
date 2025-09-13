@@ -23,6 +23,7 @@ public class LightEffect<T extends LightData> {
     protected Sprite sprite; // sprite pointer
     protected Vector3 pos = new Vector3(); // position of light
     protected Vector3 dir = new Vector3(); // direction of spotlight
+    protected Vector3 offset = new Vector3(); // offset relative to sprite
 
     public LightEffect<T> init(T lightData, LightUpdateListener<T> action) {
         this.lightData = lightData;
@@ -45,6 +46,22 @@ public class LightEffect<T extends LightData> {
     public LightEffect<T> setSprite(Sprite sprite) {
         this.sprite = sprite;
         return this;
+    }
+
+    public void setOffset(Vector3 offset) {
+        this.offset = offset;
+    }
+
+    public float getOffsetX() {
+        return offset.x;
+    }
+
+    public float getOffsetY() {
+        return offset.y;
+    }
+
+    public float getOffsetZ() {
+        return offset.z;
     }
 
     public Sprite getSprite() {

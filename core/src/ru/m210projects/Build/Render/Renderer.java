@@ -152,11 +152,12 @@ public interface Renderer {
 
     <T extends LightData> LightEffect<T> addLightEffect(T lightData, LightUpdateListener<T> action);
 
-    default <T extends LightData> void addSpriteLightEffect(T lightData, Sprite sprite) {
+    default <T extends LightData> LightEffect<?> addSpriteLightEffect(T lightData, Sprite sprite) {
         LightEffect<LightData> effect = addLightEffect(lightData, SPRITE_LIGHT_DATA_LISTENER);
         if (effect != null) {
             effect.setSprite(sprite);
         }
+        return effect;
     }
 
     default void prepareLights() {
