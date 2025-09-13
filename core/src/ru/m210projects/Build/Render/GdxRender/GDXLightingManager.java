@@ -77,7 +77,7 @@ public class GDXLightingManager {
 	}
 
 	public void rebuildBVH() {
-		bvh.build(new ArrayList<>(lights.values()));
+		bvh.build(lights.values());
 	}
 
 	public void printBVH() {

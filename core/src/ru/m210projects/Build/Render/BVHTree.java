@@ -28,6 +28,8 @@ public abstract class BVHTree<T> {
 
     private final Pool<BVHNode<T>> nodePool = new Pool<>(BVHNode::new, 512);
     private final Pool<AABB> aabbPool = new Pool<>(AABB::new, 512);
+    private final ArrayList<T> objectsList = new ArrayList<T>();
+    private final ArrayList<T> sortingList = new ArrayList<T>();
 
     private BVHNode<T> root;
 
@@ -46,7 +48,7 @@ public abstract class BVHTree<T> {
     protected abstract AABB getBounds(T object);
     protected abstract void onLeafFound(T object);
 
-    public void build(List<T> objects) {
+    public void build(ArrayList<T> objects) {
 //        if (traverseCount != 0) {
 //            float time = traverseTimeNs / 1000.0f;
 //            System.out.println("Full BVH traverse time: " + time + " µs. Average time: " + time / traverseCount + " µs");
@@ -59,14 +61,39 @@ public abstract class BVHTree<T> {
         if (!objects.isEmpty()) {
             //long startTime = System.nanoTime();
 
-            root = buildRecursive(objects, 0, objects.size());
+            root = buildRecursive(objectsList, 0, objectsList.size());
 
             //long endTime = System.nanoTime();
             //System.out.println("BVH build time: " + ((endTime - startTime) / 1000.0) + " µs");
         }
     }
 
-    private BVHNode<T> buildRecursive(List<T> objects, int start, int end) {
+    public void build(Collection<T> objects) {
+        objectsList.addAll(objects);
+
+        build(objectsList);
+
+        objectsList.clear();
+    }
+
+    void sortRange(ArrayList<T> list, int start, int end, Comparator<T> comparator) {
+        // This method do this (can uncomment for comparing performance):
+        //list.subList(start, end).sort(comparator);
+
+        for (int i = start; i < end; i++) {
+            sortingList.add(list.get(i));
+        }
+
+        sortingList.sort(comparator);
+
+        for (int i = start, j = 0; i < end; i++, j++) {
+            list.set(i, sortingList.get(j));
+        }
+
+        sortingList.clear();
+    }
+
+    private BVHNode<T> buildRecursive(ArrayList<T> objects, int start, int end) {
         if (start >= end)
             return null;
 
@@ -91,12 +118,13 @@ public abstract class BVHTree<T> {
         float dz = combined.getHalfExtents().z;
         int axis = dx > dy ? (dx > dz ? 0 : 2) : (dy > dz ? 1 : 2);
 
+
         if (axis == 0) {
-            objects.subList(start, end).sort(comparatorX);
+            sortRange(objects, start, end, comparatorX);
         } else if (axis == 1) {
-            objects.subList(start, end).sort(comparatorY);
+            sortRange(objects, start, end, comparatorY);
         } else {
-            objects.subList(start, end).sort(comparatorZ);
+            sortRange(objects, start, end, comparatorZ);
         }
 
         int mid = start + (end - start) / 2;
