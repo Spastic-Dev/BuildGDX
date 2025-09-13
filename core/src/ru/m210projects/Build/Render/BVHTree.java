@@ -1,13 +1,14 @@
 package ru.m210projects.Build.Render;
 
 import com.badlogic.gdx.math.Vector3;
+import ru.m210projects.Build.Types.QuickSort;
 import ru.m210projects.Build.Types.collections.Pool;
 
 import java.util.*;
 
 public abstract class BVHTree<T> {
 
-    public static class BVHNode<T> implements Pool.Poolable {
+    private static class BVHNode<T> implements Pool.Poolable {
         public AABB bounds;
         public BVHNode<T> left;
         public BVHNode<T> right;
@@ -29,21 +30,38 @@ public abstract class BVHTree<T> {
     private final Pool<BVHNode<T>> nodePool = new Pool<>(BVHNode::new, 512);
     private final Pool<AABB> aabbPool = new Pool<>(AABB::new, 512);
     private final ArrayList<T> objectsList = new ArrayList<T>();
-    private final ArrayList<T> sortingList = new ArrayList<T>();
+    private T[] sortingArray = (T[]) new Object[32];
 
     private BVHNode<T> root;
 
+    // debug timings and performance
     private long traverseTimeNs = 0;
     private long traverseCount = 0;
 
-    private final Comparator<T> comparatorX = (a, b) ->
-            Float.compare(getBounds(a).getCenter().x, getBounds(b).getCenter().x);
+    private class ComparatorX implements Comparator<T> {
+        @Override
+        public int compare(T a, T b) {
+            return Float.compare(getBounds(a).getCenter().x, getBounds(b).getCenter().x);
+        }
+    }
 
-    private final Comparator<T> comparatorY = (a, b) ->
-            Float.compare(getBounds(a).getCenter().y, getBounds(b).getCenter().y);
+    private class ComparatorY implements Comparator<T> {
+        @Override
+        public int compare(T a, T b) {
+            return Float.compare(getBounds(a).getCenter().y, getBounds(b).getCenter().y);
+        }
+    }
 
-    private final Comparator<T> comparatorZ = (a, b) ->
-            Float.compare(getBounds(a).getCenter().z, getBounds(b).getCenter().z);
+    private class ComparatorZ implements Comparator<T> {
+        @Override
+        public int compare(T a, T b) {
+            return Float.compare(getBounds(a).getCenter().z, getBounds(b).getCenter().z);
+        }
+    }
+
+    ComparatorX comparatorX = new ComparatorX();
+    ComparatorY comparatorY = new ComparatorY();
+    ComparatorZ comparatorZ = new ComparatorZ();
 
     protected abstract AABB getBounds(T object);
     protected abstract void onLeafFound(T object);
@@ -76,21 +94,28 @@ public abstract class BVHTree<T> {
         objectsList.clear();
     }
 
-    void sortRange(ArrayList<T> list, int start, int end, Comparator<T> comparator) {
+    void sortRange(ArrayList<T> list, int start, int end, Comparator<? super T> c) {
         // This method do this (can uncomment for comparing performance):
         //list.subList(start, end).sort(comparator);
 
-        for (int i = start; i < end; i++) {
-            sortingList.add(list.get(i));
+        // increase array if needed
+        int count = end - start;
+        if (sortingArray.length < count) {
+            sortingArray = (T[]) new Object[count * 2]; // x2 elements for avoid periodical recreations
         }
 
-        sortingList.sort(comparator);
-
+        // init sorting list
         for (int i = start, j = 0; i < end; i++, j++) {
-            list.set(i, sortingList.get(j));
+            sortingArray[j] = list.get(i);
         }
 
-        sortingList.clear();
+        // sort
+        QuickSort.sort(sortingArray, count, c);
+
+        // return values to source list
+        for (int i = start, j = 0; i < end; i++, j++) {
+            list.set(i, sortingArray[j]);
+        }
     }
 
     private BVHNode<T> buildRecursive(ArrayList<T> objects, int start, int end) {
