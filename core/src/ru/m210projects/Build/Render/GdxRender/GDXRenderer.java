@@ -309,9 +309,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         scanner.setShowInvisibility(showinvisibility);
         scanner.process(sectors, cam, world, globalcursectnum, windowx2 + 1, windowy2 + 1);
 
-        lightsRORCorrection();
-        lightingManager.rebuildBVH();
-        //lightingManager.printBVH(); // print lights tree hierarchy
+        buildLightsTree();
 
         renderingType = RenderingType.Nothing;
         if (inpreparemirror) {
@@ -1640,14 +1638,14 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         rorOffset.set(x, y, z);
     }
 
-    private void lightsRORCorrection()
+    private void buildLightsTree()
     {
         lightingManager.beginRORCorrection(rorOffset);
 
         for (int i = inpreparemirror ? 1 : 0; i < sectors.size(); i++) {
             int sectnum = sectors.get(i).index;
 
-            // add all visible sectors
+            // add all visible sectors (need for ROR and shadows)
             GLSurface floor = world.getFloor(sectnum);
             GLSurface ceiling = world.getCeiling(sectnum);
             if (floor != null || ceiling != null) {
@@ -1655,7 +1653,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                                                  ceiling != null ? ceiling.getAABB() : floor.getAABB());
             }
 
-            // add ror surfaces
+            // add ror surfaces (only for ROR)
             if (rorIsUpper) {
                 if (floor != null && mirrorTextures.getBit(floor.picnum)) {
                     lightingManager.addRORFloor(floor.getAABB());
@@ -1668,6 +1666,10 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         }
 
         lightingManager.applyRORCorrection(rorIsUpper, rorOffset);
+
+        lightingManager.rebuildLightsTree();
+
+        //lightingManager.printBVH(); // print lights tree hierarchy
     }
 
     // Debug 2.5D renderer

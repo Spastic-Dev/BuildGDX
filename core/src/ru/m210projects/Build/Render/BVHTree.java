@@ -79,7 +79,7 @@ public abstract class BVHTree<T> {
         if (!objects.isEmpty()) {
             //long startTime = System.nanoTime();
 
-            root = buildRecursive(objectsList, 0, objectsList.size());
+            root = buildRecursive(objects, 0, objects.size());
 
             //long endTime = System.nanoTime();
             //System.out.println("BVH build time: " + ((endTime - startTime) / 1000.0) + " µs");
