@@ -151,6 +151,12 @@ public class GDXLightingManager {
 		}
 	}
 
+	public TileLightData getTileLight(int tileId) {
+		if (tileLights.containsKey(tileId))
+			return tileLights.get(tileId);
+		return null;
+	}
+
 	public void beginSpritesAdding() {
 		freeLights.reset();
 		spriteLights.clear();

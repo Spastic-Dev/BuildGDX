@@ -119,7 +119,7 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     private final GDXLightingManager lightingManager;
     private final Vector3 rorOffset = new Vector3();
-    private final Vector3 zeroOffset = new Vector3();
+    private final Vector3 tempVec = new Vector3();
     private Boolean rorIsUpper = false;
 
     private final AtomicInteger currLightsCount = new AtomicInteger();
@@ -1670,7 +1670,16 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             for (ListNode<Sprite> node = boardService.getSectNode(s); node != null; node = node.getNext()) {
                 int z = node.getIndex();
                 Sprite spr = node.get();
-                lightingManager.addSprite(spr.getPicnum(), spr.getX(), spr.getY(), spr.getZ());
+                if (((spr.getCstat() & 0x8000) == 0) && (spr.getXrepeat() > 0) && (spr.getYrepeat() > 0)) {
+                    ArtEntry tile = getTile(spr.getPicnum());
+                    TileLightData tld = lightingManager.getTileLight(spr.getPicnum());
+                    if (tld != null) {
+                        Matrix4 model = sprR.getMatrix(spr, tile.getSizex(), tile.getSizey(), false);
+                        tempVec.set(tld.getOx(), tld.getOy(), tld.getOz());
+                        tempVec.mul(model);
+                        lightingManager.addSprite(spr.getPicnum(), tempVec.x, tempVec.y, tempVec.z);
+                    }
+                }
             }
         }
 //        int spritesortcnt = scanner.getSpriteCount();
