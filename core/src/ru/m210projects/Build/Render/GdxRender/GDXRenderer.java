@@ -1667,6 +1667,13 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
         lightingManager.beginSpritesAdding();
         int sectorsCount = boardService.getSectorCount();
         for (int s = 0; s < sectorsCount; s++) {
+            Sector sect = boardService.getSector(s);
+            if (sect == null)
+                continue;
+
+            if (sect.getFloorz() - sect.getCeilingz() == 0.0f)
+                continue; // Hack: closed hole in wall can contain fire sprites
+
             for (ListNode<Sprite> node = boardService.getSectNode(s); node != null; node = node.getNext()) {
                 int z = node.getIndex();
                 Sprite spr = node.get();
