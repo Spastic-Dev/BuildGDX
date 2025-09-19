@@ -27,9 +27,7 @@ import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Plane;
 import com.badlogic.gdx.math.Vector3;
-import ru.m210projects.Build.Board;
-import ru.m210projects.Build.Engine;
-import ru.m210projects.Build.Gameutils;
+import ru.m210projects.Build.*;
 import ru.m210projects.Build.Render.*;
 import ru.m210projects.Build.Render.GdxRender.Scanner.SectorScanner;
 import ru.m210projects.Build.Render.GdxRender.Scanner.VisibleSector;
@@ -50,6 +48,7 @@ import ru.m210projects.Build.Script.DefScript;
 import ru.m210projects.Build.Script.ModelsInfo.SpriteAnim;
 import ru.m210projects.Build.Types.*;
 import ru.m210projects.Build.Types.collections.BitMap;
+import ru.m210projects.Build.Types.collections.ListNode;
 import ru.m210projects.Build.Types.font.Font;
 import ru.m210projects.Build.Types.font.TextAlign;
 import ru.m210projects.Build.filehandle.art.ArtEntry;
@@ -1665,11 +1664,34 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
             }
         }
 
+        lightingManager.beginSpritesAdding();
+        int sectorsCount = boardService.getSectorCount();
+        for (int s = 0; s < sectorsCount; s++) {
+            for (ListNode<Sprite> node = boardService.getSectNode(s); node != null; node = node.getNext()) {
+                int z = node.getIndex();
+                Sprite spr = node.get();
+                lightingManager.addSprite(spr.getPicnum(), spr.getX(), spr.getY(), spr.getZ());
+            }
+        }
+//        int spritesortcnt = scanner.getSpriteCount();
+//        RenderedSpriteList spriteList = scanner.getSprites();
+//        while (spritesortcnt != 0) {
+//            spritesortcnt--;
+//            TSprite tsprite = spriteList.get(spritesortcnt);
+//            if (tsprite.getOwner() != -1) {
+//                lightingManager.addSprite(tsprite.getPicnum(), tsprite.getX(), tsprite.getY(), tsprite.getZ());
+//            }
+//        }
+
         lightingManager.applyRORCorrection(rorIsUpper, rorOffset);
 
         lightingManager.rebuildLightsTree();
 
         //lightingManager.printBVH(); // print lights tree hierarchy
+    }
+
+    public void loadTileLights(TileLightData[] tileLights) {
+        lightingManager.loadTileLightsData(tileLights);
     }
 
     // Debug 2.5D renderer

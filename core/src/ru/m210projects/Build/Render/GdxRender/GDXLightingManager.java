@@ -20,6 +20,8 @@ import com.badlogic.gdx.math.Vector3;
 import ru.m210projects.Build.Render.AABB;
 import ru.m210projects.Build.Render.GDXDynamicLightBVHTree;
 import ru.m210projects.Build.Render.GDXSimpleBVHTree;
+import ru.m210projects.Build.Render.Types.TileLightData;
+import ru.m210projects.Build.Types.collections.Pool;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -31,6 +33,7 @@ public class GDXLightingManager {
 	private final Map<Integer, GDXDynamicLight> lights = new HashMap<>();
 	private final GDXDynamicLightBVHTree bvh = new GDXDynamicLightBVHTree();
 	private final ArrayList<GDXDynamicLight> visibleLights = new ArrayList<GDXDynamicLight>();
+	private final ArrayList<GDXDynamicLight> spriteLights = new ArrayList<GDXDynamicLight>();
 
 	private final GDXSimpleBVHTree ror = new GDXSimpleBVHTree();
 	private final GDXSimpleBVHTree sectors = new GDXSimpleBVHTree();
@@ -38,6 +41,9 @@ public class GDXLightingManager {
 
 	private final AABB tempAABB =  new AABB();
 	private final Vector3 invROROffset = new Vector3();
+
+	private final Map<Integer, TileLightData> tileLights = new HashMap<>();
+	private final Pool<GDXDynamicLight> freeLights = new Pool<>(() -> new GDXDynamicLight(-1), 512);
 
 	private int nextId = 0;
 
@@ -80,13 +86,19 @@ public class GDXLightingManager {
 	public void rebuildLightsTree() {
 		sectors.buildTree();
 		visibleLights.clear();
-		for (GDXDynamicLight light : lights.values()) {
+
+		checkVisibilityAndAddLights(lights.values());
+		checkVisibilityAndAddLights(spriteLights);
+
+		bvh.build(visibleLights);
+	}
+
+	public void checkVisibilityAndAddLights(Collection<GDXDynamicLight> lights) {
+		for (GDXDynamicLight light : lights) {
 			if (sectors.isTouched(light.getAABB())) {
 				visibleLights.add(light);
 			}
 		}
-
-		bvh.build(visibleLights);
 	}
 
 	public void printBVH() {
@@ -115,8 +127,12 @@ public class GDXLightingManager {
 	public void applyRORCorrection(Boolean isUpper, Vector3 offset) {
 		ror.buildTree();
 		sectors.buildTree();
+		applyRORCorrection(lights.values(), isUpper, offset);
+		applyRORCorrection(spriteLights, isUpper, offset);
+	}
 
-		for (GDXDynamicLight light : lights.values()) {
+	public void applyRORCorrection(Collection<GDXDynamicLight> lights, Boolean isUpper, Vector3 offset) {
+		for (GDXDynamicLight light : lights) {
 			light.setOffset(0.0f, 0.0f, 0.0f);
 			if (isUpper == light.getPosition().z > rorSurfaceHeight) {
 				if (ror.isTouched(light.getAABB())) {
@@ -125,6 +141,29 @@ public class GDXLightingManager {
 					}
 				}
 			}
+		}
+	}
+
+	public void loadTileLightsData(TileLightData[] tileLights) {
+		this.tileLights.clear();
+		for (TileLightData light : tileLights) {
+			this.tileLights.put(light.getTile(), light);
+		}
+	}
+
+	public void beginSpritesAdding() {
+		freeLights.reset();
+		spriteLights.clear();
+	}
+
+	public void addSprite(int tileId, float x, float y, float z) {
+		if (tileLights.containsKey(tileId)) {
+			TileLightData t = tileLights.get(tileId);
+			GDXDynamicLight light = freeLights.obtain();
+			t.setLightValues(light);
+			light.setOffset(0.0f, 0.0f, 0.0f);
+			light.setPosition(x, y, z);
+			spriteLights.add(light);
 		}
 	}
 }
