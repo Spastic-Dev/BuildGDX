@@ -86,6 +86,9 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
 
     protected final float FULLVIS_BEGIN = (float) 2.9e30;
     protected final float FULLVIS_END = (float) 3.0e30;
+
+    protected final int LIGHT_ENABLED_SHADE = 16; // Hack: little darker than full light
+
     protected final GLTileArray skycache = new GLTileArray(INITIAL_TILES);
     private final ArrayList<GLSurface> bunchfirst = new ArrayList<>();
     public RenderingType renderingType = RenderingType.Nothing;
@@ -1675,18 +1678,30 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 continue; // Hack: closed hole in wall can contain fire sprites
 
             for (ListNode<Sprite> node = boardService.getSectNode(s); node != null; node = node.getNext()) {
-                int z = node.getIndex();
                 Sprite spr = node.get();
-                if (((spr.getCstat() & 0x8000) == 0) && (spr.getXrepeat() > 0) && (spr.getYrepeat() > 0)) {
-                    ArtEntry tile = getTile(spr.getPicnum());
-                    TileLightData tld = lightingManager.getTileLight(spr.getPicnum());
-                    if (tld != null) {
-                        Matrix4 model = sprR.getMatrix(spr, tile.getSizex(), tile.getSizey(), false);
-                        tempVec.set(tld.getOx(), tld.getOy(), tld.getOz());
-                        tempVec.mul(model);
-                        lightingManager.addSprite(spr.getPicnum(), tempVec.x, tempVec.y, tempVec.z);
-                    }
-                }
+                if (spr == null)
+                    continue;
+
+                TileLightData tld = lightingManager.getTileLight(spr.getPicnum());
+                ArtEntry tile = getTile(spr.getPicnum());
+                if (tile == null || tld == null)
+                    continue;
+
+                if (!((spr.getCstat() & 0x8000) == 0 && (spr.getXrepeat() > 0) && (spr.getYrepeat() > 0)))
+                    continue; // sprite is not visible
+
+                if (!sect.inside(spr.getX(), spr.getY(), spr.getZ()))
+                    continue; // sprite is inside floor or ceiling (closed hole?)
+
+                if ((spr.getShade() + sect.getFloorshade()) > LIGHT_ENABLED_SHADE)
+                    continue; // Hack: sprite is so dark and can't be a light (lamp is off?)
+
+                // add offset in sprite space
+                Matrix4 model = sprR.getMatrix(spr, tile.getSizex(), tile.getSizey(), false);
+                tempVec.set(tld.getOx(), tld.getOy(), tld.getOz());
+                tempVec.mul(model);
+
+                lightingManager.addSprite(spr.getPicnum(), tempVec.x, tempVec.y, tempVec.z);
             }
         }
 //        int spritesortcnt = scanner.getSpriteCount();
