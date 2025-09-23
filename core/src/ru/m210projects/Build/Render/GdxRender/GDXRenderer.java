@@ -1693,8 +1693,8 @@ public class GDXRenderer extends AbstractRenderer implements PaletteListener, Wo
                 if (!sect.inside(spr.getX(), spr.getY(), spr.getZ()))
                     continue; // sprite is inside floor or ceiling (closed hole?)
 
-                if ((spr.getShade() + sect.getFloorshade()) > LIGHT_ENABLED_SHADE)
-                    continue; // Hack: sprite is so dark and can't be a light (lamp is off?)
+                if (tld.isStatic() && (spr.getShade() + sect.getFloorshade()) > LIGHT_ENABLED_SHADE)
+                    continue; // Hack: sprite is so dark and can't be a light (lamp is off?); only for static decor lights
 
                 // add offset in sprite space
                 Matrix4 model = sprR.getMatrix(spr, tile.getSizex(), tile.getSizey(), false);
