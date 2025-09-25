@@ -36,6 +36,8 @@ public abstract class MD2ModelGL20 extends MDModel {
 	private final MD2Triangle[] tris;
 	private float oldinterpol;
 
+	private final int VERTEX_SIZE = 15; // pos(3), uv(2), colorPacked(1), normal(3), tangent(3), binormal(3)
+
 	public MD2ModelGL20(MD2Info md) throws IOException {
 		super(md);
 
@@ -46,7 +48,7 @@ public abstract class MD2ModelGL20 extends MDModel {
 
 		int numTriangles = builder.header.numTriangles;
 		ShortArray indices = new ShortArray(numTriangles * 3);
-		FloatArray vertices = new FloatArray(numTriangles * 3 * 6);
+		FloatArray vertices = new FloatArray(numTriangles * 3 * VERTEX_SIZE);
 
 		for (int i = 0; i < numTriangles; i++) {
 			for (int j = 0; j < 3; j++) {
@@ -68,14 +70,16 @@ public abstract class MD2ModelGL20 extends MDModel {
 				idx = tris[i].texCoords[j];
 				vertices.add(builder.texCoords[idx][0]);
 				vertices.add(builder.texCoords[idx][1]);
+				vertices.add(0, 0, 0); // TODO: really calculate normals, tangents and binormals
+				vertices.add(0, 0, 0);
+				vertices.add(0, 0, 0);
 			}
 		}
 
 		float[] va = vertices.toArray();
 		short[] ia = indices.toArray();
 
-		int size = 6;
-		mesh = new Mesh(numframes < 2, va.length / size, ia.length, VertexAttribute.Position(), VertexAttribute.ColorPacked(), VertexAttribute.TexCoords(0));
+		mesh = new Mesh(numframes < 2, va.length / VERTEX_SIZE, ia.length, VertexAttribute.Position(), VertexAttribute.ColorPacked(), VertexAttribute.TexCoords(0), VertexAttribute.Normal(), VertexAttribute.Tangent(), VertexAttribute.Binormal());
 		mesh.setVertices(va);
 		mesh.setIndices(ia);
 	}
@@ -103,7 +107,7 @@ public abstract class MD2ModelGL20 extends MDModel {
 					vertices.put(pos++, x);
 					vertices.put(pos++, z);
 					vertices.put(pos++, y);
-					pos += 3;
+					pos += VERTEX_SIZE - 3;
 				}
 			}
 		}
