@@ -142,6 +142,10 @@ public class GDXModelRenderer {
 
 		parent.applyLighting(tspr.getX(), tspr.getY(), tspr.getZ());
 
+		if (m.getType() == Type.Voxel || m.getType() == Type.Md3 || m.getType() == Type.Md2) {
+			parent.manager.setNormalMapping(false);
+		}
+
 		m.render(pal, shade, t2m != null ? t2m.skinnum : 0, vis, alpha);
 
 		Gdx.gl.glFrontFace(GL_CW);
