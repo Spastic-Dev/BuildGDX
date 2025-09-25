@@ -29,7 +29,7 @@ import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.NumberUtils;
 import com.badlogic.gdx.utils.ShortArray;
 
-import ru.m210projects.Build.Render.GdxRender.TangentCalculator;
+import ru.m210projects.Build.Render.GdxRender.NormalsCalculator;
 import ru.m210projects.Build.Types.Tile;
 
 public class VoxelBuilder {
@@ -92,9 +92,8 @@ public class VoxelBuilder {
 
 	private final Vector3[] pos = { new Vector3(), new Vector3(), new Vector3(), new Vector3() };
 	private final Vector2[] uv = { new Vector2(), new Vector2(), new Vector2(), new Vector2() };
-	private final Vector3 norm = new Vector3();
 	private final Vector3 temp = new Vector3();
-	TangentCalculator tangent = new TangentCalculator();
+	NormalsCalculator norm = new NormalsCalculator(false);
 
 	public static final byte FILL_COLOR = (byte) 0;
 	public static final int MARGIN_SIZE = 0;
@@ -405,30 +404,25 @@ public class VoxelBuilder {
 			qfacind[face] = qcnt;
 		}
 
-		tangent.reset();
+		norm.reset();
 		for (i = 0; i < 4; i++) {
 			pos[i].set(qptr.v[i].x / 64.0f, qptr.v[i].y / 64.0f, qptr.v[i].z / 64.0f);
 			uv[i].set(qptr.v[i].u / (float) mytexx, qptr.v[i].v / (float) mytexy);
 
-			tangent.addPos(pos[i].x, pos[i].y, pos[i].z);
-			tangent.addUV(uv[i].x, uv[i].y);
+			norm.addPos(pos[i].x, pos[i].y, pos[i].z);
+			norm.addUV(uv[i].x, uv[i].y);
 		}
 
-		norm.set(pos[2]).sub(pos[0]).nor();
-		temp.set(pos[1]).sub(pos[0]).nor();
-		norm.crs(temp).nor();
-
-		tangent.setNormal(norm.x, norm.y, norm.z);
-		tangent.compute();
+		norm.compute();
 
 		int vertexOffset = vertices.size / 15; // 15 is count of floats
 		for (i = 0; i < 4; i++) {
 			vertices.addAll(pos[i].x, pos[i].y, pos[i].z);
 			vertices.add(NumberUtils.intToFloatColor(-1));
 			vertices.addAll(uv[i].x, uv[i].y);
-			vertices.addAll(norm.x, norm.y, norm.z);
-			vertices.addAll(tangent.x, tangent.y, tangent.z);
-			vertices.addAll(tangent.binormal.x, tangent.binormal.y, tangent.binormal.z);
+			vertices.addAll(norm.normal.x, norm.normal.y, norm.normal.z);
+			vertices.addAll(norm.tangent.x, norm.tangent.y, norm.tangent.z);
+			vertices.addAll(norm.binormal.x, norm.binormal.y, norm.binormal.z);
 		}
 		indices.addAll((short) vertexOffset, (short) (vertexOffset + 1), (short) (vertexOffset + 2),
 				(short) vertexOffset, (short) (vertexOffset + 2), (short) (vertexOffset + 3));

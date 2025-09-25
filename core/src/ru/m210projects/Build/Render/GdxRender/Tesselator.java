@@ -55,17 +55,14 @@ public class Tesselator {
     private final int vertexSize;
     private final Vertex[] pol = new Vertex[]{new Vertex(0, 0), new Vertex(1, 0), new Vertex(1, 1),
             new Vertex(0, 1)};
-    private final Vector3 norm = new Vector3();
     private final Vector3 temp = new Vector3();
-    private final TangentCalculator tangent = new TangentCalculator();
+    private final NormalsCalculator norm = new NormalsCalculator(true);
     private final Vertex[] vertex = new Vertex[3];
     private final IntArray secy = new IntArray();
     private final ArrayList<Float> trapx0 = new ArrayList<Float>();
     private final ArrayList<Float> trapx1 = new ArrayList<Float>();
     private final WorldMesh mesh;
     private int sectnum = -1;
-
-    public static final float NORM_Z_MULT = 512.0f / 8192.0f; // engine scale
 
     public Tesselator(WorldMesh mesh, VertexAttribute... attributes) {
         this.mesh = mesh;
@@ -236,7 +233,7 @@ public class Tesselator {
 
     public SurfaceInfo getSurface(Type type, int num, FloatArray vertices) {
         surf.clear();
-        tangent.reset();
+        norm.reset();
 
         int count = 0;
         switch (type) {
@@ -317,12 +314,6 @@ public class Tesselator {
                             vertex[2] = pol[j - 1];
                         }
 
-                        norm.set(vertex[2]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
-                        temp.set(vertex[1]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
-                        norm.crs(temp).nor();
-
-                        tangent.setNormal(norm.x, norm.y, norm.z);
-
                         // texture coordinates calculation
                         if (pic.hasSize()) {
                             for (int v = 0; v < 3; v++) {
@@ -394,12 +385,12 @@ public class Tesselator {
 
                                 vx.setTexCoord(uptr / uCoff + uPanning, vptr / vCoff + vPanning);
 
-                                tangent.addPos(vx.x / mesh.scalexy, vx.y / mesh.scalexy, vx.z / mesh.scalez);
-                                tangent.addUV(vx.getTexCoord().x, vx.getTexCoord().y);
+                                norm.addPos(vx.x, vx.y, vx.z);
+                                norm.addUV(vx.getTexCoord().x, vx.getTexCoord().y);
                             }
                         }
 
-                        tangent.compute();
+                        norm.compute();
 
                         for (int v = 0; v < 3; v++) {
                             Vertex vx = vertex[v];
@@ -423,13 +414,13 @@ public class Tesselator {
                                         vertices.add(NumberUtils.intToFloatColor(-1));
                                         break;
                                     case Usage.Normal:
-                                        vertices.addAll(norm.x, norm.y, norm.z);
+                                        vertices.addAll(norm.normal.x, norm.normal.y, norm.normal.z);
                                         break;
                                     case Usage.Tangent:
-                                        vertices.addAll(tangent.x, tangent.y, tangent.z);
+                                        vertices.addAll(norm.tangent.x, norm.tangent.y, norm.tangent.z);
                                         break;
                                     case Usage.BiNormal:
-                                        vertices.addAll(tangent.binormal.x, tangent.binormal.y, tangent.binormal.z);
+                                        vertices.addAll(norm.binormal.x, norm.binormal.y, norm.binormal.z);
                                         break;
                                 }
                             }
@@ -495,12 +486,6 @@ public class Tesselator {
                     vertex[1] = pol.get(j - 1);
                     vertex[2] = pol.get(j);
 
-                    norm.set(vertex[2]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
-                    temp.set(vertex[1]).sub(vertex[0]).scl(1, 1, NORM_Z_MULT).nor();
-                    norm.crs(temp).nor();
-
-                    tangent.setNormal(norm.x, norm.y, norm.z);
-
                     for (int i = 0; i < 3; i++) {
                         Vertex ver = vertex[i];
 
@@ -511,11 +496,11 @@ public class Tesselator {
                             ver.setTexCoord(ver.u, ver.v);
                         }
 
-                        tangent.addPos(ver.x / mesh.scalexy, ver.y / mesh.scalexy, ver.z / mesh.scalez);
-                        tangent.addUV(ver.getTexCoord().x, ver.getTexCoord().y);
+                        norm.addPos(ver.x, ver.y, ver.z);
+                        norm.addUV(ver.getTexCoord().x, ver.getTexCoord().y);
                     }
 
-                    tangent.compute();
+                    norm.compute();
 
                     for (int i = 0; i < 3; i++) {
                         Vertex ver = vertex[i];
@@ -535,13 +520,13 @@ public class Tesselator {
                                     vertices.add(NumberUtils.intToFloatColor(-1));
                                     break;
                                 case Usage.Normal:
-                                    vertices.addAll(norm.x, norm.y, norm.z);
+                                    vertices.addAll(norm.normal.x, norm.normal.y, norm.normal.z);
                                     break;
                                 case Usage.Tangent:
-                                    vertices.addAll(tangent.x, tangent.y, tangent.z);
+                                    vertices.addAll(norm.tangent.x, norm.tangent.y, norm.tangent.z);
                                     break;
                                 case Usage.BiNormal:
-                                    vertices.addAll(tangent.binormal.x, tangent.binormal.y, tangent.binormal.z);
+                                    vertices.addAll(norm.binormal.x, norm.binormal.y, norm.binormal.z);
                                     break;
                             }
                         }

@@ -23,7 +23,13 @@ package ru.m210projects.Build.Render.GdxRender;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 
-public class TangentCalculator extends Vector3 {
+public class NormalsCalculator {
+    public NormalsCalculator(Boolean isEngineSpacePositions) {
+        this.isEngineSpacePositions = isEngineSpacePositions;
+    }
+
+    public final Vector3 normal = new Vector3();
+    public final Vector3 tangent = new Vector3();
     public final Vector3 binormal = new Vector3();
 
     private final Vector3 edge1 = new Vector3();
@@ -33,7 +39,9 @@ public class TangentCalculator extends Vector3 {
     private final Vector3 temp = new Vector3();
     private final Vector3[] pos = { new Vector3(), new Vector3(), new Vector3() };
     private final Vector2[] uv = { new Vector2(), new Vector2(), new Vector2() };
-    private final Vector3 normal = new Vector3();
+    private Boolean isEngineSpacePositions;
+
+    public static final float NORM_Z_MULT = 512.0f / 8192.0f; // engine scale
 
     private int positionsCount = 0;
     private int uvsCount = 0;
@@ -52,16 +60,17 @@ public class TangentCalculator extends Vector3 {
         }
     }
 
-    public void setNormal(float x, float y, float z) {
-        normal.set(x, y, z);
-    }
-
     public void reset() {
         positionsCount = 0;
         uvsCount = 0;
     }
 
     public void compute() {
+        // Normal
+        normal.set(pos[2]).sub(pos[0]).scl(1, 1, isEngineSpacePositions ? NORM_Z_MULT : 1.0f).nor();
+        temp.set(pos[1]).sub(pos[0]).scl(1, 1, isEngineSpacePositions ? NORM_Z_MULT : 1.0f).nor();
+        normal.crs(temp).nor();
+
         edge1.set(pos[1]).sub(pos[0]);
         edge2.set(pos[2]).sub(pos[0]);
         delta1.set(uv[1]).sub(uv[0]);
@@ -73,7 +82,7 @@ public class TangentCalculator extends Vector3 {
 
         // Tangent
         temp.set(edge2).scl(delta1.y);
-        this.set(edge1).scl(delta2.y).sub(temp).scl(1.0f / div).nor();
+        tangent.set(edge1).scl(delta2.y).sub(temp).scl(1.0f / div).nor();
 
         // Bitangent
         temp.set(edge1).scl(delta2.x);
