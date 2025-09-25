@@ -48,7 +48,7 @@ public class NormalsCalculator {
     private int positionsCount = 0;
     private int uvsCount = 0;
 
-    public void addNormal(float x, float y, float z) {
+    public void setNormal(float x, float y, float z) {
         needToCalculateNormal = false;
         normal.set(x, y, z);
     }

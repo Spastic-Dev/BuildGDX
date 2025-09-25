@@ -19,7 +19,8 @@ package ru.m210projects.Build.Render.ModelHandle.MDModel.MD3;
 import com.badlogic.gdx.math.Vector3;
 
 public class MD3VerticeTBN {
-	public Vector3 normal = new Vector3();
-	public Vector3 tangent = new Vector3();
-	public Vector3 binormal = new Vector3();
+	final public Vector3 normal = new Vector3();
+	final public Vector3 tangent = new Vector3();
+	final public Vector3 binormal = new Vector3();
+	public Boolean isCalculated = false;
 }

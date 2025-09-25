@@ -38,6 +38,8 @@ public class MD3Builder {
     private final NormalsCalculator norm = new NormalsCalculator(false);
     private final Vector3 normal = new Vector3();
 
+    private final double PACKED_NORM_MULT = (2.0 * Math.PI) / 255.0;
+
     public MD3Builder(MD3Info md) throws IOException {
         Entry bb = md.getFileEntry();
         this.head = md.header;
@@ -190,29 +192,45 @@ public class MD3Builder {
 
     private MD3VerticeTBN[][] loadNormals(MD3Surface surf) throws IOException {
         MD3VerticeTBN[][] out = new MD3VerticeTBN[surf.numframes][surf.numverts];
-        for (int i = 0; i < surf.numframes; i++) {
-            for (int f = 0; f < surf.numtris; f++) {
+
+        for (int f = 0; f < surf.numframes; f++) {
+            for (int v = 0; v < surf.numverts; v++) {
+                out[f][v] = new MD3VerticeTBN();
+            }
+
+            for (int t = 0; t < surf.tris.length; t++) {
                 norm.reset();
 
                 for (int v = 0; v < 3; v++) {
-                    int index = surf.tris[f][v];
+                    int index = surf.tris[t][v];
+                    int uvIndex = index + index;
+
                     MD3Vertice vert = surf.xyzn[f][index];
                     norm.addPos(vert.x, vert.y, vert.z);
-                    norm.addUV(surf.uv.get(index * 2), surf.uv.get(index * 2 + 1));
+                    norm.addUV(surf.uv.get(uvIndex), surf.uv.get(uvIndex + 1));
                 }
 
                 for (int v = 0; v < 3; v++) {
-                    int index = surf.tris[f][v];
+                    int index = surf.tris[t][v];
                     MD3Vertice vert = surf.xyzn[f][index];
+                    MD3VerticeTBN tbn = out[f][index];
+
+                    if (tbn.isCalculated)
+                        continue;
+
                     unpackMD3Normal(vert.nlat, vert.nlng);
-                    norm.addNormal(normal.x, normal.y, normal.z);
+                    norm.setNormal(normal.x, normal.y, normal.z);
                     norm.compute();
-                    out[i][index].normal.set(normal);
-                    out[i][index].tangent.set(norm.tangent);
-                    out[i][index].binormal.set(norm.binormal);
+
+                    tbn.normal.set(normal);
+                    tbn.tangent.set(norm.tangent);
+                    tbn.binormal.set(norm.binormal);
+
+                    tbn.isCalculated = true;
                 }
             }
         }
+
         return out;
     }
 
@@ -231,14 +249,15 @@ public class MD3Builder {
     }
 
     private Vector3 unpackMD3Normal(short nlat, short nlng) {
-        double lat = (nlat & 0xFF) * (2.0 * Math.PI) / 255.0;
-        double lng = (nlng & 0xFF) * (2.0 * Math.PI) / 255.0;
+        double lat = (nlat & 0xFF) * PACKED_NORM_MULT;
+        double lng = (nlng & 0xFF) * PACKED_NORM_MULT;
 
-        float nx = (float)(Math.cos(lat) * Math.sin(lng));
-        float ny = (float)(Math.sin(lat) * Math.sin(lng));
+        double lngSin = Math.sin(lng);
+        float nx = (float)(Math.cos(lat) * lngSin);
+        float ny = (float)(Math.sin(lat) * lngSin);
         float nz = (float)(Math.cos(lng));
 
-        normal.set(nx, ny, nz);
+        normal.set(nx, ny, nz).nor();
 
         return normal;
     }
