@@ -35,10 +35,6 @@ public abstract class MD3ModelGL20 extends MDModel {
 	private final MD3Surface[] surfaces;
 	private final int numSurfaces;
 
-	private final Vector3 normal = new Vector3();
-
-	private final int VERTEX_SIZE = 15; // pos(3), uv(2), colorPacked(1), normal(3), tangent(3), binormal(3)
-
 	public MD3ModelGL20(MD3Info md) throws IOException {
 		super(md);
 
@@ -80,8 +76,7 @@ public abstract class MD3ModelGL20 extends MDModel {
 				for (int i = 0; i < s.numverts; i++) {
 					MD3Vertice v0 = s.xyzn[cframe][i];
 					MD3Vertice v1 = s.xyzn[nframe][i];
-
-					unpackMD3Normal(v0.nlat, v0.nlng); // TODO: need to interpolate normals?
+					MD3VerticeTBN tbn = s.tbn[cframe][i];
 
 					vertices.put(v0.x * g + v1.x * f);
 					vertices.put(v0.z * g + v1.z * f);
@@ -89,14 +84,15 @@ public abstract class MD3ModelGL20 extends MDModel {
 					vertices.put(NumberUtils.intToFloatColor(-1));
 					vertices.put(s.uv.get());
 					vertices.put(s.uv.get());
-					vertices.put(normal.x);
-					vertices.put(normal.z);
-					vertices.put(normal.y);
-
-					// fill tangent and binormal by zeroes
-					for (int z = 0; z < 6; z++) {
-						vertices.put(0);
-					}
+					vertices.put(tbn.normal.x);
+					vertices.put(tbn.normal.z);
+					vertices.put(tbn.normal.y);
+					vertices.put(tbn.tangent.x);
+					vertices.put(tbn.tangent.z);
+					vertices.put(tbn.tangent.y);
+					vertices.put(tbn.binormal.x);
+					vertices.put(tbn.binormal.z);
+					vertices.put(tbn.binormal.y);
 				}
 				vertices.flip();
 
@@ -128,18 +124,5 @@ public abstract class MD3ModelGL20 extends MDModel {
 	@Override
 	public Type getType() {
 		return Type.Md3;
-	}
-
-	private Vector3 unpackMD3Normal(short nlat, short nlng) {
-		double lat = (nlat & 0xFF) * (2.0 * Math.PI) / 255.0;
-		double lng = (nlng & 0xFF) * (2.0 * Math.PI) / 255.0;
-
-		float nx = (float)(Math.cos(lat) * Math.sin(lng));
-		float ny = (float)(Math.sin(lat) * Math.sin(lng));
-		float nz = (float)(Math.cos(lng));
-
-		normal.set(nx, ny, nz);
-
-		return normal;
 	}
 }

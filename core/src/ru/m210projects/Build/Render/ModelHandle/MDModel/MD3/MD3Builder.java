@@ -19,6 +19,7 @@ package ru.m210projects.Build.Render.ModelHandle.MDModel.MD3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BufferUtils;
+import ru.m210projects.Build.Render.GdxRender.NormalsCalculator;
 import ru.m210projects.Build.filehandle.Entry;
 import ru.m210projects.Build.filehandle.StreamUtils;
 
@@ -33,6 +34,9 @@ public class MD3Builder {
     public MD3Frame[] frames;
     public HashMap<String, Matrix4>[] tags;
     public MD3Surface[] surfaces;
+
+    private final NormalsCalculator norm = new NormalsCalculator(false);
+    private final Vector3 normal = new Vector3();
 
     public MD3Builder(MD3Info md) throws IOException {
         Entry bb = md.getFileEntry();
@@ -113,6 +117,7 @@ public class MD3Builder {
                 surf.shaders = loadShaders(surf, offsetSurfaces, bb);
                 surf.uv = loadUVs(surf, offsetSurfaces, bb);
                 surf.xyzn = loadVertices(surf, offsetSurfaces, bb);
+                surf.tbn = loadNormals(surf);
                 offsetSurfaces += surf.ofsend;
 
                 out[i] = surf;
@@ -183,6 +188,34 @@ public class MD3Builder {
         }
     }
 
+    private MD3VerticeTBN[][] loadNormals(MD3Surface surf) throws IOException {
+        MD3VerticeTBN[][] out = new MD3VerticeTBN[surf.numframes][surf.numverts];
+        for (int i = 0; i < surf.numframes; i++) {
+            for (int f = 0; f < surf.numtris; f++) {
+                norm.reset();
+
+                for (int v = 0; v < 3; v++) {
+                    int index = surf.tris[f][v];
+                    MD3Vertice vert = surf.xyzn[f][index];
+                    norm.addPos(vert.x, vert.y, vert.z);
+                    norm.addUV(surf.uv.get(index * 2), surf.uv.get(index * 2 + 1));
+                }
+
+                for (int v = 0; v < 3; v++) {
+                    int index = surf.tris[f][v];
+                    MD3Vertice vert = surf.xyzn[f][index];
+                    unpackMD3Normal(vert.nlat, vert.nlng);
+                    norm.addNormal(normal.x, normal.y, normal.z);
+                    norm.compute();
+                    out[i][index].normal.set(normal);
+                    out[i][index].tangent.set(norm.tangent);
+                    out[i][index].binormal.set(norm.binormal);
+                }
+            }
+        }
+        return out;
+    }
+
     private MD3Shader[] loadShaders(MD3Surface surf, int offsetSurfaces, Entry bb) throws IOException {
         try (InputStream is = bb.getInputStream()) {
             StreamUtils.skip(is, offsetSurfaces + surf.ofsshaders);
@@ -195,5 +228,18 @@ public class MD3Builder {
             }
             return out;
         }
+    }
+
+    private Vector3 unpackMD3Normal(short nlat, short nlng) {
+        double lat = (nlat & 0xFF) * (2.0 * Math.PI) / 255.0;
+        double lng = (nlng & 0xFF) * (2.0 * Math.PI) / 255.0;
+
+        float nx = (float)(Math.cos(lat) * Math.sin(lng));
+        float ny = (float)(Math.sin(lat) * Math.sin(lng));
+        float nz = (float)(Math.cos(lng));
+
+        normal.set(nx, ny, nz);
+
+        return normal;
     }
 }

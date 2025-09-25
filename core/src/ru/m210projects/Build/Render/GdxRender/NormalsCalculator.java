@@ -41,10 +41,17 @@ public class NormalsCalculator {
     private final Vector2[] uv = { new Vector2(), new Vector2(), new Vector2() };
     private Boolean isEngineSpacePositions;
 
+    private Boolean needToCalculateNormal = true;
+
     public static final float NORM_Z_MULT = 512.0f / 8192.0f; // engine scale
 
     private int positionsCount = 0;
     private int uvsCount = 0;
+
+    public void addNormal(float x, float y, float z) {
+        needToCalculateNormal = false;
+        normal.set(x, y, z);
+    }
 
     public void addPos(float x, float y, float z) {
         if (positionsCount < 3) {
@@ -63,13 +70,16 @@ public class NormalsCalculator {
     public void reset() {
         positionsCount = 0;
         uvsCount = 0;
+        needToCalculateNormal = true;
     }
 
     public void compute() {
         // Normal
-        normal.set(pos[2]).sub(pos[0]).scl(1, 1, isEngineSpacePositions ? NORM_Z_MULT : 1.0f).nor();
-        temp.set(pos[1]).sub(pos[0]).scl(1, 1, isEngineSpacePositions ? NORM_Z_MULT : 1.0f).nor();
-        normal.crs(temp).nor();
+        if (needToCalculateNormal) {
+            normal.set(pos[2]).sub(pos[0]).scl(1, 1, isEngineSpacePositions ? NORM_Z_MULT : 1.0f).nor();
+            temp.set(pos[1]).sub(pos[0]).scl(1, 1, isEngineSpacePositions ? NORM_Z_MULT : 1.0f).nor();
+            normal.crs(temp).nor();
+        }
 
         edge1.set(pos[1]).sub(pos[0]);
         edge2.set(pos[2]).sub(pos[0]);

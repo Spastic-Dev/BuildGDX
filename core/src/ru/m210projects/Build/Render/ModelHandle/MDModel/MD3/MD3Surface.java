@@ -35,4 +35,5 @@ public class MD3Surface {
 	public FloatBuffer uv;
 	public MD3Shader[] shaders;
 	public MD3Vertice[][] xyzn;
+	public MD3VerticeTBN[][] tbn;
 }
