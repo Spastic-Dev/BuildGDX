@@ -19,6 +19,7 @@ uniform mat3 u_texture_transform;
 uniform mat3 u_normals_transform;
 uniform vec3 u_cameraPos;
 uniform bool u_mirror;
+uniform bool u_doubleSided;
 
 varying LOWP float v_dist;
 varying vec2 v_texCoords;
@@ -43,7 +44,7 @@ void main() {
     v_tangent = normalize(u_normals_transform * a_tangent);
     v_binormal = normalize(u_normals_transform * a_binormal);
 
-    if (dot(v_normal, normalize(u_cameraPos - v_worldPos)) < 0.0) {
+    if (u_doubleSided && dot(v_normal, normalize(u_cameraPos - v_worldPos)) < 0.0) {
         v_normal *= -1.0;
     }
 }

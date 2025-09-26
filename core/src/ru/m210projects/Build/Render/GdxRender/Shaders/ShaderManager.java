@@ -46,6 +46,7 @@ public class ShaderManager {
     private int world_invProjectionView;
     private int world_viewport;
     private int world_mirror;
+    private int world_doubleSided;
     private int world_planeClipping;
     private int world_plane0;
     private int world_plane1;
@@ -76,6 +77,10 @@ public class ShaderManager {
     private int world32_lightsData;
     private int world32_cameraPos;
     private int world32_alphaloc;
+    private int world32_mirror;
+    private int world32_doubleSided;
+    private int world32_shade;
+    private int world32_visibility;
 
     private int palette_numshades;
 
@@ -189,8 +194,8 @@ public class ShaderManager {
     public void shadeVisibility(int shade, float visibility) {
         switch (getShader()) {
             case RGBWorldShader:
-                texshader32.setUniformi("u_shade", shade);
-                texshader32.setUniformf("u_visibility", visibility);
+                texshader32.setUniformi(world32_shade, shade);
+                texshader32.setUniformf(world32_visibility, visibility);
                 break;
         }
     }
@@ -200,8 +205,8 @@ public class ShaderManager {
 
         switch (shader) {
             case RGBWorldShader:
-                texshader32.setUniformi("u_shade", shade);
-                texshader32.setUniformf("u_visibility", visibility);
+                texshader32.setUniformi(world32_shade, shade);
+                texshader32.setUniformf(world32_visibility, visibility);
                 break;
         }
     }
@@ -212,7 +217,7 @@ public class ShaderManager {
                 texshader.setUniformi(world_mirror, mirror ? 1 : 0);
                 break;
             case RGBWorldShader:
-                texshader32.setUniformi("u_mirror", mirror ? 1 : 0); // XXX
+                texshader32.setUniformi(world32_mirror, mirror ? 1 : 0); // XXX
                 break;
             case IndexedSkyShader:
                 skyshader.mirror(mirror);
@@ -231,13 +236,41 @@ public class ShaderManager {
                 texshader.setUniformi(world_mirror, mirror ? 1 : 0);
                 break;
             case RGBWorldShader:
-                texshader32.setUniformi("u_mirror", mirror ? 1 : 0);
+                texshader32.setUniformi(world32_mirror, mirror ? 1 : 0);
                 break;
             case IndexedSkyShader:
                 skyshader.mirror(mirror);
                 break;
             case RGBSkyShader:
                 skyshader32.setUniformi("u_mirror", mirror ? 1 : 0); // XXX
+                break;
+        }
+    }
+
+    public void doubleSided(boolean enabled) {
+        switch (currentShader) {
+            case IndexedWorldShader:
+                texshader.setUniformi(world_doubleSided, enabled ? 1 : 0);
+                break;
+            case RGBWorldShader:
+                texshader32.setUniformi(world32_doubleSided, enabled ? 1 : 0); // XXX
+                break;
+            default:
+                break;
+        }
+    }
+
+    public void doubleSided(Shader shader, boolean enabled) {
+        check(shader);
+
+        switch (currentShader) {
+            case IndexedWorldShader:
+                texshader.setUniformi(world_doubleSided, enabled ? 1 : 0);
+                break;
+            case RGBWorldShader:
+                texshader32.setUniformi(world32_doubleSided, enabled ? 1 : 0); // XXX
+                break;
+            default:
                 break;
         }
     }
@@ -812,6 +845,7 @@ public class ShaderManager {
             this.viewport(sh, 0, 0, 0, 0);
             this.color(sh, 0, 0, 0, 0);
             this.mirror(sh, false);
+            this.doubleSided(sh, false);
             this.resetNormalsTransform();
         }
 
@@ -978,6 +1012,10 @@ public class ShaderManager {
             this.world32_normalMap_loc = shader.getUniformLocation("u_normalMap");
             this.world32_normalMapping = shader.getUniformLocation("u_normalMapping");
             this.world32_alphaloc = shader.getUniformLocation("u_alpha");
+            this.world32_mirror = shader.getUniformLocation("u_mirror");
+            this.world32_doubleSided = shader.getUniformLocation("u_doubleSided");
+            this.world32_shade = shader.getUniformLocation("u_shade");
+            this.world32_visibility = shader.getUniformLocation("u_visibility");
 
             return shader;
         } catch (Exception e) {

@@ -206,7 +206,7 @@ public class MD3Builder {
                     int uvIndex = index + index;
 
                     MD3Vertice vert = surf.xyzn[f][index];
-                    norm.addPos(vert.x, vert.y, vert.z);
+                    norm.addPos(vert.x, vert.z, vert.y);
                     norm.addUV(surf.uv.get(uvIndex), surf.uv.get(uvIndex + 1));
                 }
 
@@ -219,10 +219,10 @@ public class MD3Builder {
                         continue;
 
                     unpackMD3Normal(vert.nlat, vert.nlng);
-                    norm.setNormal(normal.x, normal.y, normal.z);
+                    norm.setNormal(-normal.x, -normal.z, -normal.y);
                     norm.compute();
 
-                    tbn.normal.set(normal);
+                    tbn.normal.set(norm.normal);
                     tbn.tangent.set(norm.tangent);
                     tbn.binormal.set(norm.binormal);
 

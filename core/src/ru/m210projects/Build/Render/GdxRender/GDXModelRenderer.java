@@ -144,9 +144,14 @@ public class GDXModelRenderer {
 
 		if (m.getType() == Type.Voxel || m.getType() == Type.Md3 || m.getType() == Type.Md2) {
 			parent.manager.setNormalMapping(false);
+			parent.manager.doubleSided(false);
 		}
 
 		m.render(pal, shade, t2m != null ? t2m.skinnum : 0, vis, alpha);
+
+		if (m.getType() == Type.Voxel || m.getType() == Type.Md3 || m.getType() == Type.Md2) {
+			parent.manager.doubleSided(true); // restore to default
+		}
 
 		Gdx.gl.glFrontFace(GL_CW);
 

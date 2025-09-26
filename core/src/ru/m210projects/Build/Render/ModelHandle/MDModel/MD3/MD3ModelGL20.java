@@ -85,14 +85,14 @@ public abstract class MD3ModelGL20 extends MDModel {
 					vertices.put(s.uv.get());
 					vertices.put(s.uv.get());
 					vertices.put(tbn.normal.x);
-					vertices.put(tbn.normal.z);
 					vertices.put(tbn.normal.y);
+					vertices.put(tbn.normal.z);
 					vertices.put(tbn.tangent.x);
-					vertices.put(tbn.tangent.z);
 					vertices.put(tbn.tangent.y);
+					vertices.put(tbn.tangent.z);
 					vertices.put(tbn.binormal.x);
-					vertices.put(tbn.binormal.z);
 					vertices.put(tbn.binormal.y);
+					vertices.put(tbn.binormal.z);
 				}
 				vertices.flip();
 
