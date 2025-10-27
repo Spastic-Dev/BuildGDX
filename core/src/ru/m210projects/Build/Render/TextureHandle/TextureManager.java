@@ -210,6 +210,14 @@ public class TextureManager {
         get(fmt, pic, dapalnum, 0, method);
 
         get(fmt, pic, NORMALPAL, 0, method); // precache normal map
+        get(fmt, pic, SPECULARPAL, 0, method);
+        if (engine.getConfig().isDetailMapping()) {
+            get(fmt, pic, DETAILPAL, 0, method);
+        }
+
+        if (engine.getConfig().isGlowMapping()) {
+            get(fmt, pic, GLOWPAL, 0, method);
+        }
     }
 
     public int getTextureUnits() {
