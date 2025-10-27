@@ -208,6 +208,8 @@ public class TextureManager {
 
     public void precache(PixelFormat fmt, ArtEntry pic, int dapalnum, int method) {
         get(fmt, pic, dapalnum, 0, method);
+
+        get(fmt, pic, NORMALPAL, 0, method); // precache normal map
     }
 
     public int getTextureUnits() {
